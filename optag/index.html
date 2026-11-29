@@ -176,8 +176,14 @@ $('backRec').onclick = () => { show('rec'); showPiece(); };
 // sound afterwards, trimmed and saved as WAV; the level bar is drawn from an analyser ----
 let mimeType = '', analyser = null, meterOn = false;
 async function openMic() { if (stream) return;
-  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); }
-  catch (e) { alert('Mikrofonen kunne ikke åbnes. Giv siden lov til mikrofonen (Indstillinger → Safari → Mikrofon) og prøv igen.'); throw e; }
+  // (first as wished, then plain - a USB microphone on a computer may not take the wishes; the reason shown if neither
+  // works, with what to do on an iPad and on a computer - the user's Edge on Windows, 29-11-2026)
+  let err = null; for (const audio of [{ echoCancellation: false, noiseSuppression: true, autoGainControl: true, channelCount: 1 }, true]) { try { stream = await navigator.mediaDevices.getUserMedia({ audio }); break; } catch (e) { err = e; } }
+  if (!stream) { const n = err?.name || '', pc = !/iPad|iPhone|Macintosh/.test(navigator.userAgent) || !navigator.maxTouchPoints;
+    const why = n === 'NotAllowedError' ? 'Siden har ikke fået lov til mikrofonen.' : n === 'NotFoundError' ? 'Der blev ikke fundet nogen mikrofon.' : n === 'NotReadableError' ? 'Mikrofonen er optaget af et andet program eller slået fra.' : 'Mikrofonen kunne ikke åbnes.';
+    const how = pc ? 'På en computer: 1) Klik på hængelåsen til venstre i adresselinjen → Mikrofon → Tillad. 2) I Windows: Indstillinger → Sikkerhed og anonymitet → Mikrofon → slå »Mikrofonadgang« og »Giv desktopapps adgang til mikrofonen« til. 3) Indstillinger → System → Lyd → vælg mikrofonen → »Tillad«. 4) Luk andre programmer, der bruger mikrofonen (Teams, Zoom). Genindlæs så siden.'
+      : 'På iPad: Indstillinger → Safari → Mikrofon → Tillad. Luk så fanen og åbn siden igen.';
+    alert(`${why}\n\n${how}\n\n(Teknisk: ${n || 'ukendt'} – ${err?.message || ''})`); throw err; }
   // (the sound opened only after the microphone - opened before it, an iPad may stop it when the microphone takes over)
   ctx = new (window.AudioContext || window.webkitAudioContext)(); try { await ctx.resume(); } catch (e) {}
   mimeType = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', ''].find(t => !t || (window.MediaRecorder && MediaRecorder.isTypeSupported(t)));
