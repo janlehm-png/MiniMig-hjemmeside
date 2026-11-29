@@ -2251,7 +2251,7 @@ const exists = async u => { try { return (await fetch(u, { method: 'HEAD' })).ok
 // first to have it again)
 const HAIRS = [['haar-kort', 'Kort', { snug: .55, ears: true }], ['haar-kroeller', 'Krøller'], ['haar-strit', 'Strit', { ears: true }], ['haar-fletninger', 'Fletninger', { braids: true, ears: true }], ['haar-fletning', 'Fletning', { ears: true }], ['haar-boelger', 'Bølger', { skull: .45, part: .12, hideEars: true, under: true, sweep: .5 }],
   // (three more - Trine, 23-11-2026: Ebba, 5, wanted more hairstyles. Made at Meshy from drawings on Krøller's busts, lav-haar.ps1)
-  ['haar-hestehale', 'Hestehale', { ears: true, grow: 1.08, under: true, flat: .5 }], ['haar-knold', 'Knold', { ears: true, grow: 1.08, under: true }], ['haar-langt', 'Langt hår', { hideEars: true, under: true, flat: .5, trim: [.62, 2.15] }]];
+  ['haar-hestehale', 'Hestehale', { ears: true, grow: 1.08, under: true, flat: .5 }], ['haar-knold', 'Knold', { ears: true, grow: 1.08, under: true }], ['haar-langt', 'Langt hår', { hideEars: true, under: true, flat: .5, trim: [.3, 3.0], noShift: true }]];
 let hairNow = 'haar-kort', hairBase = null; const hairMeshes = {};
 // (the head's shape - the user, 24-11-2026: rounder, longer, wider. The head bone made that much narrower or wider [x], taller
 // [y] and deeper [z]; the hair, eyes, ears, hats and glasses held by it follow. Set after the movement each frame - a
@@ -2621,7 +2621,8 @@ async function loadHair(name, list = hairTexs, colourPart = 'hair', extra = {}) 
   if (opts.skull) { wrapHair(W, n, opts, apart, eyeY, mine); needs[0].length = needs[1].length = 0;
     for (let i = 0; i < n; i++) { if (weight[i] >= 1 || !hairBase.surface) continue; p.fromArray(W, i * 3); const hit = inside(p, .12 * apart); if (hit) needs[p.x < 0 ? 0 : 1].push(hit.need / Math.max(.5, hit.way.z)); } }
   // (only when a real part of it is inside - a few curl tips touching the shoulders are left as they are)
-  for (const s of [0, 1]) { if (needs[s].length < .02 * n) continue; needs[s].sort((x, y) => x - y);
+  // (noShift: the new long hair - 29-11-2026 - lies behind the shoulders by itself; moved forward, it got a step at the chin)
+  for (const s of [0, 1]) { if (opts.noShift || needs[s].length < .02 * n) continue; needs[s].sort((x, y) => x - y);
     shift[s].set(0, LIFT * apart, Math.min(.3 * apart, needs[s][Math.floor(needs[s].length * .9)])); }
   // (braids: each is turned as one straight piece about where it starts, just under the ear, until it points down and
   // forward to rest on the front of the chest - a straight line, clear of the shoulder)
@@ -2848,7 +2849,7 @@ const GARMENTS = {
   // and the arms a little out from the skirts, the hands went into them)
   dress: { items: [['', 'Ingen kjole'], ['kjole-sommer', 'Sommerkjole', { snug: .16, waist: .16, armsOut: 5 }], ['kjole-prinsesse', 'Prinsessekjole', { hang: .5, armsOut: 11, snug: .16, waist: .16, flare: .78 }], ['kjole-havfrue', 'Havfruekjole', { skirt: false, margin: .012, reach: 8, tail: true, snug: .2, waist: .15 }],
     // (skirts - Trine, 23-11-2026: Ebba, 5, asked for skirts. The dresses' skirts, cut off at the waist: worn with a top, instead of trousers)
-    ['nederdel-sommer', 'Nederdel', { file: 'kjole-sommer', waistCut: .065, waist: .16, armsOut: 5 }], ['nederdel-prinsesse', 'Prinsessenederdel', { file: 'kjole-prinsesse', hang: .5, waistCut: .065, waist: .16, flare: .78, armsOut: 11 }]], texs: [], skirt: true, noArms: true },
+    ['nederdel-sommer', 'Nederdel', { file: 'kjole-sommer', waistCut: .065, snug: .1, flare: .55, armsOut: 5 }], ['nederdel-prinsesse', 'Prinsessenederdel', { file: 'kjole-prinsesse', hang: .5, waistCut: .065, snug: .12, flare: .45, armsOut: 8 }]], texs: [], skirt: true, noArms: true },
   // (suits, worn instead of a top and trousers - or a dress - as a dress is: the swimsuit and swim trunks for the swim
   // world first; ski, space and motocross suits to come. The user, 11-11-2026. Made from the body, as the tops are)
   suit: { items: [['', 'Ingen dragt'], ['dragt-bade', 'Badedragt', { made: true, swim: true, brief: .065, relief: 'bade', cloth: 'smooth', game: 'sea' }],
@@ -3971,7 +3972,12 @@ async function loadCloth(name, part) {
   const legs = part === 'dress', midX = (hairBase.box.min.x + hairBase.box.max.x) / 2, midZ = (hairBase.box.min.z + hairBase.box.max.z) / 2, bones = hairBase.body.skeleton.bones;
   // (the body's widest out from the middle at the hips, arms left out - what a skirt drawn in must stay outside; measured
   // to each nearest point, the skirt's layers were drawn in unevenly and the legs showed through gaps at the hem)
-  let hipR; const hipRadius = () => { let m = 0; for (let j = 0; j < pts.length / 6; j++) { const y = pts[j * 6 + 1]; if (Math.abs(y - hairBase.hipY) > .03 * H || armPt[j]) continue; m = Math.max(m, Math.hypot(pts[j * 6] - midX, pts[j * 6 + 2] - midZ)); } return m; };
+  // (at each height in hundredths of the figure's height: by the waist close in, by the hips out round them; below them
+  // the hips' own, the legs under a skirt being no reason to stand further out)
+  let prof; const AN = 32, abin = (x, z) => ((Math.floor((Math.atan2(x - midX, z - midZ) / (2 * Math.PI) + .5) * AN) % AN) + AN) % AN;
+  const bodyR = (y, x, z) => { if (!prof) { prof = new Map(); for (let j = 0; j < pts.length / 6; j++) { if (armPt[j]) continue; const key = Math.floor(pts[j * 6 + 1] / (.01 * H)) * AN + abin(pts[j * 6], pts[j * 6 + 2]); prof.set(key, Math.max(prof.get(key) ?? 0, Math.hypot(pts[j * 6] - midX, pts[j * 6 + 2] - midZ))); } }
+    const a = abin(x, z), ks = y < hairBase.hipY ? [-2, -1, 0, 1, 2].map(e => Math.floor(hairBase.hipY / (.01 * H)) + e) : [-1, 0, 1].map(e => Math.floor(y / (.01 * H)) + e); let m = 0;
+    for (const k of ks) for (const e of [-1, 0, 1]) m = Math.max(m, prof.get(k * AN + (a + e + AN) % AN) ?? 0); return m || Infinity; };
   const skirtOn = legs && (G.items.find(it => it[0] === name)?.[2]?.skirt ?? G.skirt), skirtBones = skirtOn ? skirtSkeleton() : null;
   const lifts = new Set(G.noArms ? bones.flatMap((b, j) => /Shoulder|Arm|Hand/.test(b.name) ? [j] : []) : []), chest = Math.max(0, bones.findIndex(b => /Spine2$/.test(b.name)));
   // (snug: the top of a strapless dress laid close on the body, over the top twentieth of the figure's height down from
@@ -3979,6 +3985,8 @@ async function loadCloth(name, part) {
   // (trousers: their top sixteenth, the waistband - Meshy made them wide there, standing out at the sides)
   const snug = part === 'dress' ? (opts.snug || .05) * H : G.waist ? .06 * H : 0;
   let topY = -Infinity; if (snug) for (let i = 0; i < n; i++) topY = Math.max(topY, pos.getY(i) * s + off.y);
+  // (a skirt's top is where the dress was cut, not the dress's own top - laid on the body from there down, see snug)
+  if (opts.waistCut) topY = Math.min(topY, hairBase.hipY + opts.waistCut * H);
   const nearOf = new Int32Array(n).fill(-1), waistY = bones[Math.max(0, bones.findIndex(b => /Spine1$/.test(b.name)))].getWorldPosition(new THREE.Vector3()).y;
   // (the nearest point of the body, in the little boxes round it)
   // (the garment's corners come several to a spot, one for each piece of its colour picture there - each spot once)
@@ -4021,7 +4029,7 @@ async function loadCloth(name, part) {
     // (flare: a wide skirt drawn in towards the middle, front, back and sides - nothing at the hips, all of it a little
     // below them, so it is as long but less wide; the user, 29-11-2026: the princess dress far too big)
     // (how far it stands out past the body under it is made that much less - never into the body - from the waist down)
-    if (opts.flare && legs && w.y < waistY) { const d = Math.min(1, (waistY - w.y) / (.06 * H)), k = 1 - (1 - opts.flare) * d * d * (3 - 2 * d), dx = w.x - midX, dz = w.z - midZ, r = Math.hypot(dx, dz), rb = (hipR ??= hipRadius()) + margin;
+    if (opts.flare && legs && w.y < (opts.waistCut ? topY : waistY)) { const d = opts.waistCut ? 1 : Math.min(1, (waistY - w.y) / (.06 * H)), k = 1 - (1 - opts.flare) * d * d * (3 - 2 * d), dx = w.x - midX, dz = w.z - midZ, r = Math.hypot(dx, dz), rb = bodyR(w.y, w.x, w.z) + margin;
       if (r > rb) { const f = (rb + (r - rb) * k) / r; w.x = midX + dx * f; w.z = midZ + dz * f; } }
     const wx = w.x, wy = w.y, wz = w.z; wp.set([w.x, w.y, w.z], i * 3); w.applyMatrix4(inv); pos.setXYZ(i, w.x, w.y, w.z);
     // (a skirt follows the legs mostly, a fifth the hips: a knee lifted in the dance takes the skirt with it instead
@@ -5242,7 +5250,7 @@ function hideBody() { if (!hairBase) return; const geo = hairBase.body.geometry,
   geo.setIndex(keep.length === n ? null : keep); }
 // (FIGUR_V goes up with each new figure: a browser that remembers the last figure's files fetches them again - an iPad
 // once put the old figure's colour picture on the new figure)
-const FIGUR_V = '?v=10';
+const FIGUR_V = '?v=11';
 // ---- Kept on the device (Jan, 25-11-2026: only the first start may be slow): what the figure's face, underwear and
 // light are worked out to at the first start - seconds on a phone - is kept in the browser's own store, IndexedDB, and
 // read back at the next start. Kept under a key from the figure's version, this page's whole code and the colour
@@ -8442,6 +8450,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; glb && (glb.rotation.y = spinAngle);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.20.1 (0ba2366)</div>
+<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.20.1 (e624db2)</div>
 </body>
 </html>
