@@ -7931,11 +7931,15 @@ function klokBuild() { if (klok.built) return; klok.built = true; const NS = 'ht
   for (const ev of ['pointerup', 'pointercancel']) svg.addEventListener(ev, () => { klok.drag = false; });
   document.getElementById('klokSay').onclick = () => { soundOut()?.resume(); klokAskSay(); }; }
 function klokStart() { klokBuild(); klok.el.hidden = false; klok.mini.hidden = false; klok.el.classList.toggle('easy', klokEasy()); showVoiceBtns(); Object.assign(klok, { t: 12, to: 12, last: 0, phase: '', tries: 0, wave: 0, settle: -1, drag: false }); klokHands();
-  for (const id of ['staa', GAME.cheer]) loadMove(id); loadMove('vink').then(() => { if (game.on && game.mode === 'klok' && klok.phase === 'ask') { runAnim('vink'); klok.wave = 1.8; } }); klokAsk(); }
-function klokStop() { if (klok.el.hidden) return; klok.el.hidden = true; klok.mini.hidden = true; klok.phase = ''; klok.drag = false; kidHush(); }
-function klokAsk() { const mins = KLOK_MINS[game.level]; let w, n = 0; do { const h = 1 + Math.floor(Math.random() * 12), m = mins[n < 6 ? Math.floor(Math.random() * mins.length) : 0]; w = h + m / 60; n++; } while (n < 40 && (klokSame(w, klok.last) || klokSame(w, klok.to)));
+  for (const id of ['staa', GAME.cheer]) loadMove(id); loadMove('vink').then(() => { if (game.on && game.mode === 'klok' && klok.phase === 'ask') { runAnim('vink'); klok.wave = 1.8; } });
+  // (a welcome first, then the first question - the user, 29-11-2026. Not when only the level was changed: then the game is
+  // started again at once, within a moment of stopping)
+  const fresh = performance.now() - (klok.stopped || -1e9) > 2500; klokAsk(fresh);
+  if (fresh) kidSay(T('Hej og velkommen! Skal vi prøve sammen at finde ud af, hvad klokken er?', "Hi and welcome! Shall we find out together what time it is?"), ['velkommen-klok'], () => setTimeout(klokAskSay, 300)); }
+function klokStop() { if (klok.el.hidden) return; klok.stopped = performance.now(); klok.el.hidden = true; klok.mini.hidden = true; klok.phase = ''; klok.drag = false; kidHush(); }
+function klokAsk(quiet) { const mins = KLOK_MINS[game.level]; let w, n = 0; do { const h = 1 + Math.floor(Math.random() * 12), m = mins[n < 6 ? Math.floor(Math.random() * mins.length) : 0]; w = h + m / 60; n++; } while (n < 40 && (klokSame(w, klok.last) || klokSame(w, klok.to)));
   Object.assign(klok, { want: w, phase: 'ask', tries: 0, idle: 0, settle: -1 }); klok.nums.forEach(x => x?.classList.remove('ok', 'no', 'help')); klok.qs.forEach(x => x?.classList.remove('help'));
-  klok.mini.classList.remove('ros'); document.getElementById('klokDig').textContent = klokDigital(w); document.getElementById('klokDay').textContent = ''; klokAskSay(); }
+  klok.mini.classList.remove('ros'); document.getElementById('klokDig').textContent = klokDigital(w); document.getElementById('klokDay').textContent = ''; if (!quiet) klokAskSay(); }
 function klokAskSay() { if (klok.phase !== 'ask') return; const [txt, keys] = klokWords(klok.want); kidSay(T(`Kan du finde ${txt}?`, `Can you find ${txt}?`), ['kan-du-finde', ...keys]); }
 // (the hands always go forwards, as time does - quickly, so a long way round is not long to wait for)
 function klokTap(h) { soundOut()?.resume(); if (klok.phase !== 'ask' || !game.on) return; handEl.hidden = true; const m = klokHM(klok.to)[1];
@@ -8486,6 +8490,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; glb && (glb.rotation.y = spinAngle);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.20.1 (f50d129)</div>
+<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.20.1 (9092534)</div>
 </body>
 </html>
