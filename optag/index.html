@@ -128,24 +128,17 @@
 // ---- what is said: the game's own clip names (lyd/stemme-<voice>/<key>) ----
 const SCRIPT = [
   ['A', 'velkommen-klok', 'Hej! Skal vi prøve at finde ud af, hvad klokken er?', 'Glad og indbydende – det første, man hører i Lær klokken'],
-  ['A', 'kan-du-finde', 'Kan du finde …', 'Sig det, som om der kommer mere bagefter'],
   ['A', 'nu-lange-viser', 'Godt! Nu den lange viser.', 'Venligt – når barnet har fundet tallet og nu skal flytte den lange viser'],
   ['A', 'ovelse-15', 'Kan du vise et kvarter? Det er en fjerdedel af kagen.', 'Øve-niveauet med kagen'],
   ['A', 'ovelse-30', 'Kan du vise en halv time? Det er halvdelen af kagen.', 'Øve-niveauet med kagen'],
   ['A', 'ovelse-45', 'Kan du vise tre kvarter? Det er tre fjerdedele af kagen.', 'Øve-niveauet med kagen'],
-  ['A', 'ja-flot', 'Ja, flot!', 'Glad og rosende'],
   ['A', 'proev-igen', 'Det er næsten rigtigt. Prøv igen.', 'Venligt og opmuntrende – når barnet har trykket forkert'],
   ['A', 'den-er', 'Den er …', 'Som om der kommer mere bagefter'],
-  ['A', 'find', 'Find …', 'Som om der kommer mere bagefter'],
   ['A', 'klokken', 'klokken', 'Bruges i »klokken tre«'],
   ['A', 'kvart-over', 'kvart over', 'Bruges i »kvart over tre«'],
   ['A', 'halv', 'halv', 'Bruges i »halv fire«'],
   ['A', 'kvart-i', 'kvart i', 'Bruges i »kvart i fire«'],
   ...['et', 'to', 'tre', 'fire', 'fem', 'seks', 'syv', 'otte', 'ni', 'ti', 'elleve', 'tolv'].map((w, i) => ['A', 'tal-' + (i + 1), w, 'Tallet ' + (i + 1) + ' – for sig selv']),
-  ['A', 'dag-7', 'Så står vi op!', 'Bruges klokken 7'],
-  ['A', 'dag-12', 'Så spiser vi frokost!', 'Bruges klokken 12'],
-  ['A', 'dag-6', 'Så spiser vi aftensmad!', 'Bruges klokken 6'],
-  ['A', 'dag-8', 'Så er det sengetid!', 'Bruges klokken 8'],
   ...[['a', 'a'], ['b', 'be'], ['c', 'se'], ['d', 'de'], ['e', 'e'], ['f', 'æf'], ['g', 'ge'], ['h', 'hå'], ['i', 'i'], ['j', 'jåd'], ['k', 'kå'], ['l', 'æl'], ['m', 'æm'], ['n', 'æn'], ['o', 'o'], ['p', 'pe'], ['q', 'ku'], ['r', 'ær'], ['s', 'æs'], ['t', 'te'], ['u', 'u'], ['v', 've'], ['w', 'dobbelt-ve'], ['x', 'æks'], ['y', 'y'], ['z', 'sæt'], ['æ', 'æ'], ['ø', 'ø'], ['å', 'å']]
     .map(([l, s]) => ['B', 'bogstav-' + l, l.toUpperCase(), 'Siges »' + s + '« – bogstavets navn']),
   ['B', 'velkommen-navn', 'Hej og velkommen! Skriv dit navn, så staver vi det sammen.', 'Glad og indbydende – det første, man hører i Mit navn']];
@@ -168,7 +161,8 @@ const get = async (k, diskOnly) => { if (!diskOnly && mem.has(k)) return mem.get
   if (!r) return null; return r instanceof Blob ? r : new Blob([r.bytes], { type: r.type || 'audio/wav' }); };
 const keys = async () => { const out = new Set(mem.keys()), d = await db; if (d) await new Promise(ok => { try { const q = d.transaction('lyd').objectStore('lyd').getAllKeys(); q.onsuccess = () => { for (const k of q.result) out.add(k); ok(); }; q.onerror = () => ok(); } catch (e) { ok(); } }); return [...out]; };
 function noSave() { if (!saveOk) return; saveOk = false; for (const el of document.querySelectorAll('.saveWarn')) el.hidden = false; }
-async function loadHave() { have = new Set((await keys()).filter(k => k.startsWith(voice + '/')).map(k => k.slice(voice.length + 1))); }
+const USED = new Set(SCRIPT.map(s => s[1]));
+async function loadHave() { have = new Set((await keys()).filter(k => k.startsWith(voice + '/')).map(k => k.slice(voice.length + 1)).filter(k => USED.has(k))); }
 
 // ---- 1. who speaks ----
 for (const [id, name, sub, child] of VOICES) { const b = document.createElement('button'); b.dataset.v = id; b.innerHTML = `${name}<small>${sub}</small>`;
@@ -254,7 +248,7 @@ $('exampleBtn').onclick = () => { const [, key, text, hint] = SCRIPT[at]; const 
 
 // ---- 3. the overview and the zip ----
 function showList() { const g = $('grid'); g.innerHTML = ''; SCRIPT.forEach(([p, key, text], i) => { const b = document.createElement('button'); b.className = (have.has(key) ? 'done' : '') + (i === at ? ' now' : ''); b.innerHTML = `${text}<span>${i + 1}</span>`; b.onclick = () => { at = i; show('rec'); showPiece(); }; g.append(b); });
-  keys().then(ks => { const per = {}; for (const k of ks) { const v = k.split('/')[0]; per[v] = (per[v] || 0) + 1; } $('sumNote').textContent = 'Optaget på denne iPad: ' + (VOICES.filter(v => per[v[0]]).map(v => `${v[1]} ${per[v[0]]} af ${SCRIPT.length}`).join(' · ') || 'intet endnu'); }); }
+  keys().then(ks => { const per = {}; for (const k of ks.filter(k => USED.has(k.split('/')[1]))) { const v = k.split('/')[0]; per[v] = (per[v] || 0) + 1; } $('sumNote').textContent = 'Optaget på denne iPad: ' + (VOICES.filter(v => per[v[0]]).map(v => `${v[1]} ${per[v[0]]} af ${SCRIPT.length}`).join(' · ') || 'intet endnu'); }); }
 const crcT = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
 const crc32 = u => { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = crcT[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
 // (a zip without packing - WAV packs badly anyway - which every computer opens)
@@ -265,7 +259,7 @@ function zip(files) { const enc = new TextEncoder(), parts = [], dir = []; let o
     dir.push(c, n); off += 30 + n.length + data.length; }
   const size = dir.reduce((s, p) => s + p.byteLength, 0), e = new DataView(new ArrayBuffer(22)); e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, size, true); e.setUint32(16, off, true);
   return new Blob([...parts, ...dir, e], { type: 'application/zip' }); }
-$('shareBtn').onclick = async () => { const st = $('shareStatus'); st.textContent = 'Samler …'; const ks = (await keys()).sort(); if (!ks.length) { st.textContent = 'Der er ikke optaget noget endnu.'; return; }
+$('shareBtn').onclick = async () => { const st = $('shareStatus'); st.textContent = 'Samler …'; const ks = (await keys()).filter(k => USED.has(k.split('/')[1])).sort(); if (!ks.length) { st.textContent = 'Der er ikke optaget noget endnu.'; return; }
   const files = []; for (const k of ks) { const b = await get(k); if (b) files.push([k + '.wav', new Uint8Array(await b.arrayBuffer())]); }
   files.push(['liste.txt', new TextEncoder().encode(ks.map(k => k + '\t' + (SCRIPT.find(s => s[1] === k.split('/')[1])?.[2] || '')).join('\r\n'))]);
   const d = new Date(), name = `minimig-stemmer-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.zip`, file = new File([zip(files)], name, { type: 'application/zip' });
