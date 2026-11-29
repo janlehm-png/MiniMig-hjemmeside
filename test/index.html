@@ -4458,7 +4458,13 @@ function showPatterns(noColour) { const box = document.getElementById('patterns'
 
 // (the tab: a box to write the name in and the badges under it, in place of styles and colours)
 const nameInput = document.getElementById('nameInput'); nameInput.value = nameNow;
-nameInput.addEventListener('input', () => { nameNow = nameInput.value; chestName(); showRec(); clearTimeout(sayTimer); sayTimer = setTimeout(sayName, 1100); });
+// (while writing only the letter just written is said - "V", "I" - and "Hej! Jeg hedder Viola" once the name is done:
+// Enter, the keyboard closed, the speaker button or a tap on the shirt. The user, 29-11-2026: it said "Hej, jeg hedder V",
+// "Hej, jeg hedder Vi" ... for every letter)
+let typedName = nameInput.value, greeted = '';
+nameInput.addEventListener('input', () => { nameNow = nameInput.value; chestName(); showRec(); clearTimeout(sayTimer); const v = nameInput.value;
+  if (v.length === typedName.length + 1 && v.startsWith(typedName) && /\p{L}/u.test(v.at(-1))) typedLetter(v.at(-1), v.length - 1); typedName = v; });
+nameInput.addEventListener('blur', () => { const v = nameInput.value.trim(); if (v && v !== greeted) sayName(); });
 // (the name said aloud a moment after one stops writing - "Hej, jeg hedder Ida" - Enter, the speaker button or a tap on
 // the figure's shirt says it at once. A child's own voice, recorded in the name box, is played for that name; else the
 // device's Danish voice, a little higher - the best one it has: an enhanced one, if downloaded on the iPad. An iPad
@@ -4466,7 +4472,7 @@ nameInput.addEventListener('input', () => { nameNow = nameInput.value; chestName
 let sayTimer = 0, sayOpen = false, playing = null;
 const VOICE_KEY = 'minimig-test.stemmer', voices = (() => { try { return JSON.parse(localStorage.getItem(VOICE_KEY)) || {}; } catch (e) { return {}; } })();
 const voiceFor = n => voices[n.trim().toLowerCase()];
-function sayName() { if (game.on && game.mode === 'navn') { navnSpell(); return; } const n = nameInput.value.trim(); if (!n || !sound.voice) return; const own = voiceFor(n);
+function sayName() { greeted = nameInput.value.trim(); if (game.on && game.mode === 'navn') { navnSpell(); return; } const n = nameInput.value.trim(); if (!n || !sound.voice) return; const own = voiceFor(n);
   if (own) { playOwn(own); return; }
   kidSay(T(`Hej! Jeg hedder ${n}.`, `Hi! My name is ${n}.`)); }
 // (the figure's voice: a girl's or a boy's, chosen with the little faces in Lær klokken and kept on the device - the user,
@@ -7973,6 +7979,8 @@ function navnStart() { navn.el.hidden = false; navn.home ??= [navn.box.parentNod
 function navnStop() { if (navn.el.hidden) return; navn.token++; navn.el.hidden = true; kidHush(); const [p, next] = navn.home; p.insertBefore(navn.box, next); navn.box.hidden = partNow !== 'name'; }
 function navnTick(dt) { if (navn.wave > 0 && (navn.wave -= dt) <= 0 && glbActions.staa) runAnim('staa'); }
 nameInput.addEventListener('input', () => { if (game.on && game.mode === 'navn') { navn.token++; navnSign(); } });
+// (a letter just written: said by itself - its name, "be", "hå" - and in Mit navn its block lit up)
+function typedLetter(ch, i) { if (!sound.voice) return; if (game.on && game.mode === 'navn') setTimeout(() => navnLight(i), 0); kidSay(navnLetter(ch), ['bogstav-' + ch.toLowerCase()]); }
 // (the little faces choosing the voice - in Lær klokken and Mit navn: the same choice in both)
 function showVoiceBtns() { for (const b of document.querySelectorAll('[data-voice]')) b.classList.toggle('on', b.dataset.voice === voiceKind); }
 for (const b of document.querySelectorAll('[data-voice]')) b.onclick = () => { soundOut()?.resume(); setVoiceKind(b.dataset.voice); showVoiceBtns(); if (game.on && game.mode === 'klok') klokAskSay(); else if (game.on && game.mode === 'navn') kidSay(T('Hej! Det er mig, der taler nu.', "Hi! It's me talking now.")); };
@@ -8454,6 +8462,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; glb && (glb.rotation.y = spinAngle);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.20.1 (99a36f6)</div>
+<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.20.1 (5e1c6eb)</div>
 </body>
 </html>
