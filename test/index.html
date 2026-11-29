@@ -7942,8 +7942,10 @@ function klokAsk(quiet) { const mins = KLOK_MINS[game.level]; let w, n = 0; do {
   klok.mini.classList.remove('ros'); document.getElementById('klokDig').textContent = klokDigital(w); document.getElementById('klokDay').textContent = ''; if (!quiet) klokAskSay(); }
 function klokAskSay() { if (klok.phase !== 'ask') return; const [txt, keys] = klokWords(klok.want); kidSay(T(`Kan du finde ${txt}?`, `Can you find ${txt}?`), ['kan-du-finde', ...keys]); }
 // (the hands always go forwards, as time does - quickly, so a long way round is not long to wait for)
-function klokTap(h) { soundOut()?.resume(); if (klok.phase !== 'ask' || !game.on) return; handEl.hidden = true; const m = klokHM(klok.to)[1];
-  klok.to += ((h + m / 60 - klok.to) % 12 + 12) % 12; klok.tapped = h; klokChanged(); }
+function klokTap(h) { soundOut()?.resume(); if (klok.phase !== 'ask' || !game.on) return; handEl.hidden = true;
+  // (a number tapped is that whole hour, the long hand back at twelve - the user, 29-11-2026: at kvart over fire, a tap on
+  // the four kept the quarter and the whole hour could not be had. Forwards as time goes, unless it is only back a little)
+  let d = ((h - klok.to) % 12 + 12) % 12; if (d > 11) d -= 12; klok.to += d; klok.tapped = h; klokChanged(); }
 function klokQuarter(m) { soundOut()?.resume(); if (klok.phase !== 'ask' || !game.on || klokEasy()) return; handEl.hidden = true; const now = klokHM(klok.to)[1]; klok.to += ((m - now) % 60 + 60) % 60 / 60; klok.tapped = 0; klokChanged(); }
 function klokDrag(e) { const r = klok.svg.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2); if (Math.hypot(dx, dy) < r.width * .12) return;
   const m = (Math.round(((Math.atan2(dx, -dy) / (2 * Math.PI) * 60) + 60) % 60 / 15) * 15) % 60, now = klokHM(klok.to)[1]; if (m === now) return;
@@ -7970,7 +7972,8 @@ function klokHands() { const hr = (klok.t % 12) * 30, mn = (klok.t % 1) * 360; k
   klok.mini.textContent = klokDigital(klok.t); }
 function klokTick(dt) { dt = Math.min(dt, .05);
   if (klok.to > klok.t) { const sp = Math.max(2.5, (klok.to - klok.t) * 2.4); klok.t = Math.min(klok.to, klok.t + sp * dt); klokHands(); }
-  if (klok.settle >= 0 && klok.t >= klok.to && !klok.drag && (klok.settle -= dt) < 0 && klok.phase === 'ask') klokSettled();
+  else if (klok.to < klok.t) { klok.t = Math.max(klok.to, klok.t - 2.5 * dt); klokHands(); }
+  if (klok.settle >= 0 && klok.t === klok.to && !klok.drag && (klok.settle -= dt) < 0 && klok.phase === 'ask') klokSettled();
   if (klok.phase === 'ask' && !klokEasy() && (klok.idle += dt) > 20 && klok.idle - dt <= 20) klokHelp();
   if (klok.wave > 0 && (klok.wave -= dt) <= 0 && klok.phase !== 'right' && glbActions.staa) runAnim('staa');
   if (klok.phase === 'right' && (klok.wait -= dt) <= 0 && (!kidTalking() || (klok.max -= dt) < 0)) { if (glbActions.staa) runAnim('staa'); klokAsk(); } }
@@ -8492,6 +8495,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; glb && (glb.rotation.y = spinAngle);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.20.1 (ad2263e)</div>
+<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.20.1 (458192b)</div>
 </body>
 </html>
