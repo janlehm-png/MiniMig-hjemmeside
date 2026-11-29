@@ -606,9 +606,9 @@
 <div class="tap-hint" id="tapHint" hidden>👆 Tryk for at hoppe</div>
 <!-- (Cypher: the round's four parts chosen one at a time - the user, 15-11-2026) -->
 <div class="cy-pick" id="cyPick" hidden><div class="cy-title" id="cyTitle"></div><div class="cy-opts" id="cyOpts"></div></div>
-<div class="klok" id="klok" hidden><div class="klok-dig"><span id="klokDig">3:00</span><span class="klok-day" id="klokDay"></span><button id="klokSay" aria-label="Sig det igen">🔊</button><span class="klok-voices"><button data-voice="pige" aria-label="Pigestemme"><img src="ikoner/stemme-pige.png" alt=""></button><button data-voice="dreng" aria-label="Drengestemme"><img src="ikoner/stemme-dreng.png" alt=""></button></span></div><svg id="klokSvg" viewBox="-114 -114 228 228" aria-label="Uret"></svg></div>
+<div class="klok" id="klok" hidden><div class="klok-dig"><span id="klokDig">3:00</span><span class="klok-day" id="klokDay"></span><button id="klokSay" aria-label="Sig det igen">🔊</button><span class="klok-voices"><button data-voice="pige" aria-label="Pigestemme"><img src="ikoner/stemme-pige.png" alt=""></button><button data-voice="dreng" aria-label="Drengestemme"><img src="ikoner/stemme-dreng.png" alt=""></button><button data-voice="mand" aria-label="Voksen mandestemme"><img src="ikoner/stemme-mand.png" alt=""></button></span></div><svg id="klokSvg" viewBox="-114 -114 228 228" aria-label="Uret"></svg></div>
 <div class="klok-mini" id="klokMini" hidden aria-label="Digitalt ur">12:00</div>
-<div class="navn" id="navnGame" hidden><div class="navn-sign" id="navnSign"></div><div class="navn-voices klok-voices"><button data-voice="pige" aria-label="Pigestemme"><img src="ikoner/stemme-pige.png" alt=""></button><button data-voice="dreng" aria-label="Drengestemme"><img src="ikoner/stemme-dreng.png" alt=""></button></div></div>
+<div class="navn" id="navnGame" hidden><div class="navn-sign" id="navnSign"></div><div class="navn-voices klok-voices"><button data-voice="pige" aria-label="Pigestemme"><img src="ikoner/stemme-pige.png" alt=""></button><button data-voice="dreng" aria-label="Drengestemme"><img src="ikoner/stemme-dreng.png" alt=""></button><button data-voice="mand" aria-label="Voksen mandestemme"><img src="ikoner/stemme-mand.png" alt=""></button></div></div>
 <!-- (Dansestudie: the row of dances, the styles, the dances of the style chosen, and the button that shows the dance on the stage) -->
 <div class="cy-pick ds-pick" id="dsPick" hidden><div class="ds-top"><div class="md-row ds-row" id="dsRow"></div><button class="ds-go" id="dsGo">▶ Vis dansen!</button></div><div class="ds-styles" id="dsStyles"></div><div class="cy-opts ds-opts" id="dsOpts"></div></div>
 <!-- (Straffespark: which foot kicks, chosen by the child - the user, 12-11-2026: the left button the left foot) -->
@@ -4488,25 +4488,29 @@ function sayName(quick) { clearTimeout(sayTimer); greeted = nameInput.value.trim
 // 29-11-2026: less like a robot, a girl and a boy of 3-6 years, recorded. Where a sentence is recorded - lyd/stemme-pige/,
 // lyd/stemme-dreng/, one clip for each piece, see VOICE_CLIPS - the pieces are played one after the other; else, and for
 // a name, which cannot be recorded beforehand, the device's own voice, made lighter - a little less for the boy)
-const VOICE_KIND_KEY = 'minimig-test.stemme', VOICE_CLIPS = { pige: false, dreng: false };
+// (the grown-up man's voice - recorded on minimig.dk/optag/, 29-11-2026 - the first: WAV, 24 kHz; æ, ø, å as ae, oe, aa in
+// the file names. A voice not yet recorded uses the device's own)
+const VOICE_KIND_KEY = 'minimig-test.stemme', VOICE_CLIPS = { pige: false, dreng: false, mand: true, kvinde: false };
+const clipUrl = k => `lyd/stemme-${voiceKind}/${k.replace(/æ/g, 'ae').replace(/ø/g, 'oe').replace(/å/g, 'aa')}.wav`, clipBufs = new Map();
 let voiceKind = (() => { try { return localStorage.getItem(VOICE_KIND_KEY) || 'pige'; } catch (e) { return 'pige'; } })(), clipsOn = null;
 function setVoiceKind(k) { voiceKind = k; try { localStorage.setItem(VOICE_KIND_KEY, k); } catch (e) {} }
 const kidTalking = () => !!clipsOn || !!window.speechSynthesis?.speaking;
 function kidHush() { try { speechSynthesis.cancel(); } catch (e) {} if (clipsOn) { clipsOn.forEach(s => { try { s.stop(); } catch (e) {} }); clipsOn = null; } }
-async function kidClips(keys, done) { const ctx = soundOut(); await ctx.resume(); const dir = `lyd/stemme-${voiceKind}/`;
-  const bufs = await Promise.all(keys.map(async k => ctx.decodeAudioData(await (await fetch(dir + k + '.m4a')).arrayBuffer())));
+async function kidClips(keys, done) { const ctx = soundOut(); await ctx.resume();
+  const bufs = await Promise.all(keys.map(k => { const u = clipUrl(k); if (!clipBufs.has(u)) { const p = fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.arrayBuffer(); }).then(ab => new Promise((ok, bad) => { const q = ctx.decodeAudioData(ab, ok, bad); if (q?.then) q.then(ok, bad); }));
+    clipBufs.set(u, p); p.catch(() => clipBufs.delete(u)); } return clipBufs.get(u); }));
   let at = ctx.currentTime + .05; const list = clipsOn = bufs.map(b => { const s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination); s.start(at); at += b.duration + .06; return s; });
   list[list.length - 1].onended = () => { if (clipsOn === list) clipsOn = null; done?.(); }; }
 function kidSay(text, keys, done) { if (!sound.voice) { if (done) setTimeout(done, 500); return; } kidHush();
   if (keys?.length && LANG !== 'en' && VOICE_CLIPS[voiceKind]) { kidClips(keys, done).catch(() => { clipsOn = null; kidSpeak(text, done); }); return; } kidSpeak(text, done); }
-function kidSpeak(text, done) { if (!window.speechSynthesis) { done?.(); return; } const boy = voiceKind === 'dreng';
+function kidSpeak(text, done) { if (!window.speechSynthesis) { done?.(); return; } const man = voiceKind === 'mand', boy = voiceKind === 'dreng' || man;
   // (English as near a child's as a device can: none has a child's voice, so an American woman's voice - the lightest there
   // are - raised far up, the user 04-11-2026)
   const light = /samantha|zira|jenny|aria|ava|allison|susan|nicky|shelley|flo|sandy|google us english/i, all = speechSynthesis.getVoices().filter(v => v.localService), da = all.filter(v => (LANG === 'en' ? /^en/i : /^da/i).test(v.lang)), us = da.filter(v => /^en[-_]US/i.test(v.lang));
   const better = l => l.find(v => /premium|enhanced|forbedret|neural|natural/i.test(v.name)), male = /magnus|mads|jeppe|jens|daniel|aaron|alex|fred|tom|guy|david|mark/i;
   const v = boy ? better(da.filter(v => male.test(v.name))) || da.find(v => male.test(v.name)) || (LANG === 'en' ? us.find(v => light.test(v.name)) : better(da)) || us[0] || da[0]
     : LANG === 'en' ? us.find(v => light.test(v.name)) || da.find(v => light.test(v.name)) || us[0] || da[0] : better(da) || da[0];
-  const u = new SpeechSynthesisUtterance(text); u.lang = T('da-DK', 'en-US'); if (v) u.voice = v; u.rate = T(.92, 1); u.pitch = boy ? (v && male.test(v.name) ? 1.5 : 1.15) : T(1.4, 1.8); if (done) u.onend = u.onerror = () => done(); speechSynthesis.speak(u); }
+  const u = new SpeechSynthesisUtterance(text); u.lang = T('da-DK', 'en-US'); if (v) u.voice = v; u.rate = T(.92, 1); u.pitch = man ? 1 : voiceKind === 'kvinde' ? 1.05 : boy ? (v && male.test(v.name) ? 1.5 : 1.15) : T(1.4, 1.8); if (done) u.onend = u.onerror = () => done(); speechSynthesis.speak(u); }
 // (recording one's own voice: a tap on the microphone, up to four seconds, a tap again stops it; kept in this browser
 // only, for the name written)
 const recBtn = document.getElementById('recBtn'), recDel = document.getElementById('recDel'), recNote = document.getElementById('recNote'); let recorder = null;
@@ -8473,6 +8477,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; glb && (glb.rotation.y = spinAngle);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.20.1 (4eeba7a)</div>
+<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.20.1 (d07ce7c)</div>
 </body>
 </html>
