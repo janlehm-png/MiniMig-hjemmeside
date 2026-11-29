@@ -75,7 +75,7 @@
       <p>• Et stille rum. Læg iPad'en på bordet ca. 20 cm fra munden.</p>
       <p>• Glad, tydelig og rolig stemme, den samme hele vejen.</p>
       <p>• Tal og bogstaver siges hver for sig, ikke som en remse.</p>
-      <p>• Tryk på den røde knap, sig stykket, og tryk igen. Optagelsen stopper selv efter 4 sekunder.</p>
+      <p>• Tryk på den røde knap, sig stykket, og tryk igen. Optagelsen stopper selv, når der er gået god tid – længere ved de lange sætninger.</p>
       <p>• Hold gerne en pause. I kan altid fortsætte senere, hvor I slap.</p>
     </div>
   </section>
@@ -210,7 +210,9 @@ $('recBtn').onclick = () => { if (rec) stopRec(); else startRec(); };
 function startRec() { try { ctx.resume(); } catch (e) {} const chunks = [];
   let mr; try { mr = new MediaRecorder(stream, mimeType ? { mimeType } : undefined); } catch (e) { $('status').textContent = 'Optageren kunne ikke starte på denne enhed'; return; }
   mr.ondataavailable = e => { if (e.data.size) chunks.push(e.data); }; mr.start();
-  rec = { mr, chunks, timer: setTimeout(() => stopRec(), 4000) }; $('recBtn').classList.add('on'); $('recBtn').innerHTML = '<b>■</b>Stop'; $('status').textContent = '🔴 Sig det nu …'; }
+  // (time enough for the piece: 4 seconds for a word, more for a sentence - the user, 29-11-2026: the welcome was cut off)
+  const secs = Math.min(15, Math.max(4, Math.ceil(2 + SCRIPT[at][2].length * .13)));
+  rec = { mr, chunks, timer: setTimeout(() => stopRec(), secs * 1000) }; $('recBtn').classList.add('on'); $('recBtn').innerHTML = '<b>■</b>Stop'; $('status').textContent = `🔴 Sig det nu … (op til ${secs} sekunder – tryk Stop, når du er færdig)`; }
 async function stopRec(cancel) { if (!rec) return; const r = rec; rec = null; clearTimeout(r.timer); $('recBtn').classList.remove('on'); $('recBtn').innerHTML = '<b>●</b>Optag';
   const done = r.mr ? new Promise(ok => { r.mr.onstop = ok; }) : Promise.resolve(); try { r.mr?.stop(); } catch (e) {} if (cancel) { $('status').textContent = ''; return; }
   $('status').textContent = 'Gemmer …'; await done; let all, rate;
