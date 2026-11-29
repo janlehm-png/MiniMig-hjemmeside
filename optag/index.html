@@ -33,7 +33,11 @@
   .bar i { display: block; height: 100%; background: var(--ok); width: 0; transition: width .3s; }
   .say { text-align: center; padding: 26px 12px 18px; }
   .say .part { font-size: 15px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
-  .say .text { font-size: clamp(40px, 11vw, 76px); font-weight: 900; line-height: 1.1; margin: 10px 0; }
+  .say .text { font-size: clamp(36px, 8vw, 64px); font-weight: 900; line-height: 1.15; margin: 8px 0; }
+  /* (a sentence smaller than a letter or a word - the user, 29-11-2026: the long ones filled the iPad's screen, and Næste and Forrige could not be reached) */
+  .say .text.long { font-size: clamp(22px, 4.2vw, 32px); font-weight: 800; }
+  .say { padding: 16px 12px 14px; }
+  .big { width: 96px; height: 96px; }
   .say .hint { font-size: 16px; color: var(--muted); min-height: 1.4em; }
   .meter { height: 14px; background: var(--line); border-radius: 8px; overflow: hidden; margin: 6px auto 14px; max-width: 420px; }
   .meter i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #2FA84F, #FFC233 75%, #E8384F); }
@@ -198,7 +202,7 @@ async function openMic() { if (stream) return;
 function meterLoop() { if (!meterOn || !analyser) return; const d = new Float32Array(analyser.fftSize); analyser.getFloatTimeDomainData(d); let m = 0; for (const v of d) m = Math.max(m, Math.abs(v)); $('meter').style.width = Math.min(100, m * 160) + '%'; requestAnimationFrame(meterLoop); }
 
 // ---- 2. one piece at a time ----
-async function showPiece() { const [p, key, text, hint] = SCRIPT[at]; $('part').textContent = PARTS[p]; $('text').textContent = text; $('hint').textContent = hint;
+async function showPiece() { const [p, key, text, hint] = SCRIPT[at]; $('part').textContent = PARTS[p]; $('text').textContent = text; $('text').classList.toggle('long', text.length > 16); $('hint').textContent = hint;
   $('count').textContent = `${at + 1} af ${SCRIPT.length} · ${have.size} optaget`; $('barFill').style.width = (have.size / SCRIPT.length * 100) + '%';
   $('prevBtn').disabled = at === 0; const left = SCRIPT.filter((s, i) => i !== at && !have.has(s[1])).length; $('nextBtn').textContent = left ? `Næste (${left} mangler) →` : 'Færdig – til oversigten →';
   const blob = await get(voice + '/' + key); $('playBtn').disabled = !blob; $('nextBtn').classList.toggle('ready', !!blob); $('status').textContent = blob ? '✓ Optaget – tryk ▶ for at høre det, eller optag igen' : ''; }
