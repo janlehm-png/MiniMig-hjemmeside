@@ -185,7 +185,7 @@ $('backRec').onclick = () => { show('rec'); showPiece(); };
 // ---- the microphone: the device's own recorder (MediaRecorder) - as Indtal selv in the game, which works on the iPad.
 // The raw-sound way (ScriptProcessor) gave only silence on the iPad, the user 29-11-2026. The recording is read back as
 // sound afterwards, trimmed and saved as WAV; the level bar is drawn from an analyser ----
-let mimeType = '', analyser = null, meterOn = false;
+let mimeType = '', analyser = null, meterOn = false, pcmInto = null;
 async function openMic() { if (stream) return;
   // (first as wished, then plain - a USB microphone on a computer may not take the wishes; the reason shown if neither
   // works, with what to do on an iPad and on a computer - the user's Edge on Windows, 29-11-2026)
@@ -198,7 +198,11 @@ async function openMic() { if (stream) return;
   // (the sound opened only after the microphone - opened before it, an iPad may stop it when the microphone takes over)
   ctx = new (window.AudioContext || window.webkitAudioContext)(); try { await ctx.resume(); } catch (e) {}
   mimeType = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', ''].find(t => !t || (window.MediaRecorder && MediaRecorder.isTypeSupported(t)));
-  try { analyser = ctx.createAnalyser(); analyser.fftSize = 1024; ctx.createMediaStreamSource(stream).connect(analyser); meterOn = true; meterLoop(); } catch (e) {} }
+  try { analyser = ctx.createAnalyser(); analyser.fftSize = 1024; ctx.createMediaStreamSource(stream).connect(analyser); meterOn = true; meterLoop(); } catch (e) {}
+  // (and the raw sound taken too, beside the recorder - the user, 29-11-2026: on the iPad the recorder's file lacked the last
+  // second or so, "af kagen". Used when it holds sound - it did not before, with the sound opened before the microphone)
+  try { const src = ctx.createMediaStreamSource(stream), proc = ctx.createScriptProcessor(4096, 1, 1), mute = ctx.createGain(); mute.gain.value = 0;
+    proc.onaudioprocess = e => { if (pcmInto) pcmInto.push(new Float32Array(e.inputBuffer.getChannelData(0))); }; src.connect(proc); proc.connect(mute); mute.connect(ctx.destination); window.__proc = proc; } catch (e) {} }
 function meterLoop() { if (!meterOn || !analyser) return; const d = new Float32Array(analyser.fftSize); analyser.getFloatTimeDomainData(d); let m = 0; for (const v of d) m = Math.max(m, Math.abs(v)); $('meter').style.width = Math.min(100, m * 160) + '%'; requestAnimationFrame(meterLoop); }
 
 // ---- 2. one piece at a time ----
@@ -219,16 +223,18 @@ function startRec() { try { ctx.resume(); } catch (e) {} const chunks = [];
   mr.ondataavailable = e => { if (e.data.size) chunks.push(e.data); }; mr.start(200);
   // (time enough for the piece: 4 seconds for a word, more for a sentence - the user, 29-11-2026: the welcome was cut off)
   const secs = Math.min(15, Math.max(4, Math.ceil(2 + SCRIPT[at][2].length * .13)));
-  rec = { mr, chunks, timer: setTimeout(() => stopRec(), secs * 1000) }; $('recBtn').classList.add('on'); $('recBtn').innerHTML = '<b>■</b>Stop'; $('status').textContent = `🔴 Sig det nu … (op til ${secs} sekunder – tryk Stop, når du er færdig)`; }
+  rec = { mr, chunks, pcm: [], timer: setTimeout(() => stopRec(), secs * 1000) }; pcmInto = rec.pcm; $('recBtn').classList.add('on'); $('recBtn').innerHTML = '<b>■</b>Stop'; $('status').textContent = `🔴 Sig det nu … (op til ${secs} sekunder – tryk Stop, når du er færdig)`; }
 async function stopRec(cancel) { if (!rec) return; const r = rec; rec = null; clearTimeout(r.timer); $('recBtn').classList.remove('on'); $('recBtn').innerHTML = '<b>●</b>Optag'; if (!cancel) { saving = true; $('recBtn').disabled = true; } try { return await stopRec2(r, cancel); } finally { saving = false; $('recBtn').disabled = false; } }
 async function stopRec2(r, cancel) {
   const done = r.mr ? new Promise(ok => { r.mr.onstop = ok; }) : Promise.resolve();
   // (a moment more after Stop, and the last data asked for before stopping - the user, 29-11-2026: the last word, "viser",
   // was missing: tapped as it was said, or left in the recorder at the end)
   if (!cancel && r.mr) { $('status').textContent = 'Gemmer …'; await new Promise(ok => setTimeout(ok, 450)); try { r.mr.requestData(); } catch (e) {} }
-  try { r.mr?.stop(); } catch (e) {} if (cancel) { $('status').textContent = ''; return; }
+  pcmInto = null; try { r.mr?.stop(); } catch (e) {} if (cancel) { $('status').textContent = ''; return; }
   $('status').textContent = 'Gemmer …'; await done; let all, rate;
-  if (r.parts) { all = new Float32Array(r.parts.reduce((n, p) => n + p.length, 0)); let o = 0; for (const p of r.parts) { all.set(p, o); o += p.length; } rate = ctx.sampleRate; }
+  // (the raw sound first, when it holds sound; else the recorder's file)
+  const raw = r.parts || r.pcm; let rawPeak = 0; if (raw?.length) for (const p of raw) for (let i = 0; i < p.length; i += 8) rawPeak = Math.max(rawPeak, Math.abs(p[i]));
+  if (raw?.length && rawPeak > .003) { all = new Float32Array(raw.reduce((n, p) => n + p.length, 0)); let o = 0; for (const p of raw) { all.set(p, o); o += p.length; } rate = ctx.sampleRate; }
   else { try { const ab = await new Blob(r.chunks, { type: r.chunks[0]?.type || mimeType || 'audio/mp4' }).arrayBuffer(); const buf = await new Promise((ok, bad) => { const q = ctx.decodeAudioData(ab, ok, bad); if (q?.then) q.then(ok, bad); }); all = buf.getChannelData(0); rate = buf.sampleRate; }
     catch (e) { $('status').textContent = 'Optagelsen kunne ikke læses (' + (r.chunks.length ? 'ukendt lydformat' : 'ingen data') + ') – prøv igen'; return; } }
   const cut = trim(all, rate); if (!cut) { let m = 0; for (const v of all) m = Math.max(m, Math.abs(v)); $('status').textContent = `Der kom ingen lyd (niveau ${m.toFixed(3)}) – prøv igen, lidt tættere på`; return; }
