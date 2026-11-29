@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>MiniMig™ – optag stemmer</title>
+<link rel="icon" href="../billeder/ikon-48.png">
+<!-- Optagesiden (ejeren 29-11-2026): stemmerne til Lær klokken og Mit navn indtales stykke for stykke, guidet, på en
+     iPad eller telefon. Hver optagelse gemmes på enheden (IndexedDB), så intet går tabt, hvis siden lukkes. Til sidst
+     samles alt i én zip-fil, der deles med iPad'ens Del-knap (mail, AirDrop, Filer) og lægges i
+     C:\Users\Bruger\Documents\Mini-Mig\3d-forsoeg\lyd. Ingen lyd sendes nogen steder hen af siden selv.
+     Filnavnene er spillets egne: <stemme>/<nøgle>.wav, fx pige/tal-3.wav og pige/bogstav-a.wav. -->
+<style>
+  :root { --ink: #1E2A5A; --bg: #FFF6E5; --card: #FFFFFF; --accent: #E8384F; --ok: #2FA84F; --muted: #6B6191; --line: #E5DDF2; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.4 ui-rounded, system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+  main { max-width: 760px; margin: 0 auto; padding: max(16px, env(safe-area-inset-top)) 16px 40px; }
+  h1 { font-size: 26px; margin: 8px 0 4px; } h2 { font-size: 20px; margin: 22px 0 8px; }
+  p { margin: 6px 0; } .muted { color: var(--muted); font-size: 15px; }
+  .card { background: var(--card); border-radius: 22px; padding: 18px; box-shadow: 0 6px 20px rgba(30, 42, 90, .1); margin: 14px 0; }
+  button { font: inherit; color: inherit; cursor: pointer; border: 2px solid var(--line); background: #fff; border-radius: 16px; padding: 12px 16px; }
+  button:disabled { opacity: .4; cursor: default; }
+  .voices { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .voices button { padding: 16px 10px; text-align: center; font-weight: 700; }
+  .voices button small { display: block; font-weight: 400; color: var(--muted); font-size: 14px; margin-top: 4px; }
+  .voices button.on { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent) inset; }
+  label.ok { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; font-size: 16px; }
+  label.ok input { width: 24px; height: 24px; flex: none; margin-top: 2px; }
+  .go { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 800; font-size: 19px; padding: 14px 26px; }
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .bar { height: 10px; background: var(--line); border-radius: 6px; overflow: hidden; margin: 10px 0 4px; }
+  .bar i { display: block; height: 100%; background: var(--ok); width: 0; transition: width .3s; }
+  .say { text-align: center; padding: 26px 12px 18px; }
+  .say .part { font-size: 15px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+  .say .text { font-size: clamp(40px, 11vw, 76px); font-weight: 900; line-height: 1.1; margin: 10px 0; }
+  .say .hint { font-size: 16px; color: var(--muted); min-height: 1.4em; }
+  .meter { height: 14px; background: var(--line); border-radius: 8px; overflow: hidden; margin: 6px auto 14px; max-width: 420px; }
+  .meter i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #2FA84F, #FFC233 75%, #E8384F); }
+  .rec { display: flex; justify-content: center; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .big { width: 112px; height: 112px; border-radius: 50%; font-size: 17px; font-weight: 800; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+  .big b { font-size: 34px; line-height: 1; }
+  #recBtn { background: var(--accent); border-color: var(--accent); color: #fff; }
+  #recBtn.on { background: #fff; color: var(--accent); animation: pulse 1s ease-in-out infinite alternate; }
+  @keyframes pulse { to { box-shadow: 0 0 0 10px rgba(232, 56, 79, .25); } }
+  .nav { display: flex; justify-content: space-between; gap: 10px; margin-top: 18px; }
+  .nav button { flex: 1; font-weight: 700; }
+  #nextBtn.ready { background: var(--ok); color: #fff; border-color: var(--ok); }
+  .status { text-align: center; font-weight: 700; min-height: 1.5em; margin-top: 10px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+  .grid button { padding: 10px 6px; font-size: 15px; text-align: center; line-height: 1.2; }
+  .grid button.done { background: #E3F6E8; border-color: var(--ok); }
+  .grid button.now { border-color: var(--accent); }
+  .grid button span { display: block; font-size: 12px; color: var(--muted); }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <!-- (1) who speaks -->
+  <section id="startView">
+    <h1>Optag stemmer til MiniMig™</h1>
+    <p class="muted">Siden viser ét stykke ad gangen. Barnet eller den voksne siger det, I hører det igen og går videre. Alt bliver gemt på denne iPad, også hvis siden lukkes, og til sidst sender I det hele med Del-knappen.</p>
+    <div class="card">
+      <h2 style="margin-top:0">Hvem taler?</h2>
+      <div class="voices" id="voices"></div>
+      <label class="ok" id="okRow" hidden><input type="checkbox" id="okBox"> <span>Barnets forældre har givet skriftlig tilladelse til, at stemmen bruges i MiniMig.</span></label>
+      <p class="muted" id="voiceNote"></p>
+      <div class="row" style="margin-top:16px"><button class="go" id="startBtn" disabled>Start optagelsen ▶</button></div>
+    </div>
+    <div class="card">
+      <h2 style="margin-top:0">Gode råd</h2>
+      <p>• Et stille rum. Læg iPad'en på bordet ca. 20 cm fra munden.</p>
+      <p>• Glad, tydelig og rolig stemme, den samme hele vejen.</p>
+      <p>• Tal og bogstaver siges hver for sig, ikke som en remse.</p>
+      <p>• Tryk på den røde knap, sig stykket, og tryk igen. Optagelsen stopper selv efter 4 sekunder.</p>
+      <p>• Hold gerne en pause. I kan altid fortsætte senere, hvor I slap.</p>
+    </div>
+  </section>
+
+  <!-- (2) recording, one piece at a time -->
+  <section id="recView" hidden>
+    <div class="top"><button id="backStart">← Stemmer</button><strong id="who"></strong><button id="toList">Oversigt</button></div>
+    <div class="bar"><i id="barFill"></i></div><div class="muted" id="count"></div>
+    <div class="card say">
+      <div class="part" id="part"></div>
+      <div class="text" id="text"></div>
+      <div class="hint" id="hint"></div>
+      <div class="meter"><i id="meter"></i></div>
+      <div class="rec">
+        <button class="big" id="playBtn" disabled><b>▶</b>Hør</button>
+        <button class="big" id="recBtn"><b>●</b>Optag</button>
+        <button class="big" id="exampleBtn"><b>🔈</b>Eksempel</button>
+      </div>
+      <div class="status" id="status"></div>
+      <div class="nav"><button id="prevBtn">← Forrige</button><button id="nextBtn">Næste →</button></div>
+    </div>
+  </section>
+
+  <!-- (3) the overview and sending -->
+  <section id="listView" hidden>
+    <div class="top"><button id="backRec">← Tilbage til optagelsen</button><strong id="who2"></strong></div>
+    <div class="card">
+      <h2 style="margin-top:0">Oversigt</h2>
+      <p class="muted">Grøn = optaget. Tryk på et stykke for at optage det (igen).</p>
+      <div class="grid" id="grid"></div>
+    </div>
+    <div class="card">
+      <h2 style="margin-top:0">Send optagelserne</h2>
+      <p id="sumNote"></p>
+      <div class="row"><button class="go" id="shareBtn">Gem og del alle stemmer</button></div>
+      <p class="muted">Der laves én zip-fil med alle stemmer, der er optaget på denne iPad. Vælg fx Mail til dig selv, AirDrop eller »Gem i Filer«. Læg filen på computeren i C:\Users\Bruger\Documents\Mini-Mig\3d-forsoeg\lyd, og sig til Claude.</p>
+      <p class="status" id="shareStatus"></p>
+    </div>
+  </section>
+</main>
+<script>
+// ---- what is said: the game's own clip names (lyd/stemme-<voice>/<key>) ----
+const SCRIPT = [
+  ['A', 'kan-du-finde', 'Kan du finde …', 'Sig det, som om der kommer mere bagefter'],
+  ['A', 'ja-flot', 'Ja, flot!', 'Glad og rosende'],
+  ['A', 'den-er', 'Den er …', 'Som om der kommer mere bagefter'],
+  ['A', 'find', 'Find …', 'Som om der kommer mere bagefter'],
+  ['A', 'klokken', 'klokken', 'Bruges i »klokken tre«'],
+  ['A', 'kvart-over', 'kvart over', 'Bruges i »kvart over tre«'],
+  ['A', 'halv', 'halv', 'Bruges i »halv fire«'],
+  ['A', 'kvart-i', 'kvart i', 'Bruges i »kvart i fire«'],
+  ...['et', 'to', 'tre', 'fire', 'fem', 'seks', 'syv', 'otte', 'ni', 'ti', 'elleve', 'tolv'].map((w, i) => ['A', 'tal-' + (i + 1), w, 'Tallet ' + (i + 1) + ' – for sig selv']),
+  ['A', 'dag-7', 'Så står vi op!', 'Bruges klokken 7'],
+  ['A', 'dag-12', 'Så spiser vi frokost!', 'Bruges klokken 12'],
+  ['A', 'dag-6', 'Så spiser vi aftensmad!', 'Bruges klokken 6'],
+  ['A', 'dag-8', 'Så er det sengetid!', 'Bruges klokken 8'],
+  ...[['a', 'a'], ['b', 'be'], ['c', 'se'], ['d', 'de'], ['e', 'e'], ['f', 'æf'], ['g', 'ge'], ['h', 'hå'], ['i', 'i'], ['j', 'jåd'], ['k', 'kå'], ['l', 'æl'], ['m', 'æm'], ['n', 'æn'], ['o', 'o'], ['p', 'pe'], ['q', 'ku'], ['r', 'ær'], ['s', 'æs'], ['t', 'te'], ['u', 'u'], ['v', 've'], ['w', 'dobbelt-ve'], ['x', 'æks'], ['y', 'y'], ['z', 'sæt'], ['æ', 'æ'], ['ø', 'ø'], ['å', 'å']]
+    .map(([l, s]) => ['B', 'bogstav-' + l, l.toUpperCase(), 'Siges »' + s + '« – bogstavets navn'])];
+const PARTS = { A: 'Del A · Lær klokken', B: 'Del B · Alfabetet' };
+const VOICES = [['pige', 'Pige', '3–6 år', true], ['dreng', 'Dreng', '3–6 år', true], ['kvinde', 'Voksen kvinde', 'blød stemme', false], ['mand', 'Voksen mand', 'blød stemme', false]];
+const $ = id => document.getElementById(id);
+let voice = '', at = 0, have = new Set(), ctx = null, stream = null, rec = null, lastUrl = '';
+
+// ---- kept on the device: IndexedDB, one record per voice and piece ----
+const db = new Promise(ok => { const r = indexedDB.open('minimig-optag', 1); r.onupgradeneeded = () => r.result.createObjectStore('lyd'); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); });
+const put = async (k, v) => { const d = await db; if (!d) return; await new Promise(ok => { const t = d.transaction('lyd', 'readwrite'); t.objectStore('lyd').put(v, k); t.oncomplete = t.onerror = ok; }); };
+const get = async k => { const d = await db; if (!d) return null; return new Promise(ok => { const r = d.transaction('lyd').objectStore('lyd').get(k); r.onsuccess = () => ok(r.result || null); r.onerror = () => ok(null); }); };
+const keys = async () => { const d = await db; if (!d) return []; return new Promise(ok => { const r = d.transaction('lyd').objectStore('lyd').getAllKeys(); r.onsuccess = () => ok(r.result); r.onerror = () => ok([]); }); };
+async function loadHave() { have = new Set((await keys()).filter(k => k.startsWith(voice + '/')).map(k => k.slice(voice.length + 1))); }
+
+// ---- 1. who speaks ----
+for (const [id, name, sub, child] of VOICES) { const b = document.createElement('button'); b.dataset.v = id; b.innerHTML = `${name}<small>${sub}</small>`;
+  b.onclick = async () => { voice = id; document.querySelectorAll('#voices button').forEach(x => x.classList.toggle('on', x === b)); $('okRow').hidden = !child; await loadHave();
+    $('voiceNote').textContent = have.size ? `${have.size} af ${SCRIPT.length} stykker er allerede optaget med denne stemme – I fortsætter, hvor I slap.` : ''; check(); }; $('voices').append(b); }
+const check = () => { const child = VOICES.find(v => v[0] === voice)?.[3]; $('startBtn').disabled = !voice || (child && !$('okBox').checked); };
+$('okBox').onchange = check;
+$('startBtn').onclick = async () => { await openMic(); at = SCRIPT.findIndex(s => !have.has(s[1])); if (at < 0) at = 0; show('rec'); showPiece(); };
+function show(v) { $('startView').hidden = v !== 'start'; $('recView').hidden = v !== 'rec'; $('listView').hidden = v !== 'list'; const n = VOICES.find(x => x[0] === voice)?.[1] || ''; $('who').textContent = $('who2').textContent = n; window.scrollTo(0, 0); if (v === 'list') showList(); }
+$('backStart').onclick = () => { stopRec(true); show('start'); document.querySelector(`#voices [data-v="${voice}"]`)?.click(); };
+$('toList').onclick = () => { stopRec(true); show('list'); };
+$('backRec').onclick = () => { show('rec'); showPiece(); };
+
+// ---- the microphone: raw sound, so it can be trimmed and saved as WAV ----
+async function openMic() { if (stream) return; ctx = new (window.AudioContext || window.webkitAudioContext)(); await ctx.resume();
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: false, channelCount: 1 } }); }
+  catch (e) { alert('Mikrofonen kunne ikke åbnes. Giv siden lov til mikrofonen og prøv igen.'); throw e; }
+  const src = ctx.createMediaStreamSource(stream), proc = ctx.createScriptProcessor(4096, 1, 1), mute = ctx.createGain(); mute.gain.value = 0;
+  proc.onaudioprocess = e => { const d = e.inputBuffer.getChannelData(0); let m = 0; for (let i = 0; i < d.length; i++) m = Math.max(m, Math.abs(d[i])); $('meter').style.width = Math.min(100, m * 140) + '%'; if (rec) rec.parts.push(new Float32Array(d)); };
+  src.connect(proc); proc.connect(mute); mute.connect(ctx.destination); }
+
+// ---- 2. one piece at a time ----
+async function showPiece() { const [p, key, text, hint] = SCRIPT[at]; $('part').textContent = PARTS[p]; $('text').textContent = text; $('hint').textContent = hint;
+  $('count').textContent = `${at + 1} af ${SCRIPT.length} · ${have.size} optaget`; $('barFill').style.width = (have.size / SCRIPT.length * 100) + '%';
+  $('prevBtn').disabled = at === 0; $('nextBtn').textContent = at === SCRIPT.length - 1 ? 'Oversigt →' : 'Næste →';
+  const blob = await get(voice + '/' + key); $('playBtn').disabled = !blob; $('nextBtn').classList.toggle('ready', !!blob); $('status').textContent = blob ? '✓ Optaget – tryk ▶ for at høre det, eller optag igen' : ''; }
+$('prevBtn').onclick = () => { stopRec(true); if (at > 0) { at--; showPiece(); } };
+$('nextBtn').onclick = () => { stopRec(true); if (at < SCRIPT.length - 1) { at++; showPiece(); } else show('list'); };
+$('recBtn').onclick = () => { if (rec) stopRec(); else startRec(); };
+function startRec() { ctx.resume(); rec = { parts: [], timer: setTimeout(() => stopRec(), 4000) }; $('recBtn').classList.add('on'); $('recBtn').innerHTML = '<b>■</b>Stop'; $('status').textContent = '🔴 Sig det nu …'; }
+async function stopRec(cancel) { if (!rec) return; const r = rec; rec = null; clearTimeout(r.timer); $('recBtn').classList.remove('on'); $('recBtn').innerHTML = '<b>●</b>Optag'; if (cancel) { $('status').textContent = ''; return; }
+  const all = new Float32Array(r.parts.reduce((n, p) => n + p.length, 0)); let o = 0; for (const p of r.parts) { all.set(p, o); o += p.length; }
+  const cut = trim(all, ctx.sampleRate); if (!cut) { $('status').textContent = 'Der kom ingen lyd – prøv igen, lidt tættere på'; return; }
+  const key = SCRIPT[at][1], wav = toWav(cut, ctx.sampleRate); await put(voice + '/' + key, wav); have.add(key); await play(wav); showPiece(); }
+// (the silence before and after cut off, a little kept, and the loudest made the same for every piece)
+function trim(d, rate) { const win = Math.round(rate * .01), lv = []; for (let i = 0; i < d.length; i += win) { let s = 0; for (let j = i; j < Math.min(d.length, i + win); j++) s += d[j] * d[j]; lv.push(Math.sqrt(s / win)); }
+  const peak = Math.max(...lv); if (peak < .01) return null; const th = Math.max(.008, peak * .08); let a = lv.findIndex(v => v > th), b = lv.length - 1 - [...lv].reverse().findIndex(v => v > th);
+  a = Math.max(0, (a - 6) * win); b = Math.min(d.length, (b + 12) * win); const out = d.slice(a, b); let m = 0; for (const v of out) m = Math.max(m, Math.abs(v)); const g = .89 / m;
+  const fade = Math.round(rate * .008); for (let i = 0; i < out.length; i++) out[i] *= g * Math.min(1, i / fade, (out.length - 1 - i) / fade); return out; }
+function toWav(d, rate) { const b = new ArrayBuffer(44 + d.length * 2), v = new DataView(b), w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  w(0, 'RIFF'); v.setUint32(4, 36 + d.length * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, d.length * 2, true);
+  for (let i = 0; i < d.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, d[i])) * 32767, true); return new Blob([b], { type: 'audio/wav' }); }
+async function play(blob) { try { await ctx.resume(); const buf = await ctx.decodeAudioData(await blob.arrayBuffer()), s = ctx.createBufferSource(); s.buffer = buf; s.connect(ctx.destination); s.start(); } catch (e) { if (lastUrl) URL.revokeObjectURL(lastUrl); lastUrl = URL.createObjectURL(blob); new Audio(lastUrl).play().catch(() => {}); } }
+$('playBtn').onclick = async () => { const b = await get(voice + '/' + SCRIPT[at][1]); if (b) play(b); };
+// (an example: the device's own voice saying it, so the grown-up hears how it is meant - the letters by their names)
+$('exampleBtn').onclick = () => { const [, key, text, hint] = SCRIPT[at]; const say = key.startsWith('bogstav-') ? hint.match(/»(.+?)«/)[1] : text.replace('…', ''); speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(say); u.lang = 'da-DK'; u.rate = .9; speechSynthesis.speak(u); };
+
+// ---- 3. the overview and the zip ----
+function showList() { const g = $('grid'); g.innerHTML = ''; SCRIPT.forEach(([p, key, text], i) => { const b = document.createElement('button'); b.className = (have.has(key) ? 'done' : '') + (i === at ? ' now' : ''); b.innerHTML = `${text}<span>${i + 1}</span>`; b.onclick = () => { at = i; show('rec'); showPiece(); }; g.append(b); });
+  keys().then(ks => { const per = {}; for (const k of ks) { const v = k.split('/')[0]; per[v] = (per[v] || 0) + 1; } $('sumNote').textContent = 'Optaget på denne iPad: ' + (VOICES.filter(v => per[v[0]]).map(v => `${v[1]} ${per[v[0]]} af ${SCRIPT.length}`).join(' · ') || 'intet endnu'); }); }
+const crcT = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+const crc32 = u => { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = crcT[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+// (a zip without packing - WAV packs badly anyway - which every computer opens)
+function zip(files) { const enc = new TextEncoder(), parts = [], dir = []; let off = 0;
+  for (const [name, data] of files) { const n = enc.encode(name), crc = crc32(data), h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, n.length, true);
+    parts.push(h, n, data); const c = new DataView(new ArrayBuffer(46)); c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, n.length, true); c.setUint32(42, off, true);
+    dir.push(c, n); off += 30 + n.length + data.length; }
+  const size = dir.reduce((s, p) => s + p.byteLength, 0), e = new DataView(new ArrayBuffer(22)); e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, size, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...dir, e], { type: 'application/zip' }); }
+$('shareBtn').onclick = async () => { const st = $('shareStatus'); st.textContent = 'Samler …'; const ks = (await keys()).sort(); if (!ks.length) { st.textContent = 'Der er ikke optaget noget endnu.'; return; }
+  const files = []; for (const k of ks) files.push([k + '.wav', new Uint8Array(await (await get(k)).arrayBuffer())]);
+  files.push(['liste.txt', new TextEncoder().encode(ks.map(k => k + '\t' + (SCRIPT.find(s => s[1] === k.split('/')[1])?.[2] || '')).join('\r\n'))]);
+  const d = new Date(), name = `minimig-stemmer-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.zip`, file = new File([zip(files)], name, { type: 'application/zip' });
+  st.textContent = `${ks.length} stykker, ${(file.size / 1e6).toFixed(1)} MB`;
+  try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: 'MiniMig stemmer' }); st.textContent += ' – delt ✓'; return; } } catch (e) { if (e.name === 'AbortError') { st.textContent += ' – ikke delt'; return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; a.click(); st.textContent += ' – hentet ✓'; };
+</script>
+</body>
+</html>
