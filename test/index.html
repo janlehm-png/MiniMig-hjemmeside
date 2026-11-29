@@ -7821,8 +7821,10 @@ function klokAskSay() { if (klok.phase === 'ask') kidSay(T(`Kan du finde klokken
 // (the hands always go forwards, as time does - quickly, so a long way round is not long to wait for)
 function klokSet(h) { klok.to += (h - klok.to % 12 + 12) % 12; }
 function klokTap(h) { soundOut()?.resume(); if (klok.phase !== 'ask' || !game.on) return; handEl.hidden = true; klokSet(h); const n = klok.nums[h];
-  if (h === klok.want) { klok.phase = 'right'; klok.wait = 3.4; klok.last = h; n.classList.remove('help'); n.classList.add('ok'); sfx('ding'); sfx('ding', .14); addStars(1); runAnim(GAME.cheer); klok.wave = 0;
-    const day = KLOK_DAY[h]; document.getElementById('klokDay').textContent = day ? day[0] : ''; kidSay(T(`Ja! Klokken er ${klokWord(h)}. ${day ? day[1] : ''}`, `Yes! It's ${klokWord(h)} o'clock. ${day ? day[2] : ''}`)); return; }
+  if (h === klok.want) { klok.phase = 'right'; klok.wait = 2.6; klok.max = 10; klok.last = h; n.classList.remove('help'); n.classList.add('ok'); sfx('ding'); sfx('ding', .14); addStars(1); runAnim(GAME.cheer); klok.wave = 0;
+    const day = KLOK_DAY[h]; document.getElementById('klokDay').textContent = day ? day[0] : ''; // (said a moment after the dings, not under them, and the next question only once it is said - the user, 29-11-2026: a short
+    // word after the right answer was hard to hear)
+    setTimeout(() => { if (klok.phase === 'right') kidSay(T(`Ja, flot! Klokken er ${klokWord(h)}. ${day ? day[1] : ''}`, `Well done! It's ${klokWord(h)} o'clock. ${day ? day[2] : ''}`)); }, 650); return; }
   klok.tries++; n.classList.add('no'); setTimeout(() => n.classList.remove('no'), 900); sfx('boing');
   kidSay(T(`Det er klokken ${klokWord(h)}. Find klokken ${klokWord(klok.want)}.`, `That's ${klokWord(h)} o'clock. Find ${klokWord(klok.want)} o'clock.`));
   if (klok.tries >= 3) klok.nums[klok.want].classList.add('help'); }
@@ -7830,7 +7832,7 @@ function klokHands() { const hr = (klok.t % 12) * 30, mn = (klok.t % 1) * 360; k
 function klokTick(dt) { dt = Math.min(dt, .05);
   if (klok.to > klok.t) { const sp = Math.max(2.5, (klok.to - klok.t) * 2.4); klok.t = Math.min(klok.to, klok.t + sp * dt); klokHands(); }
   if (klok.wave > 0 && (klok.wave -= dt) <= 0 && klok.phase !== 'right' && glbActions.staa) runAnim('staa');
-  if (klok.phase === 'right' && (klok.wait -= dt) <= 0) { if (glbActions.staa) runAnim('staa'); klokAsk(); } }
+  if (klok.phase === 'right' && (klok.wait -= dt) <= 0 && (!window.speechSynthesis?.speaking || (klok.max -= dt) < 0 || klok.wait < -10)) { if (glbActions.staa) runAnim('staa'); klokAsk(); } }
 const GAME_NAMES = [['hop', 'Hop over bolden'], ['skate', 'Skateboard'], ['snow', 'Snowboard'], ['island', 'Skattejagt'], ['sea', 'Svømmeverden'], ['space', 'Rumrejse'], ['hide', 'Gemmeleg'], ['pk', 'Straffespark'], ['skihop', 'Skihop'], ['cypher', 'Cypher'], ['studio', 'Dansestudie'], ['klok', 'Lær klokken']];
 // (the trophy shelf in the stars sheet: one row for each game with worlds, a cup for each world - gold with the world's
 // sign when its jar was filled, pale with the jar's progress under it when not yet; each child's own)
@@ -8309,6 +8311,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; glb && (glb.rotation.y = spinAngle);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.20.1 (5ca8fc4)</div>
+<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.20.1 (0f6a60e)</div>
 </body>
 </html>
