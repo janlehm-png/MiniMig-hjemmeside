@@ -139,7 +139,8 @@ const SCRIPT = [
   ['A', 'dag-6', 'Så spiser vi aftensmad!', 'Bruges klokken 6'],
   ['A', 'dag-8', 'Så er det sengetid!', 'Bruges klokken 8'],
   ...[['a', 'a'], ['b', 'be'], ['c', 'se'], ['d', 'de'], ['e', 'e'], ['f', 'æf'], ['g', 'ge'], ['h', 'hå'], ['i', 'i'], ['j', 'jåd'], ['k', 'kå'], ['l', 'æl'], ['m', 'æm'], ['n', 'æn'], ['o', 'o'], ['p', 'pe'], ['q', 'ku'], ['r', 'ær'], ['s', 'æs'], ['t', 'te'], ['u', 'u'], ['v', 've'], ['w', 'dobbelt-ve'], ['x', 'æks'], ['y', 'y'], ['z', 'sæt'], ['æ', 'æ'], ['ø', 'ø'], ['å', 'å']]
-    .map(([l, s]) => ['B', 'bogstav-' + l, l.toUpperCase(), 'Siges »' + s + '« – bogstavets navn'])];
+    .map(([l, s]) => ['B', 'bogstav-' + l, l.toUpperCase(), 'Siges »' + s + '« – bogstavets navn']),
+  ['B', 'velkommen-navn', 'Hej og velkommen! Skriv dit navn, så staver vi det sammen.', 'Glad og indbydende – det første, man hører i Mit navn']];
 const PARTS = { A: 'Del A · Lær klokken', B: 'Del B · Alfabetet' };
 const VOICES = [['pige', 'Pige', '3–6 år', true], ['dreng', 'Dreng', '3–6 år', true], ['kvinde', 'Voksen kvinde', 'blød stemme', false], ['mand', 'Voksen mand', 'blød stemme', false]];
 const $ = id => document.getElementById(id);
@@ -195,10 +196,12 @@ function meterLoop() { if (!meterOn || !analyser) return; const d = new Float32A
 // ---- 2. one piece at a time ----
 async function showPiece() { const [p, key, text, hint] = SCRIPT[at]; $('part').textContent = PARTS[p]; $('text').textContent = text; $('hint').textContent = hint;
   $('count').textContent = `${at + 1} af ${SCRIPT.length} · ${have.size} optaget`; $('barFill').style.width = (have.size / SCRIPT.length * 100) + '%';
-  $('prevBtn').disabled = at === 0; $('nextBtn').textContent = at === SCRIPT.length - 1 ? 'Oversigt →' : 'Næste →';
+  $('prevBtn').disabled = at === 0; const left = SCRIPT.filter((s, i) => i !== at && !have.has(s[1])).length; $('nextBtn').textContent = left ? `Næste (${left} mangler) →` : 'Færdig – til oversigten →';
   const blob = await get(voice + '/' + key); $('playBtn').disabled = !blob; $('nextBtn').classList.toggle('ready', !!blob); $('status').textContent = blob ? '✓ Optaget – tryk ▶ for at høre det, eller optag igen' : ''; }
 $('prevBtn').onclick = () => { stopRec(true); if (at > 0) { at--; showPiece(); } };
-$('nextBtn').onclick = () => { stopRec(true); if (at < SCRIPT.length - 1) { at++; showPiece(); } else show('list'); };
+// (Næste goes on to the next piece not yet recorded - the user, 29-11-2026: with only three new ones to record, it went
+// through all the others again; when none is left, the overview. A recorded one is reached with Forrige or the overview)
+$('nextBtn').onclick = () => { stopRec(true); const n = SCRIPT.findIndex((s, i) => i > at && !have.has(s[1])); const m = n >= 0 ? n : SCRIPT.findIndex(s => !have.has(s[1])); if (m >= 0 && m !== at) { at = m; showPiece(); } else show('list'); };
 $('recBtn').onclick = () => { if (rec) stopRec(); else startRec(); };
 function startRec() { try { ctx.resume(); } catch (e) {} const chunks = [];
   let mr; try { mr = new MediaRecorder(stream, mimeType ? { mimeType } : undefined); } catch (e) { $('status').textContent = 'Optageren kunne ikke starte på denne enhed'; return; }
