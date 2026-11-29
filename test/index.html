@@ -416,6 +416,23 @@
   .stage.cypher { background: linear-gradient(#3B2A6E, #C2557A 55%, #FFB067); }
   .cy-pick { position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 3; background: rgba(255, 255, 255, .93); border-radius: 22px; padding: 10px 14px 12px; display: flex; flex-direction: column; align-items: center; gap: 8px; box-shadow: 0 6px 24px rgba(40, 20, 80, .35); max-width: calc(100% - 24px); box-sizing: border-box; }
   .cy-pick[hidden] { display: none; }
+  /* (Lær klokken: the big clock beside the figure - to the right on a wide screen, above it on a tall one) */
+  .klok { position: absolute; z-index: 3; right: 4%; top: 52%; transform: translateY(-50%); width: min(44vw, 74vh); display: flex; flex-direction: column; align-items: center; gap: 10px; pointer-events: none; }
+  .klok[hidden] { display: none; }
+  .klok > * { pointer-events: auto; }
+  @media (max-aspect-ratio: 21/20) { .klok { right: auto; left: 50%; top: 62px; transform: translateX(-50%); width: min(66vw, 34vh); gap: 8px; } }
+  .klok-dig { display: flex; align-items: center; gap: 12px; background: #1E2A5A; color: #8CF5A8; font: 900 clamp(30px, 5.5vw, 58px)/1 ui-rounded, system-ui, sans-serif; letter-spacing: 2px; padding: 8px 14px 8px 22px; border-radius: 18px; border: 4px solid #FFFFFF; box-shadow: 0 6px 18px rgba(30, 42, 90, .35); }
+  .klok-dig button { font-size: .62em; line-height: 1; background: #FFFFFF; border: 0; border-radius: 50%; width: 1.5em; height: 1.5em; cursor: pointer; padding: 0; }
+  .klok-day:empty { display: none; }
+  .klok-day { font-size: .9em; }
+  #klokSvg { width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 8px 16px rgba(30, 42, 90, .3)); touch-action: manipulation; }
+  #klokSvg .n { cursor: pointer; }
+  #klokSvg .n circle { fill: #FFFFFF; stroke: #1E2A5A; stroke-width: 2.5; transition: fill .2s; transform-box: fill-box; transform-origin: center; }
+  #klokSvg .n text { font: 900 17px ui-rounded, system-ui, sans-serif; fill: #1E2A5A; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+  #klokSvg .n.ok circle { fill: #7CE08A; }
+  #klokSvg .n.no circle { fill: #FFB3BD; }
+  #klokSvg .n.help circle { animation: klokHelp .7s ease-in-out infinite alternate; }
+  @keyframes klokHelp { to { fill: #FFE27A; transform: scale(1.18); } }
   .stage.dsroom { background: #F1E4F4; } .stage.dsshow { background: #15101F; }
   .ds-pick { gap: 6px; padding: 8px 12px 10px; } .ds-top { display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; }
   .ds-row { display: flex; gap: 6px; } .ds-row button { position: relative; width: 52px; height: 52px; border-radius: 12px; border: 2px dashed #C9C2E0; background: #F6F3FF; font: 800 1rem/1 system-ui, sans-serif; color: #B9B0D6; padding: 0; }
@@ -558,6 +575,7 @@
 <div class="tap-hint" id="tapHint" hidden>👆 Tryk for at hoppe</div>
 <!-- (Cypher: the round's four parts chosen one at a time - the user, 15-11-2026) -->
 <div class="cy-pick" id="cyPick" hidden><div class="cy-title" id="cyTitle"></div><div class="cy-opts" id="cyOpts"></div></div>
+<div class="klok" id="klok" hidden><div class="klok-dig"><span id="klokDig">3:00</span><span class="klok-day" id="klokDay"></span><button id="klokSay" aria-label="Sig det igen">🔊</button></div><svg id="klokSvg" viewBox="-110 -110 220 220" aria-label="Uret"></svg></div>
 <!-- (Dansestudie: the row of dances, the styles, the dances of the style chosen, and the button that shows the dance on the stage) -->
 <div class="cy-pick ds-pick" id="dsPick" hidden><div class="ds-top"><div class="md-row ds-row" id="dsRow"></div><button class="ds-go" id="dsGo">▶ Vis dansen!</button></div><div class="ds-styles" id="dsStyles"></div><div class="cy-opts ds-opts" id="dsOpts"></div></div>
 <!-- (Straffespark: which foot kicks, chosen by the child - the user, 12-11-2026: the left button the left foot) -->
@@ -627,6 +645,8 @@
     <button data-game="space"><img src="ikoner/spil-rum.png" alt=""><span>Rum&shy;rejse</span></button>
     <button data-game="hide"><img src="ikoner/spil-gemmeleg.png" alt=""><span>Gemme&shy;leg</span></button>
     <button data-game="pk"><img src="ikoner/spil-straffe.png" alt=""><span>Straffe&shy;spark</span></button>
+    <!-- (Lær klokken - Ø23, the user 29-11-2026: edutainment, like the name said aloud) -->
+    <button data-game="klok"><img src="ikoner/spil-klok.png" alt=""><span>Lær klokken</span></button>
   </div>
   <!-- (opened right under the group of the tab tapped - see placeBox) -->
   <div class="box" id="optBox" hidden>
@@ -4393,12 +4413,14 @@ const VOICE_KEY = 'minimig-test.stemmer', voices = (() => { try { return JSON.pa
 const voiceFor = n => voices[n.trim().toLowerCase()];
 function sayName() { const n = nameInput.value.trim(); if (!n || !sound.voice) return; const own = voiceFor(n);
   if (own) { playOwn(own); return; }
-  if (!window.speechSynthesis) return; speechSynthesis.cancel();
+  kidSay(T(`Hej! Jeg hedder ${n}.`, `Hi! My name is ${n}.`)); }
+// (the figure's voice - the device's own, made lighter: used for the name and in Lær klokken)
+function kidSay(text) { if (!window.speechSynthesis || !sound.voice) return; speechSynthesis.cancel();
   // (English as near a child's as a device can: none has a child's voice, so an American woman's voice - the lightest there
   // are - raised far up, the user 04-11-2026)
   const light = /samantha|zira|jenny|aria|ava|allison|susan|nicky|shelley|flo|sandy|google us english/i, all = speechSynthesis.getVoices().filter(v => v.localService), da = all.filter(v => (LANG === 'en' ? /^en/i : /^da/i).test(v.lang)), us = da.filter(v => /^en[-_]US/i.test(v.lang));
   const v = LANG === 'en' ? us.find(v => light.test(v.name)) || da.find(v => light.test(v.name)) || us[0] || da[0] : da.find(v => /premium|enhanced|forbedret|neural|natural/i.test(v.name)) || da[0];
-  const u = new SpeechSynthesisUtterance(T(`Hej! Jeg hedder ${n}.`, `Hi! My name is ${n}.`)); u.lang = T('da-DK', 'en-US'); if (v) u.voice = v; u.rate = T(.92, 1); u.pitch = T(1.4, 1.8); speechSynthesis.speak(u); }
+  const u = new SpeechSynthesisUtterance(text); u.lang = T('da-DK', 'en-US'); if (v) u.voice = v; u.rate = T(.92, 1); u.pitch = T(1.4, 1.8); speechSynthesis.speak(u); }
 // (recording one's own voice: a tap on the microphone, up to four seconds, a tap again stops it; kept in this browser
 // only, for the name written)
 const recBtn = document.getElementById('recBtn'), recDel = document.getElementById('recDel'), recNote = document.getElementById('recNote'); let recorder = null;
@@ -4965,7 +4987,7 @@ function petTick(dt) { if (!pet) { if (bowl) bowl.visible = false; if (ball) bal
   const rolling = !mode && MOVES.kolboette.some(m => m[0] === anim), runMove = !mode && MOVES.loeb.some(m => m[0] === anim);
   // (the things: the collar with it everywhere; the bowl and the ball by the figure outside the games, and its errands to them)
   const hasBowl = petToys.includes('dyr-skaal'), hasBall = petToys.includes('dyr-bold'), toysOut = !mode && holder.visible && !rolling && [...MOVES.staa, ...MOVES.vink].some(m => m[0] === anim); if (pet.collar) pet.collar.visible = petToys.includes('dyr-halsbaand'); if (hasBowl && !bowl) { bowl = makeBowl(); bowl.position.set(toyBowl.x, 0, toyBowl.z); } if (hasBall && !ball) { ball = makePetBall(); ball.position.set(toyRest.x, .11, toyRest.z); } if (bowl) bowl.visible = hasBowl && toysOut; if (ball) ball.visible = hasBall && toysOut; if (!toysOut || runMove) { if (petJob.kind === 'ball') ball?.position.set(toyRest.x, .11, toyRest.z); petJob.kind = ''; } if (!hasBowl && petJob.kind === 'eat' || !hasBall && petJob.kind === 'ball') petJob.kind = '';
-  let behind = mode === 'sea' ? -Math.sign(Math.sin(game.rotY ?? 0)) || -1 : 1, [ox, oz, face] = { '': rolling ? [-.88, .15, .45] : [-.62, .5, .5], side: [pet.model ? -.73 : -.9, .35, Math.PI / 2], back: [.75, .35, Math.PI], front: [.75, -.15, 0], skate: [0, 1.25, Math.PI], sea: [behind * 1, .2, null], island: [-.75, .5, null], hide: [.85, .5, 0], pk: [-.8, .3, Math.PI] }[mode] ?? [.62, .5, .5];
+  let behind = mode === 'sea' ? -Math.sign(Math.sin(game.rotY ?? 0)) || -1 : 1, [ox, oz, face] = { '': rolling ? [-.88, .15, .45] : [-.62, .5, .5], side: [pet.model ? -.73 : -.9, .35, Math.PI / 2], back: [.75, .35, Math.PI], front: [.75, -.15, 0], skate: [0, 1.25, Math.PI], sea: [behind * 1, .2, null], island: [-.75, .5, null], hide: [.85, .5, 0], pk: [-.8, .3, Math.PI], klok: [-.8, .4, .4] }[mode] ?? [.62, .5, .5];
   const running = runMove || ['side', 'back', 'front', 'skate', 'snow'].includes(mode), floorY = mode === 'sea' ? petAt.y - .45 : 0; let tx = petAt.x + ox, tz = petAt.z + oz; const J = petJob;
   if (J.kind === 'eat') { tx = toyBowl.x + .1; tz = toyBowl.z - .3; face = Math.atan2(toyBowl.x - tx, toyBowl.z - tz); }
   else if (J.kind === 'ball') { if (J.flying > 0) { J.flying -= dt; const u = 1 - Math.max(0, J.flying) / .55; ball.position.set(J.from.x + (J.bx - J.from.x) * u, .11 + Math.sin(u * Math.PI) * .45, J.from.z + (J.bz - J.from.z) * u); ball.rotation.x += dt * 12; tx = J.bx; tz = J.bz; } else if (J.t === 0) { tx = J.bx; tz = J.bz; if (Math.hypot(g.position.x - tx, g.position.z - tz) < .3) { J.t = 1; sfx('ding'); } } else { tx = toyRest.x; tz = toyRest.z - .3; const fx = Math.sin(pet.face), fz = Math.cos(pet.face); ball.position.set(g.position.x + fx * .36, .11, g.position.z + fz * .36); if (Math.hypot(g.position.x - tx, g.position.z - tz) < .1) { J.kind = ''; ball.position.set(toyRest.x, .11, toyRest.z); } } }
@@ -5366,12 +5388,14 @@ const MODES = {
   // (Dansestudie: the camera is set by dsTick - the room, then the stage)
   studio: { x: 0, face: 0, cheer: 0, cam: w => [0, 1.9, w ? 6.6 : 8.4, 0, .45, -1.5] },
   // (Cypher: the ring from in front, a little above - see cyTick)
-  cypher: { x: 0, face: 0, cheer: 0, cam: w => [0, 2.5, w ? 6.8 : 8.8, 0, 1.05, -.4] } };
+  cypher: { x: 0, face: 0, cheer: 0, cam: w => [0, 2.5, w ? 6.8 : 8.8, 0, 1.05, -.4] },
+  // (Lær klokken: the figure in its own room, the big clock beside it - to the right on a wide screen, above on a tall one)
+  klok: { x: 0, face: .35, cheer: .35, cam: w => camera.aspect > 1.05 ? [.95, 1.15, 5.4, .95, .95, 0] : [0, 2.2, 8.4, 0, 2.1, 0] } };
 // (the games with a world of their own instead of the background picture)
 const OWN_WORLD = ['island', 'sea', 'hide', 'pk', 'space', 'skihop', 'cypher', 'studio'];
 // (the games that show nothing of the background chosen for the figure: those, and the skateboard game - the user,
 // 11-11-2026: a background changed showed in the skateboard game too, which made no sense)
-const NO_BG = [...OWN_WORLD, 'skate', 'snow', 'side', 'back', 'front'];
+const NO_BG = [...OWN_WORLD, 'skate', 'snow', 'side', 'back', 'front', 'klok'];
 const game = { on: false, mode: 'side', level: 'niveau-let', stars: 0, balls: [], pool: [], jumpT: -1, busy: 0, cheer: 0, next: 0, hint: 0, saved: null, again: false };
 const levelNow = () => LEVELS.find(l => l[0] === game.level)[2];
 // (a beach ball: segments in four bright colours and white, a white cap at each end - drawn once for all four balls)
@@ -5411,20 +5435,20 @@ function startGame(mode = game.mode) { if (game.on || !glb) return; if (!game.ag
   if (bgNow === 'bg-sol' && !NO_BG.includes(mode)) setBg('bg-fodboldbane');
   // (five balls made once and used again)
   // (a ball chosen under Ting - Bold or Fodbold - is the game's ball, not one in the hand as well)
-  if (onBoard(mode)) skateStart(mode === 'snow'); else if (mode === 'island') islandStart(); else if (mode === 'sea') seaStart(); else if (mode === 'space') spaceStart(); else if (mode === 'hide') hideStart(); else if (mode === 'pk') pkStart(); else if (mode === 'skihop') sjStart(); else if (mode === 'cypher') cyStart(); else if (mode === 'studio') dsStart(); else {
+  if (onBoard(mode)) skateStart(mode === 'snow'); else if (mode === 'island') islandStart(); else if (mode === 'sea') seaStart(); else if (mode === 'space') spaceStart(); else if (mode === 'hide') hideStart(); else if (mode === 'pk') pkStart(); else if (mode === 'skihop') sjStart(); else if (mode === 'cypher') cyStart(); else if (mode === 'studio') dsStart(); else if (mode === 'klok') klokStart(); else {
     useGameBall(BALL_ITEMS.includes(itemNow) ? itemNow : ''); hopWorldStart(mode);
     game.bigPool ??= [goldBall(), goldBall()]; Object.assign(game, { dive: false, sinceBig: 0 });
     const run = levelNow().run; Promise.all([run, GAME.jump, GAME.trip, GAME.cheer, GAME.dive].map(loadMove)).then(() => { if (game.on) runAnim(run); }); }
-  hintEl.textContent = tr(onBoard(mode) ? '👈 Tryk i siden for at svinge 👉' : mode === 'island' ? '👆 Tryk eller træk – så går du derhen' : mode === 'space' ? '👆 Tryk – så flyver du derhen. To hurtige tryk giver fart 🚀' : mode === 'sea' ? '👆 Tryk eller træk – så svømmer du derhen' : mode === 'hide' ? '🔍 Hvor er jeg? Tryk på busken' : mode === 'skihop' ? '👆 Tryk for at køre – og tryk igen ved kanten for at hoppe!' : mode === 'cypher' ? '🎵 Vælg fire trin til din runde' : mode === 'studio' ? '🎵 Sæt din dans sammen' : mode === 'pk' ? '👆 Tryk i målet, hvor bolden skal hen' : '👆 Tryk for at hoppe');
+  hintEl.textContent = tr(onBoard(mode) ? '👈 Tryk i siden for at svinge 👉' : mode === 'island' ? '👆 Tryk eller træk – så går du derhen' : mode === 'space' ? '👆 Tryk – så flyver du derhen. To hurtige tryk giver fart 🚀' : mode === 'sea' ? '👆 Tryk eller træk – så svømmer du derhen' : mode === 'hide' ? '🔍 Hvor er jeg? Tryk på busken' : mode === 'skihop' ? '👆 Tryk for at køre – og tryk igen ved kanten for at hoppe!' : mode === 'cypher' ? '🎵 Vælg fire trin til din runde' : mode === 'studio' ? '🎵 Sæt din dans sammen' : mode === 'klok' ? '👆 Tryk på tallet på uret' : mode === 'pk' ? '👆 Tryk i målet, hvor bolden skal hen' : '👆 Tryk for at hoppe');
   if (hpp.on) hintEl.textContent = T('👆 Tryk, når du når kanten – så hopper du højere!', '👆 Tap as you reach the edge – and jump higher!');
   // (a hand showing how - Trine, 23-11-2026: Ebba, 5, cannot read, and could not tell how some games were played: tap in the
   // sides to steer, tap, or drag. Gone at the first tap or after a few seconds)
   // (the same way in the three games where the figure is led about - Skattejagt, Svømmeverden, Rumrejse: tap where it is to go,
   // or hold the finger down and drag it along - Trine, 23-11-2026: Ebba dragged in one game and tapped in another)
-  showHand(onBoard(mode) ? (hpp.on ? 'tap' : 'sides') : ['island', 'sea', 'space'].includes(mode) ? 'drag' : ['cypher', 'studio'].includes(mode) ? '' : mode === 'pk' ? 'goal' : 'tap');
+  showHand(onBoard(mode) ? (hpp.on ? 'tap' : 'sides') : ['island', 'sea', 'space'].includes(mode) ? 'drag' : ['cypher', 'studio', 'klok'].includes(mode) ? '' : mode === 'pk' ? 'goal' : 'tap');
   // (in Rumrejse, after the drag: two quick taps give the rocket's boost - shown the same way, the user 24-11-2026)
   if (mode === 'space') setTimeout(() => { if (game.on && game.mode === 'space') showHand('double', 4800); }, 5400);
-  hud.hidden = false; hintEl.hidden = !KID_WORDS || mode === 'cypher' || mode === 'studio'; /* (without words: no 'Tryk for at hoppe' under the hand - the hand shows it, Jan's A55-test 24-11-2026) */ try { showLvl(); showJar(); } catch (e) {} document.querySelector('.top').hidden = true; document.getElementById('stage').classList.add('playing'); showStars(); showRecord();
+  hud.hidden = false; hintEl.hidden = !KID_WORDS || mode === 'cypher' || mode === 'studio' || mode === 'klok'; /* (without words: no 'Tryk for at hoppe' under the hand - the hand shows it, Jan's A55-test 24-11-2026) */ try { showLvl(); showJar(); } catch (e) {} document.querySelector('.top').hidden = true; document.getElementById('stage').classList.add('playing'); showStars(); showRecord();
   if (MODES[mode].from) game.hopWay = mode; // (the way last chosen in Hop over bolden)
   document.querySelectorAll('[data-game]').forEach(b => b.classList.toggle('on', b.dataset.game === mode || b.dataset.game === 'hop' && !!MODES[mode].from)); prepScene(); }
 // (again: only stopped to start once more - at another level or in another way - the figure's own setting not put back)
@@ -5446,7 +5470,7 @@ function figureHand() { try { if (localStorage.getItem(TURNED_KEY)) return; } ca
   if (game.on || !holder.visible || [...document.querySelectorAll('.sheet')].some(s => !s.hidden)) { setTimeout(figureHand, 3000); return; }
   showHand('rotate', 4200); setTimeout(() => { let t = ''; try { t = localStorage.getItem(TURNED_KEY); } catch (e) {} if (!game.on && !t && handEl.classList.contains('rotate')) showHand('pinch', 4200); }, 4300); }
 controls.addEventListener('start', () => { try { localStorage.setItem(TURNED_KEY, '1'); } catch (e) {} if (!game.on && !handEl.hidden) handEl.hidden = true; });
-function stopGame(again) { if (!game.on) return; handEl.hidden = true; game.on = false; game.paused = false; document.getElementById('worldWin').hidden = true; for (const b of [...gamePool(), ...(game.bigPool || [])]) b.group.visible = false; game.dive = false; game.balls = []; confetti.length = 0; unprepScene(); skateStop(); hopWorldStop(); hideStop(); islandStop(); seaStop(); spaceStop(); pkStop(); sjStop(); cyStop(); dsStop();
+function stopGame(again) { if (!game.on) return; handEl.hidden = true; game.on = false; game.paused = false; document.getElementById('worldWin').hidden = true; for (const b of [...gamePool(), ...(game.bigPool || [])]) b.group.visible = false; game.dive = false; game.balls = []; confetti.length = 0; unprepScene(); skateStop(); hopWorldStop(); hideStop(); islandStop(); seaStop(); spaceStop(); pkStop(); sjStop(); cyStop(); dsStop(); klokStop();
   // (the sound shut down when nothing plays: on an iPad an open sound channel could go on sounding after the game)
   if (!again) { skc.want = false; try { game.audio?.suspend(); } catch (e) {} setItem(game.held ?? itemNow); game.held = undefined; }
   if (again) { game.again = true; return; } holder.position.x = 0; wearBack(game.wore); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
@@ -5487,6 +5511,7 @@ function gameTick(dt) { confettiTick(dt); if (!game.on || !glb) return; const r 
   if (game.mode === 'skihop') { sjTick(dt); return; }
   if (game.mode === 'cypher') { cyTick(dt); return; }
   if (game.mode === 'studio') { dsTick(dt); return; }
+  if (game.mode === 'klok') { klokTick(dt); return; }
   // (the jump: up and down in a smooth arc over the ball, the run again when it lands)
   // (the fifth star mostly comes in the air: the cheer then waits for the landing - before, the landing put the run back
   // in the middle of the cheer, the figure running on the spot facing out, no balls, as if waiting for a tap)
@@ -7768,7 +7793,45 @@ function pkTick(dt) { const t = performance.now() / 1000, L = pkLevel(), kp = pk
   if (pk.phase === 'kick' || pk.phase === 'fly' || (pk.phase === 'after' && pk.saved && pk.t < 1)) { const a = glbActions[pkKick()], k = kicks[pkKick()]; if (a?.isRunning() && k) { const after = a.time - k.contact; kickArms(a.time + .4, k.contact + .4, k.side); const w = Math.max(0, Math.min(1, 1 - (after - 1) / .4)); lookAtBall(b, .85 * w);
     // (head up once it has kicked, to follow the ball - it is seen from behind, so it takes a clear lift - the user, 04-11-2026)
     const lift = Math.min(1, Math.max(0, after) / .25) * w; if (lift > 0) { glb.getWorldQuaternion(kaQ); turnBone('Head', new THREE.Vector3(1, 0, 0).applyQuaternion(kaQ), -.55 * lift); turnBone('Spine2', new THREE.Vector3(1, 0, 0).applyQuaternion(kaQ), -.12 * lift); } } } }
-const GAME_NAMES = [['hop', 'Hop over bolden'], ['skate', 'Skateboard'], ['snow', 'Snowboard'], ['island', 'Skattejagt'], ['sea', 'Svømmeverden'], ['space', 'Rumrejse'], ['hide', 'Gemmeleg'], ['pk', 'Straffespark'], ['skihop', 'Skihop'], ['cypher', 'Cypher'], ['studio', 'Dansestudie']];
+// ---- Lær klokken (Ø23, the user 29-11-2026: edutainment - there is learning in it, as in the name said aloud, a great
+// success with Viola). First version: the whole hours. The figure asks for a time - "Kan du finde klokken tre?" - shown
+// as on a digital clock too; the child taps the number on the big clock, and the hands go round there together, as on a
+// real clock (the long one once round for each hour). Right: a star, a cheer, and the time said - with what we do then,
+// at some of the hours. Wrong: the clock shows that time, it is said, and the question again; after three tries the right
+// number blinks ----
+const KLOK_WORDS = [['et', 'one'], ['to', 'two'], ['tre', 'three'], ['fire', 'four'], ['fem', 'five'], ['seks', 'six'], ['syv', 'seven'], ['otte', 'eight'], ['ni', 'nine'], ['ti', 'ten'], ['elleve', 'eleven'], ['tolv', 'twelve']];
+const KLOK_DAY = { 7: ['☀️', 'Så står vi op!', 'Time to get up!'], 12: ['🥪', 'Så spiser vi frokost!', 'Time for lunch!'], 6: ['🍝', 'Så spiser vi aftensmad!', 'Time for dinner!'], 8: ['🌙', 'Så er det sengetid!', 'Time for bed!'] };
+const klok = { el: document.getElementById('klok'), svg: document.getElementById('klokSvg'), t: 12, to: 12, want: 0, last: 0, phase: '', wait: 0, tries: 0, wave: 0, built: false };
+const klokWord = h => T(KLOK_WORDS[h - 1][0], KLOK_WORDS[h - 1][1]);
+function klokBuild() { if (klok.built) return; klok.built = true; const NS = 'http://www.w3.org/2000/svg', svg = klok.svg, mk = (tag, at, into = svg) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); into.append(e); return e; };
+  mk('circle', { r: 104, fill: '#E8384F', stroke: '#1E2A5A', 'stroke-width': 5 }); mk('circle', { r: 92, fill: '#FFF8E6', stroke: '#1E2A5A', 'stroke-width': 3 });
+  for (let m = 0; m < 60; m++) { if (m % 5 === 0) continue; const a = m * Math.PI / 30; mk('circle', { cx: (Math.sin(a) * 86).toFixed(1), cy: (-Math.cos(a) * 86).toFixed(1), r: 1.4, fill: '#1E2A5A', opacity: .45 }); }
+  klok.hr = mk('line', { x1: 0, y1: 8, x2: 0, y2: -42, stroke: '#3B82F6', 'stroke-width': 9, 'stroke-linecap': 'round' }); klok.min = mk('line', { x1: 0, y1: 10, x2: 0, y2: -62, stroke: '#E8384F', 'stroke-width': 5.5, 'stroke-linecap': 'round' });
+  mk('circle', { r: 7, fill: '#1E2A5A' });
+  klok.nums = []; for (let h = 1; h <= 12; h++) { const a = h * Math.PI / 6, g = mk('g', { class: 'n', transform: `translate(${(Math.sin(a) * 72).toFixed(1)} ${(-Math.cos(a) * 72).toFixed(1)})`, role: 'button', 'aria-label': String(h) });
+    mk('circle', { r: 15 }, g); mk('text', {}, g).textContent = h; g.addEventListener('pointerdown', e => { e.preventDefault(); klokTap(h); }); klok.nums[h] = g; }
+  document.getElementById('klokSay').onclick = () => { soundOut()?.resume(); klokAskSay(); }; }
+function klokStart() { klokBuild(); klok.el.hidden = false; document.getElementById('gameLvl').hidden = true; Object.assign(klok, { t: 12, to: 12, last: 0, phase: '', tries: 0, wave: 0 }); klokHands();
+  for (const id of ['staa', GAME.cheer]) loadMove(id); loadMove('vink').then(() => { if (game.on && game.mode === 'klok' && klok.phase === 'ask') { runAnim('vink'); klok.wave = 1.8; } }); klokAsk(); }
+function klokStop() { if (klok.el.hidden) return; klok.el.hidden = true; document.getElementById('gameLvl').hidden = false; klok.phase = ''; try { speechSynthesis.cancel(); } catch (e) {} }
+function klokAsk() { const at = Math.round(klok.to) % 12 || 12; let h; do h = 1 + Math.floor(Math.random() * 12); while (h === klok.last || h === at);
+  Object.assign(klok, { want: h, phase: 'ask', tries: 0 }); klok.nums.forEach(n => n?.classList.remove('ok', 'no', 'help'));
+  document.getElementById('klokDig').textContent = `${h}:00`; document.getElementById('klokDay').textContent = ''; klokAskSay(); }
+function klokAskSay() { if (klok.phase === 'ask') kidSay(T(`Kan du finde klokken ${klokWord(klok.want)}?`, `Can you find ${klokWord(klok.want)} o'clock?`)); }
+// (the hands always go forwards, as time does - quickly, so a long way round is not long to wait for)
+function klokSet(h) { klok.to += (h - klok.to % 12 + 12) % 12; }
+function klokTap(h) { soundOut()?.resume(); if (klok.phase !== 'ask' || !game.on) return; handEl.hidden = true; klokSet(h); const n = klok.nums[h];
+  if (h === klok.want) { klok.phase = 'right'; klok.wait = 3.4; klok.last = h; n.classList.remove('help'); n.classList.add('ok'); sfx('ding'); sfx('ding', .14); addStars(1); runAnim(GAME.cheer); klok.wave = 0;
+    const day = KLOK_DAY[h]; document.getElementById('klokDay').textContent = day ? day[0] : ''; kidSay(T(`Ja! Klokken er ${klokWord(h)}. ${day ? day[1] : ''}`, `Yes! It's ${klokWord(h)} o'clock. ${day ? day[2] : ''}`)); return; }
+  klok.tries++; n.classList.add('no'); setTimeout(() => n.classList.remove('no'), 900); sfx('boing');
+  kidSay(T(`Det er klokken ${klokWord(h)}. Find klokken ${klokWord(klok.want)}.`, `That's ${klokWord(h)} o'clock. Find ${klokWord(klok.want)} o'clock.`));
+  if (klok.tries >= 3) klok.nums[klok.want].classList.add('help'); }
+function klokHands() { const hr = (klok.t % 12) * 30, mn = (klok.t % 1) * 360; klok.hr.setAttribute('transform', `rotate(${hr.toFixed(2)})`); klok.min.setAttribute('transform', `rotate(${mn.toFixed(2)})`); }
+function klokTick(dt) { dt = Math.min(dt, .05);
+  if (klok.to > klok.t) { const sp = Math.max(2.5, (klok.to - klok.t) * 2.4); klok.t = Math.min(klok.to, klok.t + sp * dt); klokHands(); }
+  if (klok.wave > 0 && (klok.wave -= dt) <= 0 && klok.phase !== 'right' && glbActions.staa) runAnim('staa');
+  if (klok.phase === 'right' && (klok.wait -= dt) <= 0) { if (glbActions.staa) runAnim('staa'); klokAsk(); } }
+const GAME_NAMES = [['hop', 'Hop over bolden'], ['skate', 'Skateboard'], ['snow', 'Snowboard'], ['island', 'Skattejagt'], ['sea', 'Svømmeverden'], ['space', 'Rumrejse'], ['hide', 'Gemmeleg'], ['pk', 'Straffespark'], ['skihop', 'Skihop'], ['cypher', 'Cypher'], ['studio', 'Dansestudie'], ['klok', 'Lær klokken']];
 // (the trophy shelf in the stars sheet: one row for each game with worlds, a cup for each world - gold with the world's
 // sign when its jar was filled, pale with the jar's progress under it when not yet; each child's own)
 function trophySvg(won, col) { const g = won ? ['#FFE27A', '#FFB020', '#D98A00'] : ['#EEEAF6', '#DDD6EC', '#C4BBD8'];
@@ -8246,6 +8309,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; glb && (glb.rotation.y = spinAngle);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.20.1 (1a6959d)</div>
+<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.20.1 (5ca8fc4)</div>
 </body>
 </html>
