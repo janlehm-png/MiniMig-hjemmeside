@@ -5493,7 +5493,8 @@ const MODES = {
   cypher: { x: 0, face: 0, cheer: 0, cam: w => [0, 2.5, w ? 6.8 : 8.8, 0, 1.05, -.4] },
   // (Lær klokken: the figure in its own room, the big clock beside it - to the right on a wide screen, above on a tall one)
   navn: { x: 0, face: .35, cheer: .35, cam: w => camera.aspect > 1.05 ? [.95, 1.15, 5.4, .95, .95, 0] : [0, 1.85, 7.2, 0, 1.75, 0] },
-  klok: { x: 0, face: .35, cheer: .35, cam: w => camera.aspect > 1.05 ? [.95, 1.15, 5.4, .95, .95, 0] : [0, 2.2, 8.4, 0, 2.1, 0] } };
+  // (the figure in the middle of its background picture on a wide screen too - the user, 29-11-2026: it stood out to the side)
+  klok: { x: 0, face: .2, cheer: .2, cam: w => camera.aspect > 1.05 ? [0, 1.15, 5.6, 0, .95, 0] : [0, 2.2, 8.4, 0, 2.1, 0] } };
 // (the games with a world of their own instead of the background picture)
 const OWN_WORLD = ['island', 'sea', 'hide', 'pk', 'space', 'skihop', 'cypher', 'studio'];
 // (the games that show nothing of the background chosen for the figure: those, and the skateboard game - the user,
@@ -5524,7 +5525,7 @@ function goldBall() { if (!goldMat) { const cv = document.createElement('canvas'
 function startDive() { const a = glbActions[GAME.dive]; if (!a) return false; game.dive = true; game.hint = 0; runAnim(GAME.dive, true); a.time = GAME.diveFrom; sfx('boing'); sfx('boing', .12); return true; }
 function setLevel(id) { game.level = id; renderStyles(); stopGame(true); startGame(game.mode); }
 const hud = document.getElementById('hud'), starsEl = document.getElementById('stars'), hintEl = document.getElementById('tapHint');
-function startGame(mode = game.mode) { if (game.on || !glb) return; if (!game.again && dressAsk(mode)) return; game.mode = mode; const M = MODES[mode]; game.on = true; Object.assign(game, { stars: 0, jumpT: -1, busy: 0, cheer: 0, cheerWait: false, rotY: M.face, next: 1.5, hint: 4, record: false, counted: false });
+function startGame(mode = game.mode) { if (game.on || !glb) return; if (!game.again && dressAsk(mode)) return; game.mode = mode; const M = MODES[mode]; game.on = true; Object.assign(game, { freeCam: false, stars: 0, jumpT: -1, busy: 0, cheer: 0, cheerWait: false, rotY: M.face, next: 1.5, hint: 4, record: false, counted: false });
   // (on a computer the browser's own bars go too, where it lets them - not on an iPad, where that is not to be relied on:
   // there the game is opened from its icon on the home screen)
   if (matchMedia('(hover: hover) and (pointer: fine)').matches && !navigator.maxTouchPoints) try { document.documentElement.requestFullscreen?.()?.catch?.(() => {}); } catch (e) {}
@@ -5603,7 +5604,7 @@ function gameTick(dt) { confettiTick(dt); if (!game.on || !glb) return; const r 
   game.rotY ??= M.face; game.rotY += (faceNow - game.rotY) * Math.min(1, dt * 8); glb.rotation.y = game.rotY;
   // (a wide picture - a phone held upright gives one - from nearer: the figure was small in it)
   const [cx, cy, cz, tx, ty, tz] = M.cam(wideCam()), halfW = Math.tan(camera.fov * Math.PI / 360) * Math.hypot(cx - tx, cz - tz) * camera.aspect;
-  if (!hpp.on) { camera.position.set(cx, cy, cz); controls.target.set(tx, ty, tz); camera.lookAt(controls.target); } // (the halfpipe sets its own, see hpCam)
+  if (!hpp.on && !game.freeCam) { camera.position.set(cx, cy, cz); controls.target.set(tx, ty, tz); camera.lookAt(controls.target); } // (the halfpipe sets its own, see hpCam)
   if (game.hint > 0 && (game.hint -= dt) <= 0) hintEl.hidden = true; else if (game.hint <= 0) hintEl.hidden = true;
   if (game.paused) { if (hpp.on) hpTick(0); return; } // (the halfpipe's figure kept in its pose - a world won: everything stands still under the cup)
   if (onBoard(game.mode)) { skateTick(dt); return; }
@@ -7946,7 +7947,13 @@ function klokBuild() { if (klok.built) return; klok.built = true; const NS = 'ht
   svg.addEventListener('pointermove', e => { if (klok.drag) klokDrag(e); });
   for (const ev of ['pointerup', 'pointercancel']) svg.addEventListener(ev, () => { klok.drag = false; });
   document.getElementById('klokSay').onclick = () => { soundOut()?.resume(); klokAskSay(); }; }
-function klokStart() { klokBuild(); klok.el.hidden = false; klok.mini.hidden = false; klok.el.classList.toggle('easy', klokEasy()); klok.el.classList.toggle('practice', klokPractice()); showVoiceBtns(); Object.assign(klok, { t: 12, to: 12, last: 0, phase: '', tries: 0, wave: 0, settle: -1, drag: false }); klokHands();
+// (Lær klokken and Mit navn: the camera put in place once, then left to the child - the figure turned and zoomed with the
+// fingers, as in the wardrobe; the user, 29-11-2026: it only stood there swaying)
+// (put again a moment later: started from the wardrobe, the stage is still narrow, and the tall screen's view was taken)
+function freeCamSoon() { freeCamStart(); requestAnimationFrame(() => requestAnimationFrame(() => { if (game.on && game.freeCam) freeCamStart(); })); setTimeout(() => { if (game.on && game.freeCam) freeCamStart(); }, 250); }
+function freeCamStart() { if (!game.on) return; const [cx, cy, cz, tx, ty, tz] = MODES[game.mode].cam(wideCam()); camera.position.set(cx, cy, cz); controls.target.set(tx, ty, tz); camera.lookAt(controls.target); controls.enabled = true; controls.maxDistance = 12; game.freeCam = true; }
+addEventListener('resize', () => { if (game.on && game.freeCam) freeCamStart(); });
+function klokStart() { klokBuild(); freeCamSoon(); klok.el.hidden = false; klok.mini.hidden = false; klok.el.classList.toggle('easy', klokEasy()); klok.el.classList.toggle('practice', klokPractice()); showVoiceBtns(); Object.assign(klok, { t: 12, to: 12, last: 0, phase: '', tries: 0, wave: 0, settle: -1, drag: false }); klokHands();
   for (const id of ['staa', GAME.cheer]) loadMove(id); loadMove('vink').then(() => { if (game.on && game.mode === 'klok' && klok.phase === 'ask') { runAnim('vink'); klok.wave = 1.8; } });
   // (a welcome first, then the first question - the user, 29-11-2026. Not when only the level was changed: then the game is
   // started again at once, within a moment of stopping)
@@ -8029,7 +8036,7 @@ async function navnSpell(quick) { const n = nameInput.value.trim(), t = ++navn.t
   navnLight(-1, true); if (glbActions[GAME.cheer]) runAnim(GAME.cheer); navn.wave = 2.6; const own = voiceFor(n);
   if (!navn.done.has(n.toLowerCase())) { navn.done.add(n.toLowerCase()); addStars(1); sfx('ding'); sfx('ding', .14); }
   if (own) { await new Promise(r => setTimeout(r, 350)); if (t === navn.token) playOwn(own); } else await kidSayWait(T(`${n}! Hej! Jeg hedder ${n}.`, `${n}! Hi! My name is ${n}.`)); }
-function navnStart() { navn.el.hidden = false; navn.home ??= [navn.box.parentNode, navn.box.nextSibling]; navn.el.insertBefore(navn.box, navn.el.querySelector('.navn-voices')); navn.box.hidden = false; showVoiceBtns(); navnSign(); showRec(); navn.wave = 0;
+function navnStart() { freeCamSoon(); navn.el.hidden = false; navn.home ??= [navn.box.parentNode, navn.box.nextSibling]; navn.el.insertBefore(navn.box, navn.el.querySelector('.navn-voices')); navn.box.hidden = false; showVoiceBtns(); navnSign(); showRec(); navn.wave = 0;
   for (const id of ['staa', GAME.cheer]) loadMove(id); loadMove('vink').then(() => { if (game.on && game.mode === 'navn') { runAnim('vink'); navn.wave = 1.8; } });
   // (a welcome first - the user, 29-11-2026, as in Lær klokken - then the name spelled, if there is one)
   const t = navn.token; setTimeout(() => { if (!game.on || game.mode !== 'navn' || t !== navn.token) return;
@@ -8529,6 +8536,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; glb && (glb.rotation.y = spinAngle);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.21.0 (6f32dda)</div>
+<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.21.0 (ca7e193)</div>
 </body>
 </html>
