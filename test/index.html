@@ -1115,7 +1115,10 @@ function adventToday() { let d = new Date(); try { if (TEST_SITE) d = new Date(d
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
 const adventNow = () => { const s = adventToday(); return ADVENT_DAYS.filter(x => s >= x).length; };
 // (free: may this be shown - all of it with Hele MiniMig, in Basis what is not on the list; an Advent gift from its Sunday)
-const free = n => (!ADVENT[n] || ADVENT[n] <= adventNow()) && (fullNow || !FULL.has(n));
+// (put away for now - not shown to anyone, in any edition; the code kept, to come back: Skihop - Ø07, the user 29-11-2026:
+// too dull as it is, hidden until something more fun is built there)
+const PUT_AWAY = new Set(['game-skihop']);
+const free = n => !PUT_AWAY.has(n) && (!ADVENT[n] || ADVENT[n] <= adventNow()) && (fullNow || !FULL.has(n));
 // (a saved figure in Basis: what it wears from Hele MiniMig is taken off - the background back to the sun)
 const basisFigure = f => fullNow ? f : { ...f, wear: Object.fromEntries(Object.entries(f.wear || {}).map(([p, n]) => [p, free(n) ? n : ''])), item: free(f.item) ? f.item : '', pet: free(f.pet) ? f.pet : '', bg: free(f.bg) ? f.bg : 'bg-sol' };
 function owns(n) { if (!SHOP[n]) return true; try { return !!playerNow().score.owned?.includes(n); } catch (e) { return true; } }
@@ -5250,6 +5253,7 @@ function hideBody() { if (!hairBase) return; const geo = hairBase.body.geometry,
   geo.setIndex(keep.length === n ? null : keep); }
 // (FIGUR_V goes up with each new figure: a browser that remembers the last figure's files fetches them again - an iPad
 // once put the old figure's colour picture on the new figure)
+// (11, 29-11-2026: the new long hair - the figure the same, so figur-steder11.png is a copy of figur-steder10.png)
 const FIGUR_V = '?v=11';
 // ---- Kept on the device (Jan, 25-11-2026: only the first start may be slow): what the figure's face, underwear and
 // light are worked out to at the first start - seconds on a phone - is kept in the browser's own store, IndexedDB, and
@@ -8041,7 +8045,7 @@ function showFull() { const box = document.getElementById('fullShow'), label = {
   const tile = (src, name, emo) => { const b = iconButton(src || '', tr(name)); b.tabIndex = -1; if (emo) b.prepend(Object.assign(document.createElement('span'), { className: 'emo', textContent: emo })); return b; };
   const group = (title, tiles) => { if (!tiles.length) return; box.append(Object.assign(document.createElement('h3'), { textContent: tr(title) })); const g = document.createElement('div'); g.className = 'choices showcase'; g.append(...tiles); box.append(g); };
   const gameTile = g => tile(document.querySelector(`[data-game="${g}"] img`)?.getAttribute('src'), GAME_NAMES.find(x => x[0] === g)?.[1] || g);
-  group('Spil', GAME_NAMES.filter(([g]) => g !== 'cypher' && FULL.has('game-' + g)).map(([g]) => gameTile(g)));
+  group('Spil', GAME_NAMES.filter(([g]) => g !== 'cypher' && FULL.has('game-' + g) && !PUT_AWAY.has('game-' + g)).map(([g]) => gameTile(g)));
   group('Dans', [...(FULL.has('game-cypher') ? [gameTile('cypher')] : []), ...DS.styles.filter(st => FULL.has('ds-' + st[0])).map(([name, emo]) => tile('', name, emo)),
     ...BEAT_SETS.filter((b, i) => FULL.has('beat-' + i)).map(([emo, name]) => tile('', name, emo))]);
   group('Tøj og udstyr', Object.values(GARMENTS).flatMap(G => G.items.map(i => i[0])).filter((n, i, a) => FULL.has(n) && a.indexOf(n) === i).map(n => tile(`ikoner/valg-${n}.png`, label[n])));
@@ -8450,6 +8454,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; glb && (glb.rotation.y = spinAngle);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.20.1 (e624db2)</div>
+<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.20.1 (99a36f6)</div>
 </body>
 </html>
