@@ -53,6 +53,7 @@
   .grid button.now { border-color: var(--accent); }
   .grid button span { display: block; font-size: 12px; color: var(--muted); }
   .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .saveWarn { background: #FFF1D6; border: 2px solid #FFC233; border-radius: 14px; padding: 10px 12px; font-weight: 700; font-size: 15px; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -94,6 +95,7 @@
         <button class="big" id="exampleBtn"><b>🔈</b>Eksempel</button>
       </div>
       <div class="status" id="status"></div>
+      <p class="saveWarn" hidden>⚠️ Denne iPad gemmer ikke optagelserne, når siden lukkes. Optag færdig, og tryk »Gem og del alle stemmer« under Oversigt, før siden lukkes.</p>
       <div class="nav"><button id="prevBtn">← Forrige</button><button id="nextBtn">Næste →</button></div>
     </div>
   </section>
@@ -112,6 +114,7 @@
       <div class="row"><button class="go" id="shareBtn">Gem og del alle stemmer</button></div>
       <p class="muted">Der laves én zip-fil med alle stemmer, der er optaget på denne iPad. Vælg fx Mail til dig selv, AirDrop eller »Gem i Filer«. Læg filen på computeren i C:\Users\Bruger\Documents\Mini-Mig\3d-forsoeg\lyd, og sig til Claude.</p>
       <p class="status" id="shareStatus"></p>
+      <p class="saveWarn" hidden>⚠️ Denne iPad gemmer ikke optagelserne, når siden lukkes. Del dem nu, før siden lukkes.</p>
     </div>
   </section>
 </main>
@@ -138,11 +141,20 @@ const VOICES = [['pige', 'Pige', '3–6 år', true], ['dreng', 'Dreng', '3–6 �
 const $ = id => document.getElementById(id);
 let voice = '', at = 0, have = new Set(), ctx = null, stream = null, rec = null, lastUrl = '';
 
-// ---- kept on the device: IndexedDB, one record per voice and piece ----
-const db = new Promise(ok => { const r = indexedDB.open('minimig-optag', 1); r.onupgradeneeded = () => r.result.createObjectStore('lyd'); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); });
-const put = async (k, v) => { const d = await db; if (!d) return; await new Promise(ok => { const t = d.transaction('lyd', 'readwrite'); t.objectStore('lyd').put(v, k); t.oncomplete = t.onerror = ok; }); };
-const get = async k => { const d = await db; if (!d) return null; return new Promise(ok => { const r = d.transaction('lyd').objectStore('lyd').get(k); r.onsuccess = () => ok(r.result || null); r.onerror = () => ok(null); }); };
-const keys = async () => { const d = await db; if (!d) return []; return new Promise(ok => { const r = d.transaction('lyd').objectStore('lyd').getAllKeys(); r.onsuccess = () => ok(r.result); r.onerror = () => ok([]); }); };
+// ---- kept on the device: IndexedDB, one record per voice and piece - the sound as plain bytes, not a Blob: Safari on
+// the user's iPad refused the Blobs without a word, 29-11-2026, and the share found nothing. Every piece is also kept in
+// memory while the page is open, so it can always be shared before the page is closed; a failed save is shown ----
+const mem = new Map(); let saveOk = true;
+const db = new Promise(ok => { try { const r = indexedDB.open('minimig-optag', 2); r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains('lyd')) r.result.createObjectStore('lyd'); }; r.onsuccess = () => ok(r.result); r.onerror = r.onblocked = () => ok(null); } catch (e) { ok(null); } });
+const put = async (k, blob) => { mem.set(k, blob); const d = await db; if (!d) return noSave();
+  const rec = { type: blob.type, bytes: await blob.arrayBuffer() };
+  const ok = await new Promise(res => { try { const t = d.transaction('lyd', 'readwrite'); t.objectStore('lyd').put(rec, k); t.oncomplete = () => res(true); t.onerror = t.onabort = () => res(false); } catch (e) { res(false); } });
+  if (!ok) noSave(); else if (!(await get(k, true))) noSave(); };
+const get = async (k, diskOnly) => { if (!diskOnly && mem.has(k)) return mem.get(k); const d = await db; if (!d) return null;
+  const r = await new Promise(ok => { try { const q = d.transaction('lyd').objectStore('lyd').get(k); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); } catch (e) { ok(null); } });
+  if (!r) return null; return r instanceof Blob ? r : new Blob([r.bytes], { type: r.type || 'audio/wav' }); };
+const keys = async () => { const out = new Set(mem.keys()), d = await db; if (d) await new Promise(ok => { try { const q = d.transaction('lyd').objectStore('lyd').getAllKeys(); q.onsuccess = () => { for (const k of q.result) out.add(k); ok(); }; q.onerror = () => ok(); } catch (e) { ok(); } }); return [...out]; };
+function noSave() { if (!saveOk) return; saveOk = false; for (const el of document.querySelectorAll('.saveWarn')) el.hidden = false; }
 async function loadHave() { have = new Set((await keys()).filter(k => k.startsWith(voice + '/')).map(k => k.slice(voice.length + 1))); }
 
 // ---- 1. who speaks ----
@@ -217,7 +229,7 @@ function zip(files) { const enc = new TextEncoder(), parts = [], dir = []; let o
   const size = dir.reduce((s, p) => s + p.byteLength, 0), e = new DataView(new ArrayBuffer(22)); e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, size, true); e.setUint32(16, off, true);
   return new Blob([...parts, ...dir, e], { type: 'application/zip' }); }
 $('shareBtn').onclick = async () => { const st = $('shareStatus'); st.textContent = 'Samler …'; const ks = (await keys()).sort(); if (!ks.length) { st.textContent = 'Der er ikke optaget noget endnu.'; return; }
-  const files = []; for (const k of ks) files.push([k + '.wav', new Uint8Array(await (await get(k)).arrayBuffer())]);
+  const files = []; for (const k of ks) { const b = await get(k); if (b) files.push([k + '.wav', new Uint8Array(await b.arrayBuffer())]); }
   files.push(['liste.txt', new TextEncoder().encode(ks.map(k => k + '\t' + (SCRIPT.find(s => s[1] === k.split('/')[1])?.[2] || '')).join('\r\n'))]);
   const d = new Date(), name = `minimig-stemmer-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.zip`, file = new File([zip(files)], name, { type: 'application/zip' });
   st.textContent = `${ks.length} stykker, ${(file.size / 1e6).toFixed(1)} MB`;
