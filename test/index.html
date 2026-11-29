@@ -7955,7 +7955,9 @@ function klokRight() { const [h, m] = klokHM(klok.want); klok.phase = 'right'; k
   const day = m === 0 && KLOK_DAY[h]; document.getElementById('klokDay').textContent = day ? day[0] : ''; const [txt, keys] = klokWords(klok.want);
   // (said a moment after the dings, not under them, and the next question only once it is said - the user, 29-11-2026: a short
   // word after the right answer was hard to hear)
-  setTimeout(() => { if (klok.phase === 'right') kidSay(T(`Ja, flot! Den er ${txt}. ${day ? day[1] : ''}`, `Well done! It's ${txt}. ${day ? day[2] : ''}`), ['ja-flot', 'den-er', ...keys, ...(day ? ['dag-' + h] : [])]); }, 650); }
+  // (only "Ja, flot!" and straight on to the next - the user, 29-11-2026: not "Ja, flot! Den er …" as well; the time stays
+  // on the clocks, the day's picture by it. txt and the day's words are kept for a later "Det var rigtigt, klokken er …")
+  setTimeout(() => { if (klok.phase === 'right') kidSay(T('Ja, flot!', 'Well done!'), ['ja-flot']); }, 650); klok.wait = 1.6; void txt; void keys; }
 function klokHands() { const hr = (klok.t % 12) * 30, mn = (klok.t % 1) * 360; klok.hr.setAttribute('transform', `rotate(${hr.toFixed(2)})`); klok.min.setAttribute('transform', `rotate(${mn.toFixed(2)})`);
   const a = mn * Math.PI / 180, big = mn > 180 ? 1 : 0; klok.pie.setAttribute('d', mn < .5 || klokEasy() ? '' : `M0 0 L0 -88 A88 88 0 ${big} 1 ${(Math.sin(a) * 88).toFixed(2)} ${(-Math.cos(a) * 88).toFixed(2)} Z`);
   klok.mini.textContent = klokDigital(klok.t); }
@@ -8477,6 +8479,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; glb && (glb.rotation.y = spinAngle);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.20.1 (d07ce7c)</div>
+<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.20.1 (2ce4b1f)</div>
 </body>
 </html>
