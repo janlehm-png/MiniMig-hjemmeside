@@ -7829,7 +7829,7 @@ function pkTick(dt) { const t = performance.now() / 1000, L = pkLevel(), kp = pk
 // in the corner shows what the big one shows, all the time, and lights up green when it is right. The level button
 // chooses how hard (the user, 29-11-2026): the whole hours (Meget let, Let), and half (Mellem), quarter past (Svær) and
 // quarter to (Meget svær). Right: a star, a cheer and the time said - with what we do then, at some of the hours. Wrong,
-// at the whole hours: that time is said, and the question again; after three tries - or a while, at the harder levels -
+// at the whole hours: that time is said, and the question again; after two wrong tries, as in Gemmeleg (the user, 29-11-2026) - or a while, at the harder levels -
 // what is wanted blinks ----
 const KLOK_WORDS = [['et', 'one'], ['to', 'two'], ['tre', 'three'], ['fire', 'four'], ['fem', 'five'], ['seks', 'six'], ['syv', 'seven'], ['otte', 'eight'], ['ni', 'nine'], ['ti', 'ten'], ['elleve', 'eleven'], ['tolv', 'twelve']];
 const KLOK_DAY = { 7: ['☀️', 'Så står vi op!', 'Time to get up!'], 12: ['🥪', 'Så spiser vi frokost!', 'Time for lunch!'], 6: ['🍝', 'Så spiser vi aftensmad!', 'Time for dinner!'], 8: ['🌙', 'Så er det sengetid!', 'Time for bed!'] };
@@ -7884,7 +7884,7 @@ function klokChanged() { klok.settle = klokEasy() ? .15 : .9; klok.idle = 0; klo
 function klokSettled() { if (klokSame(klok.to, klok.want)) { klokRight(); return; } const [now, nk] = klokWords(klok.to), [want, wk] = klokWords(klok.want);
   if (!klokEasy()) { kidSay(T(`Den er ${now}.`, `It's ${now}.`), ['den-er', ...nk]); return; }
   klok.tries++; const n = klok.nums[klok.tapped]; if (n) { n.classList.add('no'); setTimeout(() => n.classList.remove('no'), 900); } sfx('boing');
-  kidSay(T(`Den er ${now}. Find ${want}.`, `It's ${now}. Find ${want}.`), ['den-er', ...nk, 'find', ...wk]); if (klok.tries >= 3) klokHelp(); }
+  kidSay(T(`Den er ${now}. Find ${want}.`, `It's ${now}. Find ${want}.`), ['den-er', ...nk, 'find', ...wk]); if (klok.tries >= 2) klokHelp(); }
 function klokHelp() { const [h, m] = klokHM(klok.want); klok.nums[m >= 30 ? klokNum(h) : h]?.classList.add('help'); if (!klokEasy()) klok.qs[m]?.classList.add('help'); }
 function klokRight() { const [h, m] = klokHM(klok.want); klok.phase = 'right'; klok.wait = 2.6; klok.max = 10; klok.last = klok.want; klok.nums.forEach(x => x?.classList.remove('help')); klok.qs.forEach(x => x?.classList.remove('help'));
   klok.nums[h]?.classList.add('ok'); klok.mini.classList.add('ros'); sfx('ding'); sfx('ding', .14); addStars(1); runAnim(GAME.cheer); klok.wave = 0;
@@ -8379,6 +8379,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; glb && (glb.rotation.y = spinAngle);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.20.1 (84a0727)</div>
+<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.20.1 (3523a37)</div>
 </body>
 </html>
