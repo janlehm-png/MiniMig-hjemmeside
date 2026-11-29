@@ -216,13 +216,17 @@ let saving = false;
 $('recBtn').onclick = () => { if (saving) return; if (rec) stopRec(); else startRec(); };
 function startRec() { try { ctx.resume(); } catch (e) {} const chunks = [];
   let mr; try { mr = new MediaRecorder(stream, mimeType ? { mimeType } : undefined); } catch (e) { $('status').textContent = 'Optageren kunne ikke starte på denne enhed'; return; }
-  mr.ondataavailable = e => { if (e.data.size) chunks.push(e.data); }; mr.start();
+  mr.ondataavailable = e => { if (e.data.size) chunks.push(e.data); }; mr.start(200);
   // (time enough for the piece: 4 seconds for a word, more for a sentence - the user, 29-11-2026: the welcome was cut off)
   const secs = Math.min(15, Math.max(4, Math.ceil(2 + SCRIPT[at][2].length * .13)));
   rec = { mr, chunks, timer: setTimeout(() => stopRec(), secs * 1000) }; $('recBtn').classList.add('on'); $('recBtn').innerHTML = '<b>■</b>Stop'; $('status').textContent = `🔴 Sig det nu … (op til ${secs} sekunder – tryk Stop, når du er færdig)`; }
 async function stopRec(cancel) { if (!rec) return; const r = rec; rec = null; clearTimeout(r.timer); $('recBtn').classList.remove('on'); $('recBtn').innerHTML = '<b>●</b>Optag'; if (!cancel) { saving = true; $('recBtn').disabled = true; } try { return await stopRec2(r, cancel); } finally { saving = false; $('recBtn').disabled = false; } }
 async function stopRec2(r, cancel) {
-  const done = r.mr ? new Promise(ok => { r.mr.onstop = ok; }) : Promise.resolve(); try { r.mr?.stop(); } catch (e) {} if (cancel) { $('status').textContent = ''; return; }
+  const done = r.mr ? new Promise(ok => { r.mr.onstop = ok; }) : Promise.resolve();
+  // (a moment more after Stop, and the last data asked for before stopping - the user, 29-11-2026: the last word, "viser",
+  // was missing: tapped as it was said, or left in the recorder at the end)
+  if (!cancel && r.mr) { $('status').textContent = 'Gemmer …'; await new Promise(ok => setTimeout(ok, 450)); try { r.mr.requestData(); } catch (e) {} }
+  try { r.mr?.stop(); } catch (e) {} if (cancel) { $('status').textContent = ''; return; }
   $('status').textContent = 'Gemmer …'; await done; let all, rate;
   if (r.parts) { all = new Float32Array(r.parts.reduce((n, p) => n + p.length, 0)); let o = 0; for (const p of r.parts) { all.set(p, o); o += p.length; } rate = ctx.sampleRate; }
   else { try { const ab = await new Blob(r.chunks, { type: r.chunks[0]?.type || mimeType || 'audio/mp4' }).arrayBuffer(); const buf = await new Promise((ok, bad) => { const q = ctx.decodeAudioData(ab, ok, bad); if (q?.then) q.then(ok, bad); }); all = buf.getChannelData(0); rate = buf.sampleRate; }
@@ -231,8 +235,8 @@ async function stopRec2(r, cancel) {
   const key = SCRIPT[at][1], wav = toWav(cut, rate); await put(voice + '/' + key, wav); have.add(key); await showPiece(); $('status').textContent = '✓ Gemt – nu hører du optagelsen. Er den god, så tryk Næste. Ellers optag igen.'; await play(wav); }
 // (the silence before and after cut off, a little kept, and the loudest made the same for every piece)
 function trim(d, rate) { const win = Math.round(rate * .01), lv = []; for (let i = 0; i < d.length; i += win) { let s = 0; for (let j = i; j < Math.min(d.length, i + win); j++) s += d[j] * d[j]; lv.push(Math.sqrt(s / win)); }
-  const peak = Math.max(...lv); if (peak < .002) return null; const th = Math.max(.0015, peak * .08); let a = lv.findIndex(v => v > th), b = lv.length - 1 - [...lv].reverse().findIndex(v => v > th);
-  a = Math.max(0, (a - 6) * win); b = Math.min(d.length, (b + 12) * win); const out = d.slice(a, b); let m = 0; for (const v of out) m = Math.max(m, Math.abs(v)); const g = .89 / m;
+  const peak = Math.max(...lv); if (peak < .002) return null; const th = Math.max(.0015, peak * .08), thEnd = Math.max(.001, peak * .025); let a = lv.findIndex(v => v > th), b = lv.length - 1 - [...lv].reverse().findIndex(v => v > thEnd);
+  a = Math.max(0, (a - 10) * win); b = Math.min(d.length, (b + 30) * win); const out = d.slice(a, b); let m = 0; for (const v of out) m = Math.max(m, Math.abs(v)); const g = .89 / m;
   const fade = Math.round(rate * .008); for (let i = 0; i < out.length; i++) out[i] *= g * Math.min(1, i / fade, (out.length - 1 - i) / fade); return out; }
 function toWav(d, rate) { const b = new ArrayBuffer(44 + d.length * 2), v = new DataView(b), w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
   w(0, 'RIFF'); v.setUint32(4, 36 + d.length * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, d.length * 2, true);
