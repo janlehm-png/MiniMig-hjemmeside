@@ -424,8 +424,20 @@
   .klok-dig { display: flex; align-items: center; gap: 12px; background: #1E2A5A; color: #8CF5A8; font: 900 clamp(30px, 5.5vw, 58px)/1 ui-rounded, system-ui, sans-serif; letter-spacing: 2px; padding: 8px 14px 8px 22px; border-radius: 18px; border: 4px solid #FFFFFF; box-shadow: 0 6px 18px rgba(30, 42, 90, .35); }
   .klok-dig button { font-size: .62em; line-height: 1; background: #FFFFFF; border: 0; border-radius: 50%; width: 1.5em; height: 1.5em; cursor: pointer; padding: 0; }
   .klok-day:empty { display: none; }
+  .klok-voices { display: flex; gap: 6px; margin-left: 2px; }
+  .klok-dig .klok-voices button { width: 1.35em; height: 1.35em; font-size: .5em; opacity: .55; background: #DDE3F5; }
+  .klok-dig .klok-voices button.on { opacity: 1; background: #FFFFFF; box-shadow: 0 0 0 3px #FFC233; }
+  /* (the little digital clock in the corner: what the big clock shows, green when it is right) */
+  .klok-mini { position: absolute; z-index: 3; right: 72px; bottom: max(14px, env(safe-area-inset-bottom)); background: #1E2A5A; color: #8CF5A8; font: 900 clamp(22px, 3.4vw, 34px)/1 ui-rounded, system-ui, sans-serif; letter-spacing: 1px; padding: 8px 14px; border-radius: 14px; border: 3px solid #FFFFFF; box-shadow: 0 4px 12px rgba(30, 42, 90, .3); transition: background .25s, transform .25s; }
+  .klok-mini[hidden] { display: none; }
+  .klok-mini.ros { background: #2FA84F; color: #FFFFFF; transform: scale(1.15); }
+  .klok-mini.ros::after { content: ' ⭐'; }
+  #klokSvg .q { cursor: pointer; }
+  #klokSvg .q circle + circle { fill: #FF9F1C; stroke: #FFFFFF; stroke-width: 2.5; transform-box: fill-box; transform-origin: center; }
+  .klok.easy #klokSvg .q { display: none; }
+  #klokSvg .q.help circle + circle { animation: klokHelp .7s ease-in-out infinite alternate; }
   .klok-day { font-size: .9em; }
-  #klokSvg { width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 8px 16px rgba(30, 42, 90, .3)); touch-action: manipulation; }
+  #klokSvg { width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 8px 16px rgba(30, 42, 90, .3)); touch-action: none; }
   #klokSvg .n { cursor: pointer; }
   #klokSvg .n circle { fill: #FFFFFF; stroke: #1E2A5A; stroke-width: 2.5; transition: fill .2s; transform-box: fill-box; transform-origin: center; }
   #klokSvg .n text { font: 900 17px ui-rounded, system-ui, sans-serif; fill: #1E2A5A; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
@@ -575,7 +587,8 @@
 <div class="tap-hint" id="tapHint" hidden>👆 Tryk for at hoppe</div>
 <!-- (Cypher: the round's four parts chosen one at a time - the user, 15-11-2026) -->
 <div class="cy-pick" id="cyPick" hidden><div class="cy-title" id="cyTitle"></div><div class="cy-opts" id="cyOpts"></div></div>
-<div class="klok" id="klok" hidden><div class="klok-dig"><span id="klokDig">3:00</span><span class="klok-day" id="klokDay"></span><button id="klokSay" aria-label="Sig det igen">🔊</button></div><svg id="klokSvg" viewBox="-110 -110 220 220" aria-label="Uret"></svg></div>
+<div class="klok" id="klok" hidden><div class="klok-dig"><span id="klokDig">3:00</span><span class="klok-day" id="klokDay"></span><button id="klokSay" aria-label="Sig det igen">🔊</button><span class="klok-voices"><button data-voice="pige" aria-label="Pigestemme">👧</button><button data-voice="dreng" aria-label="Drengestemme">👦</button></span></div><svg id="klokSvg" viewBox="-114 -114 228 228" aria-label="Uret"></svg></div>
+<div class="klok-mini" id="klokMini" hidden aria-label="Digitalt ur">12:00</div>
 <!-- (Dansestudie: the row of dances, the styles, the dances of the style chosen, and the button that shows the dance on the stage) -->
 <div class="cy-pick ds-pick" id="dsPick" hidden><div class="ds-top"><div class="md-row ds-row" id="dsRow"></div><button class="ds-go" id="dsGo">▶ Vis dansen!</button></div><div class="ds-styles" id="dsStyles"></div><div class="cy-opts ds-opts" id="dsOpts"></div></div>
 <!-- (Straffespark: which foot kicks, chosen by the child - the user, 12-11-2026: the left button the left foot) -->
@@ -4414,13 +4427,29 @@ const voiceFor = n => voices[n.trim().toLowerCase()];
 function sayName() { const n = nameInput.value.trim(); if (!n || !sound.voice) return; const own = voiceFor(n);
   if (own) { playOwn(own); return; }
   kidSay(T(`Hej! Jeg hedder ${n}.`, `Hi! My name is ${n}.`)); }
-// (the figure's voice - the device's own, made lighter: used for the name and in Lær klokken)
-function kidSay(text) { if (!window.speechSynthesis || !sound.voice) return; speechSynthesis.cancel();
+// (the figure's voice: a girl's or a boy's, chosen with the little faces in Lær klokken and kept on the device - the user,
+// 29-11-2026: less like a robot, a girl and a boy of 3-6 years, recorded. Where a sentence is recorded - lyd/stemme-pige/,
+// lyd/stemme-dreng/, one clip for each piece, see VOICE_CLIPS - the pieces are played one after the other; else, and for
+// a name, which cannot be recorded beforehand, the device's own voice, made lighter - a little less for the boy)
+const VOICE_KIND_KEY = 'minimig-test.stemme', VOICE_CLIPS = { pige: false, dreng: false };
+let voiceKind = (() => { try { return localStorage.getItem(VOICE_KIND_KEY) || 'pige'; } catch (e) { return 'pige'; } })(), clipsOn = null;
+function setVoiceKind(k) { voiceKind = k; try { localStorage.setItem(VOICE_KIND_KEY, k); } catch (e) {} }
+const kidTalking = () => !!clipsOn || !!window.speechSynthesis?.speaking;
+function kidHush() { try { speechSynthesis.cancel(); } catch (e) {} if (clipsOn) { clipsOn.forEach(s => { try { s.stop(); } catch (e) {} }); clipsOn = null; } }
+async function kidClips(keys) { const ctx = soundOut(); await ctx.resume(); const dir = `lyd/stemme-${voiceKind}/`;
+  const bufs = await Promise.all(keys.map(async k => ctx.decodeAudioData(await (await fetch(dir + k + '.m4a')).arrayBuffer())));
+  let at = ctx.currentTime + .05; const list = clipsOn = bufs.map(b => { const s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination); s.start(at); at += b.duration + .06; return s; });
+  list[list.length - 1].onended = () => { if (clipsOn === list) clipsOn = null; }; }
+function kidSay(text, keys) { if (!sound.voice) return; kidHush();
+  if (keys?.length && LANG !== 'en' && VOICE_CLIPS[voiceKind]) { kidClips(keys).catch(() => { clipsOn = null; kidSpeak(text); }); return; } kidSpeak(text); }
+function kidSpeak(text) { if (!window.speechSynthesis) return; const boy = voiceKind === 'dreng';
   // (English as near a child's as a device can: none has a child's voice, so an American woman's voice - the lightest there
   // are - raised far up, the user 04-11-2026)
   const light = /samantha|zira|jenny|aria|ava|allison|susan|nicky|shelley|flo|sandy|google us english/i, all = speechSynthesis.getVoices().filter(v => v.localService), da = all.filter(v => (LANG === 'en' ? /^en/i : /^da/i).test(v.lang)), us = da.filter(v => /^en[-_]US/i.test(v.lang));
-  const v = LANG === 'en' ? us.find(v => light.test(v.name)) || da.find(v => light.test(v.name)) || us[0] || da[0] : da.find(v => /premium|enhanced|forbedret|neural|natural/i.test(v.name)) || da[0];
-  const u = new SpeechSynthesisUtterance(text); u.lang = T('da-DK', 'en-US'); if (v) u.voice = v; u.rate = T(.92, 1); u.pitch = T(1.4, 1.8); speechSynthesis.speak(u); }
+  const better = l => l.find(v => /premium|enhanced|forbedret|neural|natural/i.test(v.name)), male = /magnus|mads|jeppe|jens|daniel|aaron|alex|fred|tom|guy|david|mark/i;
+  const v = boy ? better(da.filter(v => male.test(v.name))) || da.find(v => male.test(v.name)) || (LANG === 'en' ? us.find(v => light.test(v.name)) : better(da)) || us[0] || da[0]
+    : LANG === 'en' ? us.find(v => light.test(v.name)) || da.find(v => light.test(v.name)) || us[0] || da[0] : better(da) || da[0];
+  const u = new SpeechSynthesisUtterance(text); u.lang = T('da-DK', 'en-US'); if (v) u.voice = v; u.rate = T(.92, 1); u.pitch = boy ? (v && male.test(v.name) ? 1.5 : 1.15) : T(1.4, 1.8); speechSynthesis.speak(u); }
 // (recording one's own voice: a tap on the microphone, up to four seconds, a tap again stops it; kept in this browser
 // only, for the name written)
 const recBtn = document.getElementById('recBtn'), recDel = document.getElementById('recDel'), recNote = document.getElementById('recNote'); let recorder = null;
@@ -7794,45 +7823,84 @@ function pkTick(dt) { const t = performance.now() / 1000, L = pkLevel(), kp = pk
     // (head up once it has kicked, to follow the ball - it is seen from behind, so it takes a clear lift - the user, 04-11-2026)
     const lift = Math.min(1, Math.max(0, after) / .25) * w; if (lift > 0) { glb.getWorldQuaternion(kaQ); turnBone('Head', new THREE.Vector3(1, 0, 0).applyQuaternion(kaQ), -.55 * lift); turnBone('Spine2', new THREE.Vector3(1, 0, 0).applyQuaternion(kaQ), -.12 * lift); } } } }
 // ---- Lær klokken (Ø23, the user 29-11-2026: edutainment - there is learning in it, as in the name said aloud, a great
-// success with Viola). First version: the whole hours. The figure asks for a time - "Kan du finde klokken tre?" - shown
-// as on a digital clock too; the child taps the number on the big clock, and the hands go round there together, as on a
-// real clock (the long one once round for each hour). Right: a star, a cheer, and the time said - with what we do then,
-// at some of the hours. Wrong: the clock shows that time, it is said, and the question again; after three tries the right
-// number blinks ----
+// success with Viola). The figure asks for a time - "Kan du finde halv fire?" - shown as on a digital clock too; the child
+// sets the big clock: a tap on a number sets the short hand there, a tap on one of the four orange dots on the rim - or the
+// long hand dragged round - sets the minutes, and the hands go round together, as on a real clock. A little digital clock
+// in the corner shows what the big one shows, all the time, and lights up green when it is right. The level button
+// chooses how hard (the user, 29-11-2026): the whole hours (Meget let, Let), and half (Mellem), quarter past (Svær) and
+// quarter to (Meget svær). Right: a star, a cheer and the time said - with what we do then, at some of the hours. Wrong,
+// at the whole hours: that time is said, and the question again; after three tries - or a while, at the harder levels -
+// what is wanted blinks ----
 const KLOK_WORDS = [['et', 'one'], ['to', 'two'], ['tre', 'three'], ['fire', 'four'], ['fem', 'five'], ['seks', 'six'], ['syv', 'seven'], ['otte', 'eight'], ['ni', 'nine'], ['ti', 'ten'], ['elleve', 'eleven'], ['tolv', 'twelve']];
 const KLOK_DAY = { 7: ['☀️', 'Så står vi op!', 'Time to get up!'], 12: ['🥪', 'Så spiser vi frokost!', 'Time for lunch!'], 6: ['🍝', 'Så spiser vi aftensmad!', 'Time for dinner!'], 8: ['🌙', 'Så er det sengetid!', 'Time for bed!'] };
-const klok = { el: document.getElementById('klok'), svg: document.getElementById('klokSvg'), t: 12, to: 12, want: 0, last: 0, phase: '', wait: 0, tries: 0, wave: 0, built: false };
-const klokWord = h => T(KLOK_WORDS[h - 1][0], KLOK_WORDS[h - 1][1]);
+const KLOK_MINS = { 'niveau-meget-let': [0], 'niveau-let': [0], 'niveau-mellem': [0, 30], 'niveau-svaer': [0, 30, 15], 'niveau-meget-svaer': [0, 30, 15, 45] };
+const klok = { el: document.getElementById('klok'), svg: document.getElementById('klokSvg'), mini: document.getElementById('klokMini'), t: 12, to: 12, want: 0, last: 0, phase: '', wait: 0, tries: 0, wave: 0, settle: -1, tapped: 0, idle: 0, built: false };
+const klokEasy = () => KLOK_MINS[game.level].length === 1;
+const klokNum = h => ((h - 1) % 12 + 12) % 12 + 1;
+// (a time, in quarters: 12.5 is half past twelve - "halv et" - and so on)
+const klokHM = t => { const q = Math.round(t * 4) / 4; return [klokNum(Math.floor(q)), Math.round((q - Math.floor(q)) * 60) % 60]; };
+const klokSame = (a, b) => ((Math.round(a * 4) - Math.round(b * 4)) % 48 + 48) % 48 === 0;
+const klokDigital = t => { const [h, m] = klokHM(t); return `${h}:${String(m).padStart(2, '0')}`; };
+// (the time in words - Danish says the coming hour at half and quarter to: 3:30 is "halv fire") and as recorded clips)
+function klokWords(t) { const [h, m] = klokHM(t), w = n => KLOK_WORDS[klokNum(n) - 1];
+  if (LANG === 'en') return [m === 0 ? `${w(h)[1]} o'clock` : m === 15 ? `quarter past ${w(h)[1]}` : m === 30 ? `half past ${w(h)[1]}` : `quarter to ${w(h + 1)[1]}`, []];
+  const [pre, n] = m === 0 ? ['klokken', h] : m === 15 ? ['kvart over', h] : m === 30 ? ['halv', h + 1] : ['kvart i', h + 1];
+  return [`${pre} ${w(n)[0]}`, [pre.replace(' ', '-'), 'tal-' + klokNum(n)]]; }
 function klokBuild() { if (klok.built) return; klok.built = true; const NS = 'http://www.w3.org/2000/svg', svg = klok.svg, mk = (tag, at, into = svg) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); into.append(e); return e; };
   mk('circle', { r: 104, fill: '#E8384F', stroke: '#1E2A5A', 'stroke-width': 5 }); mk('circle', { r: 92, fill: '#FFF8E6', stroke: '#1E2A5A', 'stroke-width': 3 });
+  // (the part of the hour gone, from twelve round to the long hand, softly coloured - a quarter, a half - at the harder levels)
+  klok.pie = mk('path', { fill: '#8FD3FF', opacity: .55 });
   for (let m = 0; m < 60; m++) { if (m % 5 === 0) continue; const a = m * Math.PI / 30; mk('circle', { cx: (Math.sin(a) * 86).toFixed(1), cy: (-Math.cos(a) * 86).toFixed(1), r: 1.4, fill: '#1E2A5A', opacity: .45 }); }
-  klok.hr = mk('line', { x1: 0, y1: 8, x2: 0, y2: -42, stroke: '#3B82F6', 'stroke-width': 9, 'stroke-linecap': 'round' }); klok.min = mk('line', { x1: 0, y1: 10, x2: 0, y2: -62, stroke: '#E8384F', 'stroke-width': 5.5, 'stroke-linecap': 'round' });
+  klok.hr = mk('line', { x1: 0, y1: 8, x2: 0, y2: -42, stroke: '#3B82F6', 'stroke-width': 9, 'stroke-linecap': 'round' }); klok.min = mk('line', { x1: 0, y1: 10, x2: 0, y2: -66, stroke: '#E8384F', 'stroke-width': 5.5, 'stroke-linecap': 'round' });
   mk('circle', { r: 7, fill: '#1E2A5A' });
-  klok.nums = []; for (let h = 1; h <= 12; h++) { const a = h * Math.PI / 6, g = mk('g', { class: 'n', transform: `translate(${(Math.sin(a) * 72).toFixed(1)} ${(-Math.cos(a) * 72).toFixed(1)})`, role: 'button', 'aria-label': String(h) });
-    mk('circle', { r: 15 }, g); mk('text', {}, g).textContent = h; g.addEventListener('pointerdown', e => { e.preventDefault(); klokTap(h); }); klok.nums[h] = g; }
-  document.getElementById('klokSay').onclick = () => { soundOut()?.resume(); klokAskSay(); }; }
-function klokStart() { klokBuild(); klok.el.hidden = false; document.getElementById('gameLvl').hidden = true; Object.assign(klok, { t: 12, to: 12, last: 0, phase: '', tries: 0, wave: 0 }); klokHands();
+  klok.nums = []; for (let h = 1; h <= 12; h++) { const a = h * Math.PI / 6, g = mk('g', { class: 'n', transform: `translate(${(Math.sin(a) * 70).toFixed(1)} ${(-Math.cos(a) * 70).toFixed(1)})`, role: 'button', 'aria-label': String(h) });
+    mk('circle', { r: 15 }, g); mk('text', {}, g).textContent = h; g.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); klokTap(h); }); klok.nums[h] = g; }
+  // (the four quarters on the rim: a tap there sets the long hand - only at the levels with half and quarter hours)
+  klok.qs = []; for (const m of [0, 15, 30, 45]) { const a = m * Math.PI / 30, g = mk('g', { class: 'q', transform: `translate(${(Math.sin(a) * 98).toFixed(1)} ${(-Math.cos(a) * 98).toFixed(1)})`, role: 'button', 'aria-label': `${m}` });
+    mk('circle', { r: 14, fill: 'transparent', stroke: 'none' }, g); mk('circle', { r: 8 }, g); g.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); klokQuarter(m); }); klok.qs[m] = g; }
+  // (the long hand dragged round: anywhere on the face, it follows the finger, a quarter at a time, the short hand with it)
+  svg.addEventListener('pointerdown', e => { if (klokEasy() || klok.phase !== 'ask') return; klok.drag = true; svg.setPointerCapture?.(e.pointerId); klokDrag(e); });
+  svg.addEventListener('pointermove', e => { if (klok.drag) klokDrag(e); });
+  for (const ev of ['pointerup', 'pointercancel']) svg.addEventListener(ev, () => { klok.drag = false; });
+  document.getElementById('klokSay').onclick = () => { soundOut()?.resume(); klokAskSay(); };
+  for (const b of document.querySelectorAll('[data-voice]')) b.onclick = () => { soundOut()?.resume(); setVoiceKind(b.dataset.voice); klokVoiceBtns(); klokAskSay(); }; }
+function klokVoiceBtns() { for (const b of document.querySelectorAll('[data-voice]')) b.classList.toggle('on', b.dataset.voice === voiceKind); }
+function klokStart() { klokBuild(); klok.el.hidden = false; klok.mini.hidden = false; klok.el.classList.toggle('easy', klokEasy()); klokVoiceBtns(); Object.assign(klok, { t: 12, to: 12, last: 0, phase: '', tries: 0, wave: 0, settle: -1, drag: false }); klokHands();
   for (const id of ['staa', GAME.cheer]) loadMove(id); loadMove('vink').then(() => { if (game.on && game.mode === 'klok' && klok.phase === 'ask') { runAnim('vink'); klok.wave = 1.8; } }); klokAsk(); }
-function klokStop() { if (klok.el.hidden) return; klok.el.hidden = true; document.getElementById('gameLvl').hidden = false; klok.phase = ''; try { speechSynthesis.cancel(); } catch (e) {} }
-function klokAsk() { const at = Math.round(klok.to) % 12 || 12; let h; do h = 1 + Math.floor(Math.random() * 12); while (h === klok.last || h === at);
-  Object.assign(klok, { want: h, phase: 'ask', tries: 0 }); klok.nums.forEach(n => n?.classList.remove('ok', 'no', 'help'));
-  document.getElementById('klokDig').textContent = `${h}:00`; document.getElementById('klokDay').textContent = ''; klokAskSay(); }
-function klokAskSay() { if (klok.phase === 'ask') kidSay(T(`Kan du finde klokken ${klokWord(klok.want)}?`, `Can you find ${klokWord(klok.want)} o'clock?`)); }
+function klokStop() { if (klok.el.hidden) return; klok.el.hidden = true; klok.mini.hidden = true; klok.phase = ''; klok.drag = false; kidHush(); }
+function klokAsk() { const mins = KLOK_MINS[game.level]; let w, n = 0; do { const h = 1 + Math.floor(Math.random() * 12), m = mins[n < 6 ? Math.floor(Math.random() * mins.length) : 0]; w = h + m / 60; n++; } while (n < 40 && (klokSame(w, klok.last) || klokSame(w, klok.to)));
+  Object.assign(klok, { want: w, phase: 'ask', tries: 0, idle: 0, settle: -1 }); klok.nums.forEach(x => x?.classList.remove('ok', 'no', 'help')); klok.qs.forEach(x => x?.classList.remove('help'));
+  klok.mini.classList.remove('ros'); document.getElementById('klokDig').textContent = klokDigital(w); document.getElementById('klokDay').textContent = ''; klokAskSay(); }
+function klokAskSay() { if (klok.phase !== 'ask') return; const [txt, keys] = klokWords(klok.want); kidSay(T(`Kan du finde ${txt}?`, `Can you find ${txt}?`), ['kan-du-finde', ...keys]); }
 // (the hands always go forwards, as time does - quickly, so a long way round is not long to wait for)
-function klokSet(h) { klok.to += (h - klok.to % 12 + 12) % 12; }
-function klokTap(h) { soundOut()?.resume(); if (klok.phase !== 'ask' || !game.on) return; handEl.hidden = true; klokSet(h); const n = klok.nums[h];
-  if (h === klok.want) { klok.phase = 'right'; klok.wait = 2.6; klok.max = 10; klok.last = h; n.classList.remove('help'); n.classList.add('ok'); sfx('ding'); sfx('ding', .14); addStars(1); runAnim(GAME.cheer); klok.wave = 0;
-    const day = KLOK_DAY[h]; document.getElementById('klokDay').textContent = day ? day[0] : ''; // (said a moment after the dings, not under them, and the next question only once it is said - the user, 29-11-2026: a short
-    // word after the right answer was hard to hear)
-    setTimeout(() => { if (klok.phase === 'right') kidSay(T(`Ja, flot! Klokken er ${klokWord(h)}. ${day ? day[1] : ''}`, `Well done! It's ${klokWord(h)} o'clock. ${day ? day[2] : ''}`)); }, 650); return; }
-  klok.tries++; n.classList.add('no'); setTimeout(() => n.classList.remove('no'), 900); sfx('boing');
-  kidSay(T(`Det er klokken ${klokWord(h)}. Find klokken ${klokWord(klok.want)}.`, `That's ${klokWord(h)} o'clock. Find ${klokWord(klok.want)} o'clock.`));
-  if (klok.tries >= 3) klok.nums[klok.want].classList.add('help'); }
-function klokHands() { const hr = (klok.t % 12) * 30, mn = (klok.t % 1) * 360; klok.hr.setAttribute('transform', `rotate(${hr.toFixed(2)})`); klok.min.setAttribute('transform', `rotate(${mn.toFixed(2)})`); }
+function klokTap(h) { soundOut()?.resume(); if (klok.phase !== 'ask' || !game.on) return; handEl.hidden = true; const m = klokHM(klok.to)[1];
+  klok.to += ((h + m / 60 - klok.to) % 12 + 12) % 12; klok.tapped = h; klokChanged(); }
+function klokQuarter(m) { soundOut()?.resume(); if (klok.phase !== 'ask' || !game.on || klokEasy()) return; handEl.hidden = true; const now = klokHM(klok.to)[1]; klok.to += ((m - now) % 60 + 60) % 60 / 60; klok.tapped = 0; klokChanged(); }
+function klokDrag(e) { const r = klok.svg.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2); if (Math.hypot(dx, dy) < r.width * .12) return;
+  const m = (Math.round(((Math.atan2(dx, -dy) / (2 * Math.PI) * 60) + 60) % 60 / 15) * 15) % 60, now = klokHM(klok.to)[1]; if (m === now) return;
+  let d = ((m - now) % 60 + 60) % 60; if (d > 30) d -= 60; klok.to += d / 60; if (klok.to < 1) klok.to += 12; klok.t = klok.to; klokHands(); klok.tapped = 0; handEl.hidden = true; klokChanged(); }
+function klokChanged() { klok.settle = klokEasy() ? .15 : .9; klok.idle = 0; klok.mini.textContent = klokDigital(klok.to); }
+// (the hands have stopped: right, or - at the whole hours - wrong; at the harder levels only the time now said)
+function klokSettled() { if (klokSame(klok.to, klok.want)) { klokRight(); return; } const [now, nk] = klokWords(klok.to), [want, wk] = klokWords(klok.want);
+  if (!klokEasy()) { kidSay(T(`Den er ${now}.`, `It's ${now}.`), ['den-er', ...nk]); return; }
+  klok.tries++; const n = klok.nums[klok.tapped]; if (n) { n.classList.add('no'); setTimeout(() => n.classList.remove('no'), 900); } sfx('boing');
+  kidSay(T(`Den er ${now}. Find ${want}.`, `It's ${now}. Find ${want}.`), ['den-er', ...nk, 'find', ...wk]); if (klok.tries >= 3) klokHelp(); }
+function klokHelp() { const [h, m] = klokHM(klok.want); klok.nums[m >= 30 ? klokNum(h) : h]?.classList.add('help'); if (!klokEasy()) klok.qs[m]?.classList.add('help'); }
+function klokRight() { const [h, m] = klokHM(klok.want); klok.phase = 'right'; klok.wait = 2.6; klok.max = 10; klok.last = klok.want; klok.nums.forEach(x => x?.classList.remove('help')); klok.qs.forEach(x => x?.classList.remove('help'));
+  klok.nums[h]?.classList.add('ok'); klok.mini.classList.add('ros'); sfx('ding'); sfx('ding', .14); addStars(1); runAnim(GAME.cheer); klok.wave = 0;
+  const day = m === 0 && KLOK_DAY[h]; document.getElementById('klokDay').textContent = day ? day[0] : ''; const [txt, keys] = klokWords(klok.want);
+  // (said a moment after the dings, not under them, and the next question only once it is said - the user, 29-11-2026: a short
+  // word after the right answer was hard to hear)
+  setTimeout(() => { if (klok.phase === 'right') kidSay(T(`Ja, flot! Den er ${txt}. ${day ? day[1] : ''}`, `Well done! It's ${txt}. ${day ? day[2] : ''}`), ['ja-flot', 'den-er', ...keys, ...(day ? ['dag-' + h] : [])]); }, 650); }
+function klokHands() { const hr = (klok.t % 12) * 30, mn = (klok.t % 1) * 360; klok.hr.setAttribute('transform', `rotate(${hr.toFixed(2)})`); klok.min.setAttribute('transform', `rotate(${mn.toFixed(2)})`);
+  const a = mn * Math.PI / 180, big = mn > 180 ? 1 : 0; klok.pie.setAttribute('d', mn < .5 || klokEasy() ? '' : `M0 0 L0 -88 A88 88 0 ${big} 1 ${(Math.sin(a) * 88).toFixed(2)} ${(-Math.cos(a) * 88).toFixed(2)} Z`);
+  klok.mini.textContent = klokDigital(klok.t); }
 function klokTick(dt) { dt = Math.min(dt, .05);
   if (klok.to > klok.t) { const sp = Math.max(2.5, (klok.to - klok.t) * 2.4); klok.t = Math.min(klok.to, klok.t + sp * dt); klokHands(); }
+  if (klok.settle >= 0 && klok.t >= klok.to && !klok.drag && (klok.settle -= dt) < 0 && klok.phase === 'ask') klokSettled();
+  if (klok.phase === 'ask' && !klokEasy() && (klok.idle += dt) > 20 && klok.idle - dt <= 20) klokHelp();
   if (klok.wave > 0 && (klok.wave -= dt) <= 0 && klok.phase !== 'right' && glbActions.staa) runAnim('staa');
-  if (klok.phase === 'right' && (klok.wait -= dt) <= 0 && (!window.speechSynthesis?.speaking || (klok.max -= dt) < 0 || klok.wait < -10)) { if (glbActions.staa) runAnim('staa'); klokAsk(); } }
+  if (klok.phase === 'right' && (klok.wait -= dt) <= 0 && (!kidTalking() || (klok.max -= dt) < 0)) { if (glbActions.staa) runAnim('staa'); klokAsk(); } }
 const GAME_NAMES = [['hop', 'Hop over bolden'], ['skate', 'Skateboard'], ['snow', 'Snowboard'], ['island', 'Skattejagt'], ['sea', 'Svømmeverden'], ['space', 'Rumrejse'], ['hide', 'Gemmeleg'], ['pk', 'Straffespark'], ['skihop', 'Skihop'], ['cypher', 'Cypher'], ['studio', 'Dansestudie'], ['klok', 'Lær klokken']];
 // (the trophy shelf in the stars sheet: one row for each game with worlds, a cup for each world - gold with the world's
 // sign when its jar was filled, pale with the jar's progress under it when not yet; each child's own)
@@ -8311,6 +8379,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; glb && (glb.rotation.y = spinAngle);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.20.1 (0f6a60e)</div>
+<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.20.1 (84a0727)</div>
 </body>
 </html>
