@@ -108,6 +108,8 @@
   .rec-del[hidden] { display: none; }
   .rec-note { margin: 0; min-height: 1.2em; font-size: 13px; font-weight: 600; color: #6B6191; text-align: center; }
   :is(.panel, .navn) #sayBtn { width: 46px; height: 46px; padding: 0; border-radius: 50%; font-size: 22px; line-height: 1; }
+  :is(.panel, .navn) #doneBtn { width: 46px; height: 46px; padding: 0; border-radius: 50%; font: 900 26px/1 system-ui, sans-serif; background: #2FA84F; border-color: #2FA84F; color: #FFFFFF; }
+  .navn #doneBtn { width: 62px; height: 62px; font-size: 34px; }
   #nameInput { font: 700 20px/1 system-ui, sans-serif; color: var(--ink); text-align: center; width: min(260px, 80vw); padding: 10px 14px; border: 2px solid var(--line); border-radius: 16px; background: var(--tile); }
   #nameInput:focus { outline: none; border-color: var(--accent); }
   .badges { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
@@ -684,7 +686,7 @@
   <!-- (opened right under the group of the tab tapped - see placeBox) -->
   <div class="box" id="optBox" hidden>
     <div class="choices" id="styles" hidden></div><div class="choices" id="styles2" hidden></div><div class="choices" id="styles3" hidden></div>
-    <div class="namebox" id="nameBox" hidden><div class="namerow"><input id="nameInput" name="mm-troeje-tekst" type="text" maxlength="10" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" data-1p-ignore data-lpignore="true" placeholder="Skriv dit navn" aria-label="Navn på trøjen"><button id="sayBtn" aria-label="Sig navnet">🔊</button></div>
+    <div class="namebox" id="nameBox" hidden><div class="namerow"><input id="nameInput" name="mm-troeje-tekst" type="text" maxlength="10" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" data-1p-ignore data-lpignore="true" placeholder="Skriv dit navn" aria-label="Navn på trøjen"><button id="sayBtn" aria-label="Sig navnet">🔊</button><button id="doneBtn" aria-label="Færdig">✓</button></div>
       <div class="namerow"><button id="recBtn" class="rec-btn">🎤 <span>Indtal selv</span></button><button id="recDel" class="rec-del" aria-label="Slet din egen stemme" hidden>🗑</button></div>
       <p class="rec-note" id="recNote"></p>
       <div class="badges" id="badges"></div></div>
@@ -4462,9 +4464,16 @@ const nameInput = document.getElementById('nameInput'); nameInput.value = nameNo
 // Enter, the keyboard closed, the speaker button or a tap on the shirt. The user, 29-11-2026: it said "Hej, jeg hedder V",
 // "Hej, jeg hedder Vi" ... for every letter)
 let typedName = nameInput.value, greeted = '';
+// (when is the name done? - the user, 29-11-2026: a child may be slow to find the next letter, so a pause alone would greet
+// "Vi" half way. A name the game knows - the child's own as a player, or one of the common Danish children's names below,
+// kept in the game and sent nowhere - is greeted after a short pause; any other after a long one; the green tick, Enter
+// or the keyboard closed greet at once. Written on after a greeting, the whole name is greeted again when done)
+const KNOWN_NAMES = new Set('adam agnes ahmad aksel albert alberte alexander alfred ali alice alma alvin amalie amira anders andrea anna anton aria aron arthur asger asta astrid august augusta aura ava axel aya bastian bella benjamin bertha bertil bertram bjørn bo camilla carl caroline cecilie celina christian clara dagmar daniel ebba eigil ejner elena elias elin elisabeth ella ellen ellie ellinor elliot elvira emil emilie emily emma erik esben ester esther fatima felix filippa frederik freja frida frigg gry gunnar gustav hannah hanne hans harald hedvig henrik hilda hjalte hugo ib iben ida ingeborg ingrid isabel isabella isak ivar jacob jakob jan jens jesper johan johanne johannes jonas josefine julie juna kaj kamma karl karla karoline kasper konrad kristian lars lauge laura laurits lea leo leon leonora liam lily line liv liva loke louie louise luca lucas lucia ludvig lukas luna lykke lærke mads magnus maja malik malou malthe maria marie marius marley martin mathias mathilde max merle mia mikkel mille milo mira mohammed molly morten muhammad mynte naja nanna naomi niels nikolaj noah nora nova ole olga oliver olivia omar oscar oskar otto penelope peter philip rasmus rebecca ronja rosa saga sana sander sara sebastian selma signe sigrid sigurd silas silje silke sofia sofie stella storm svend sylvester søren teo thea theo thomas thor tilde tobias trine valdemar vera victor victoria vigga viggo viktor villads vilma vincent viola walther william yasmin yusuf zoe'.split(' '));
+const knownName = n => { const k = n.trim().toLowerCase(); if (!k) return false; try { if (players.list.some(p => (p.name || '').trim().toLowerCase() === k)) return true; } catch (e) {} return KNOWN_NAMES.has(k); };
 nameInput.addEventListener('input', () => { nameNow = nameInput.value; chestName(); showRec(); clearTimeout(sayTimer); const v = nameInput.value;
-  if (v.length === typedName.length + 1 && v.startsWith(typedName) && /\p{L}/u.test(v.at(-1))) typedLetter(v.at(-1), v.length - 1); typedName = v; });
-nameInput.addEventListener('blur', () => { const v = nameInput.value.trim(); if (v && v !== greeted) sayName(); });
+  if (v.length === typedName.length + 1 && v.startsWith(typedName) && /\p{L}/u.test(v.at(-1))) typedLetter(v.at(-1), v.length - 1); typedName = v;
+  if (v.trim() && v.trim() !== greeted) sayTimer = setTimeout(() => sayName(true), knownName(v) ? 1600 : 4000); });
+nameInput.addEventListener('blur', () => { clearTimeout(sayTimer); const v = nameInput.value.trim(); if (v && v !== greeted) sayName(true); });
 // (the name said aloud a moment after one stops writing - "Hej, jeg hedder Ida" - Enter, the speaker button or a tap on
 // the figure's shirt says it at once. A child's own voice, recorded in the name box, is played for that name; else the
 // device's Danish voice, a little higher - the best one it has: an enhanced one, if downloaded on the iPad. An iPad
@@ -4472,7 +4481,7 @@ nameInput.addEventListener('blur', () => { const v = nameInput.value.trim(); if 
 let sayTimer = 0, sayOpen = false, playing = null;
 const VOICE_KEY = 'minimig-test.stemmer', voices = (() => { try { return JSON.parse(localStorage.getItem(VOICE_KEY)) || {}; } catch (e) { return {}; } })();
 const voiceFor = n => voices[n.trim().toLowerCase()];
-function sayName() { greeted = nameInput.value.trim(); if (game.on && game.mode === 'navn') { navnSpell(); return; } const n = nameInput.value.trim(); if (!n || !sound.voice) return; const own = voiceFor(n);
+function sayName(quick) { clearTimeout(sayTimer); greeted = nameInput.value.trim(); if (game.on && game.mode === 'navn') { navnSpell(quick); return; } const n = nameInput.value.trim(); if (!n || !sound.voice) return; const own = voiceFor(n);
   if (own) { playOwn(own); return; }
   kidSay(T(`Hej! Jeg hedder ${n}.`, `Hi! My name is ${n}.`)); }
 // (the figure's voice: a girl's or a boy's, chosen with the little faces in Lær klokken and kept on the device - the user,
@@ -4533,7 +4542,9 @@ renderer.domElement.addEventListener('pointerup', e => { const s = tapStart; tap
   const y = holder.worldToLocal(hit.point.clone()).y - (glb?.position.y || 0); if (y > 1.0 && y < 1.72) sayName(); });
 showRec();
 nameInput.addEventListener('focus', () => { if (window.speechSynthesis && !sayOpen) { sayOpen = true; speechSynthesis.speak(new SpeechSynthesisUtterance('')); } });
-nameInput.addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(sayTimer); sayName(); nameInput.blur(); } });
+nameInput.addEventListener('keydown', e => { if (e.key === 'Enter') { greeted = ''; sayName(true); nameInput.blur(); } });
+// (the green tick: done - the name greeted)
+document.getElementById('doneBtn').onclick = () => { soundOut()?.resume(); greeted = ''; if (!nameInput.value.trim()) { nameInput.focus(); return; } sayName(true); nameInput.blur(); };
 document.getElementById('sayBtn').onclick = () => { clearTimeout(sayTimer); sayName(); };
 for (const [b, e] of BADGES) { const btn = document.createElement('button'); btn.className = 'badge'; btn.dataset.badge = b; btn.textContent = e || '✕'; btn.setAttribute('aria-label', b);
   btn.onclick = () => { badgeNow = b; chestName(); showBadges(); }; document.getElementById('badges').append(btn); }
@@ -7966,10 +7977,10 @@ function navnSign() { const n = nameInput.value.trim(); navn.sign.innerHTML = ''
   [...n].forEach((ch, i) => { const b = document.createElement('button'); b.className = 'navn-l'; b.textContent = ch.toUpperCase(); b.style.setProperty('--c', NAVN_COLS[i % NAVN_COLS.length]); b.setAttribute('aria-label', ch);
     if (/\p{L}/u.test(ch)) b.onclick = () => { soundOut()?.resume(); navn.token++; navnLight(i); kidSay(navnLetter(ch), ['bogstav-' + ch.toLowerCase()]); }; navn.sign.append(b); }); }
 function navnLight(i, all) { navn.sign.querySelectorAll('.navn-l').forEach((b, k) => { b.classList.toggle('on', all || k === i); if (k === i) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); } }); }
-async function navnSpell() { const n = nameInput.value.trim(), t = ++navn.token; soundOut()?.resume();
+async function navnSpell(quick) { const n = nameInput.value.trim(), t = ++navn.token; soundOut()?.resume();
   if (!n) { showRec('Skriv dit navn først ✏️'); nameInput.classList.remove('nudge'); void nameInput.offsetWidth; nameInput.classList.add('nudge'); kidSay(T('Skriv dit navn, så staver vi det sammen!', "Write your name, and we'll spell it together!")); return; }
   navnSign(); const chars = [...n];
-  for (let i = 0; i < chars.length; i++) { if (!/\p{L}/u.test(chars[i])) continue; navnLight(i); await kidSayWait(navnLetter(chars[i]), ['bogstav-' + chars[i].toLowerCase()]); if (t !== navn.token || !game.on) return; await new Promise(r => setTimeout(r, 140)); }
+  for (let i = 0; i < chars.length && !quick; i++) { if (!/\p{L}/u.test(chars[i])) continue; navnLight(i); await kidSayWait(navnLetter(chars[i]), ['bogstav-' + chars[i].toLowerCase()]); if (t !== navn.token || !game.on) return; await new Promise(r => setTimeout(r, 140)); }
   navnLight(-1, true); if (glbActions[GAME.cheer]) runAnim(GAME.cheer); navn.wave = 2.6; const own = voiceFor(n);
   if (!navn.done.has(n.toLowerCase())) { navn.done.add(n.toLowerCase()); addStars(1); sfx('ding'); sfx('ding', .14); }
   if (own) { await new Promise(r => setTimeout(r, 350)); if (t === navn.token) playOwn(own); } else await kidSayWait(T(`${n}! Hej! Jeg hedder ${n}.`, `${n}! Hi! My name is ${n}.`)); }
@@ -8462,6 +8473,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; glb && (glb.rotation.y = spinAngle);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.20.1 (5e1c6eb)</div>
+<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.20.1 (4eeba7a)</div>
 </body>
 </html>
