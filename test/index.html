@@ -2841,11 +2841,14 @@ const GARMENTS = {
     ['toej-haette', 'Hættetrøje', { made: true, sleeve: 1.035, length: .01, hood: true, wrist: true, pocket: true, relief: true, cloth: 'smooth' }],
     ['toej-fodbold', 'Fodboldtrøje', { made: true, sleeve: .32, length: .01, tuck: true, trim: true, relief: 'fodbold', cloth: 'smooth', game: 'pk', keep: true }]], texs: clothTexs },
   // (the folds lower than at first - the user - and the long trousers turned up a little too)
-  pants: { items: [['', 'Undershorts'], ['bukser-trusser', 'Trusser', { made: true, hem: .41, brief: .07, under: .012, rise: .012, noBand: true, white: true }], ['bukser-lange', 'Lange bukser', { made: true, hem: .06, loose: .004, cuff: .014 }], ['bukser-shorts', 'Shorts', { made: true, hem: .3, cuff: .018 }],
-    ['bukser-cowboy', 'Cowboyshorts', { made: true, hem: .24, cuff: .02, cloth: 'denim' }], ['bukser-fodbold', 'Fodboldbukser', { made: true, hem: .295, loose: .004, loops: false, cloth: 'smooth', game: 'pk', keep: true }]], texs: [], waist: true },
-  dress: { items: [['', 'Ingen kjole'], ['kjole-sommer', 'Sommerkjole'], ['kjole-prinsesse', 'Prinsessekjole', { hang: .5, armsOut: 12 }], ['kjole-havfrue', 'Havfruekjole', { skirt: false, margin: .012, reach: 8, tail: true, snug: .2, waist: .15 }],
+  pants: { items: [['', 'Undershorts'], ['bukser-trusser', 'Trusser', { made: true, hem: .41, brief: .07, under: .012, rise: .012, noBand: true, white: true }], ['bukser-lange', 'Lange bukser', { made: true, hem: .06, loose: .004, cuff: .014, rise: .04 }], ['bukser-shorts', 'Shorts', { made: true, hem: .3, cuff: .018, rise: .04 }],
+    ['bukser-cowboy', 'Cowboyshorts', { made: true, hem: .24, cuff: .02, cloth: 'denim', rise: .04 }], ['bukser-fodbold', 'Fodboldbukser', { made: true, hem: .295, loose: .004, loops: false, cloth: 'smooth', game: 'pk', keep: true }]], texs: [], waist: true },
+  // (closer at the waist, all of them - the user, 29-11-2026: the top of the dress and skirt laid on the body - snug - and
+  // taken in at the waist; the princess skirt much smaller - flare, its width out from the middle - it was far too big;
+  // and the arms a little out from the skirts, the hands went into them)
+  dress: { items: [['', 'Ingen kjole'], ['kjole-sommer', 'Sommerkjole', { snug: .16, waist: .16, armsOut: 5 }], ['kjole-prinsesse', 'Prinsessekjole', { hang: .5, armsOut: 11, snug: .16, waist: .16, flare: .78 }], ['kjole-havfrue', 'Havfruekjole', { skirt: false, margin: .012, reach: 8, tail: true, snug: .2, waist: .15 }],
     // (skirts - Trine, 23-11-2026: Ebba, 5, asked for skirts. The dresses' skirts, cut off at the waist: worn with a top, instead of trousers)
-    ['nederdel-sommer', 'Nederdel', { file: 'kjole-sommer', waistCut: .065 }], ['nederdel-prinsesse', 'Prinsessenederdel', { file: 'kjole-prinsesse', hang: .5, waistCut: .065 }]], texs: [], skirt: true, noArms: true },
+    ['nederdel-sommer', 'Nederdel', { file: 'kjole-sommer', waistCut: .065, waist: .16, armsOut: 5 }], ['nederdel-prinsesse', 'Prinsessenederdel', { file: 'kjole-prinsesse', hang: .5, waistCut: .065, waist: .16, flare: .78, armsOut: 11 }]], texs: [], skirt: true, noArms: true },
   // (suits, worn instead of a top and trousers - or a dress - as a dress is: the swimsuit and swim trunks for the swim
   // world first; ski, space and motocross suits to come. The user, 11-11-2026. Made from the body, as the tops are)
   suit: { items: [['', 'Ingen dragt'], ['dragt-bade', 'Badedragt', { made: true, swim: true, brief: .065, relief: 'bade', cloth: 'smooth', game: 'sea' }],
@@ -3966,6 +3969,9 @@ async function loadCloth(name, part) {
   // (trousers are laid on the body alone too, not on the hands hanging by the hips: their waistband stood out at the sides)
   const arms = new Set(G.noArms || G.waist ? hairBase.body.skeleton.bones.flatMap((b, j) => /Arm|Hand/.test(b.name) ? [j] : []) : []), onArm = new Uint8Array(n), wp = new Float32Array(n * 3).fill(NaN);
   const legs = part === 'dress', midX = (hairBase.box.min.x + hairBase.box.max.x) / 2, midZ = (hairBase.box.min.z + hairBase.box.max.z) / 2, bones = hairBase.body.skeleton.bones;
+  // (the body's widest out from the middle at the hips, arms left out - what a skirt drawn in must stay outside; measured
+  // to each nearest point, the skirt's layers were drawn in unevenly and the legs showed through gaps at the hem)
+  let hipR; const hipRadius = () => { let m = 0; for (let j = 0; j < pts.length / 6; j++) { const y = pts[j * 6 + 1]; if (Math.abs(y - hairBase.hipY) > .03 * H || armPt[j]) continue; m = Math.max(m, Math.hypot(pts[j * 6] - midX, pts[j * 6 + 2] - midZ)); } return m; };
   const skirtOn = legs && (G.items.find(it => it[0] === name)?.[2]?.skirt ?? G.skirt), skirtBones = skirtOn ? skirtSkeleton() : null;
   const lifts = new Set(G.noArms ? bones.flatMap((b, j) => /Shoulder|Arm|Hand/.test(b.name) ? [j] : []) : []), chest = Math.max(0, bones.findIndex(b => /Spine2$/.test(b.name)));
   // (snug: the top of a strapless dress laid close on the body, over the top twentieth of the figure's height down from
@@ -4012,6 +4018,11 @@ async function loadCloth(name, part) {
     // (waist: the mermaid's sides taken in at the waist, a part of the width there - the child's body has none of its
     // own, and the dress went straight down like a tube; the body under it is hidden)
     if (opts.waist) { const b = Math.max(0, 1 - Math.abs(w.y - waistY) / (.08 * H)); w.x = midX + (w.x - midX) * (1 - opts.waist * b * b * (3 - 2 * b)); }
+    // (flare: a wide skirt drawn in towards the middle, front, back and sides - nothing at the hips, all of it a little
+    // below them, so it is as long but less wide; the user, 29-11-2026: the princess dress far too big)
+    // (how far it stands out past the body under it is made that much less - never into the body - from the waist down)
+    if (opts.flare && legs && w.y < waistY) { const d = Math.min(1, (waistY - w.y) / (.06 * H)), k = 1 - (1 - opts.flare) * d * d * (3 - 2 * d), dx = w.x - midX, dz = w.z - midZ, r = Math.hypot(dx, dz), rb = (hipR ??= hipRadius()) + margin;
+      if (r > rb) { const f = (rb + (r - rb) * k) / r; w.x = midX + dx * f; w.z = midZ + dz * f; } }
     const wx = w.x, wy = w.y, wz = w.z; wp.set([w.x, w.y, w.z], i * 3); w.applyMatrix4(inv); pos.setXYZ(i, w.x, w.y, w.z);
     // (a skirt follows the legs mostly, a fifth the hips: a knee lifted in the dance takes the skirt with it instead
     // of coming through it, and it does not swing quite as far as the leg)
@@ -8431,6 +8442,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; glb && (glb.rotation.y = spinAngle);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.20.1 (2395bb6)</div>
+<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.20.1 (0ba2366)</div>
 </body>
 </html>
