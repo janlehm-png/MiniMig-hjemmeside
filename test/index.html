@@ -5564,7 +5564,8 @@ function figureHand() { try { if (localStorage.getItem(TURNED_KEY)) return; } ca
   if (game.on || !holder.visible || [...document.querySelectorAll('.sheet')].some(s => !s.hidden)) { setTimeout(figureHand, 3000); return; }
   showHand('rotate', 4200); setTimeout(() => { let t = ''; try { t = localStorage.getItem(TURNED_KEY); } catch (e) {} if (!game.on && !t && handEl.classList.contains('rotate')) showHand('pinch', 4200); }, 4300); }
 controls.addEventListener('start', () => { try { localStorage.setItem(TURNED_KEY, '1'); } catch (e) {} if (!game.on && !handEl.hidden) handEl.hidden = true; });
-function stopGame(again) { if (!game.on) return; handEl.hidden = true; game.on = false; game.paused = false; document.getElementById('worldWin').hidden = true; for (const b of [...gamePool(), ...(game.bigPool || [])]) b.group.visible = false; game.dive = false; game.balls = []; confetti.length = 0; unprepScene(); skateStop(); hopWorldStop(); hideStop(); islandStop(); seaStop(); spaceStop(); pkStop(); sjStop(); cyStop(); dsStop(); klokStop(); navnStop();
+function stopGame(again) { if (!game.on) return; handEl.hidden = true; game.on = false; game.paused = false; document.getElementById('worldWin').hidden = true; for (const b of [...gamePool(), ...(game.bigPool || [])]) b.group.visible = false; game.dive = false; game.balls = []; confetti.length = 0; // (each game's own tidying by itself: one that failed left the rest undone - the figure stood in the game's view, out to the side, and could not be turned; the user 29-11-2026)
+  for (const f of [unprepScene, skateStop, hopWorldStop, hideStop, islandStop, seaStop, spaceStop, pkStop, sjStop, cyStop, dsStop, klokStop, navnStop]) try { f(); } catch (e) { console.error(e); }
   // (the sound shut down when nothing plays: on an iPad an open sound channel could go on sounding after the game)
   if (!again) { skc.want = false; try { game.audio?.suspend(); } catch (e) {} setItem(game.held ?? itemNow); game.held = undefined; }
   if (again) { game.again = true; return; } holder.position.x = 0; wearBack(game.wore); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
@@ -8370,6 +8371,10 @@ if (TEST_SITE) { const b = document.createElement('button'); b.className = 'test
     let skip = 0; try { skip = +localStorage.getItem(ADVENT_SKIP) || 0; } catch (e) { } const [y, m, d] = now.split('-').map(Number), [y2, m2, d2] = next.split('-').map(Number);
     skip += Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y, m - 1, d)) / 864e5); try { localStorage.setItem(ADVENT_SKIP, String(skip)); } catch (e) { } toast(`🎁 Nu er det ${next}`); renderStyles(); adventCheck(); };
   document.body.append(b); }
+// (on the test site: Lær klokken straight at the hardest level - quarter past, half and quarter to - the user 29-11-2026)
+if (TEST_SITE) { const b = document.createElement('button'); b.className = 'test-w'; b.textContent = '🕐 Klokken svær'; b.style.cssText = 'background:#3B82F6;color:#fff;border:0;border-radius:9px;padding:3px 8px;font:700 11px system-ui,sans-serif;cursor:pointer;opacity:.85';
+  b.onclick = () => { game.level = 'niveau-meget-svaer'; try { renderStyles(); } catch (e) {} stopGame(true); game.again = false; document.querySelector('[data-game="klok"]')?.click(); };
+  document.body.append(b); }
 // (the test site's own buttons together in one small TEST button down in the left corner - the owner, 26-11-2026: up in
 // the right corner they lay over the worlds' buttons, Skateparken could not be chosen. A tap opens the buttons above it)
 if (TEST_SITE) addEventListener('load', () => setTimeout(() => { const mark = null;
@@ -8479,6 +8484,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; glb && (glb.rotation.y = spinAngle);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.20.1 (2ce4b1f)</div>
+<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.20.1 (0505064)</div>
 </body>
 </html>
