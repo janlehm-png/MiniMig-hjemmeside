@@ -452,9 +452,12 @@
   .klok-mini.ros { background: #2FA84F; color: #FFFFFF; transform: scale(1.15); }
   .klok-mini.ros::after { content: ' ⭐'; }
   #klokSvg .q { cursor: pointer; }
-  #klokSvg .q circle + circle { fill: #FF9F1C; stroke: #FFFFFF; stroke-width: 2.5; transform-box: fill-box; transform-origin: center; }
+  #klokSvg .q .kb { fill: #FFF8E6; stroke: #FF9F1C; stroke-width: 2.5; }
+  #klokSvg .q .ks { fill: #FF9F1C; }
+  .klok.practice #klokSvg .n { opacity: .4; pointer-events: none; }
   .klok.easy #klokSvg .q { display: none; }
-  #klokSvg .q.help circle + circle { animation: klokHelp .7s ease-in-out infinite alternate; }
+  #klokSvg .q.help .kb, #klokSvg .q.help .ks { animation: cakeHelp .7s ease-in-out infinite alternate; }
+  @keyframes cakeHelp { to { opacity: .25; } }
   .klok-day { font-size: .9em; }
   #klokSvg { width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 8px 16px rgba(30, 42, 90, .3)); touch-action: none; }
   #klokSvg .n { cursor: pointer; }
@@ -7900,7 +7903,14 @@ function pkTick(dt) { const t = performance.now() / 1000, L = pkLevel(), kp = pk
 // what is wanted blinks ----
 const KLOK_WORDS = [['et', 'one'], ['to', 'two'], ['tre', 'three'], ['fire', 'four'], ['fem', 'five'], ['seks', 'six'], ['syv', 'seven'], ['otte', 'eight'], ['ni', 'nine'], ['ti', 'ten'], ['elleve', 'eleven'], ['tolv', 'twelve']];
 const KLOK_DAY = { 7: ['☀️', 'Så står vi op!', 'Time to get up!'], 12: ['🥪', 'Så spiser vi frokost!', 'Time for lunch!'], 6: ['🍝', 'Så spiser vi aftensmad!', 'Time for dinner!'], 8: ['🌙', 'Så er det sengetid!', 'Time for bed!'] };
-const KLOK_MINS = { 'niveau-meget-let': [0], 'niveau-let': [0], 'niveau-mellem': [0, 30], 'niveau-svaer': [0, 30, 15], 'niveau-meget-svaer': [0, 30, 15, 45] };
+// (Let - the tortoise - is practice for the half and quarter hours, the user 29-11-2026: four dots were hard to grasp. The
+// hour stands still; only the long hand is asked for, as parts of a cake - a quarter, half, three quarters of it)
+const KLOK_MINS = { 'niveau-meget-let': [0], 'niveau-let': [30, 15, 45], 'niveau-mellem': [0, 30], 'niveau-svaer': [0, 30, 15], 'niveau-meget-svaer': [0, 30, 15, 45] };
+const klokPractice = () => game.level === 'niveau-let';
+const KLOK_CAKE = { 15: ['Kan du vise et kvarter? Det er en fjerdedel af kagen.', "Can you show a quarter of an hour? That's a quarter of the cake."], 30: ['Kan du vise en halv time? Det er halvdelen af kagen.', "Can you show half an hour? That's half the cake."], 45: ['Kan du vise tre kvarter? Det er tre fjerdedele af kagen.', "Can you show three quarters of an hour? That's three quarters of the cake."] };
+// (a cake, a part of it coloured: m minutes of the hour - 0 is the whole cake - drawn round 0,0 with radius r)
+const cakePath = (m, r) => { const f = m ? m / 60 : 1; if (f >= 1) return `M0 ${-r}A${r} ${r} 0 1 1 0 ${r}A${r} ${r} 0 1 1 0 ${-r}Z`; const a = f * 2 * Math.PI; return `M0 0L0 ${-r}A${r} ${r} 0 ${f > .5 ? 1 : 0} 1 ${(Math.sin(a) * r).toFixed(2)} ${(-Math.cos(a) * r).toFixed(2)}Z`; };
+const cakeSvg = m => `<svg viewBox="-13 -13 26 26" style="height:1.05em;vertical-align:-.15em"><circle r="12" fill="#FFF8E6" stroke="#FF9F1C" stroke-width="2.5"/><path d="${cakePath(m, 12)}" fill="#FF9F1C"/></svg>`;
 const klok = { el: document.getElementById('klok'), svg: document.getElementById('klokSvg'), mini: document.getElementById('klokMini'), t: 12, to: 12, want: 0, last: 0, phase: '', wait: 0, tries: 0, wave: 0, settle: -1, tapped: 0, idle: 0, built: false };
 const klokEasy = () => KLOK_MINS[game.level].length === 1;
 const klokNum = h => ((h - 1) % 12 + 12) % 12 + 1;
@@ -7924,25 +7934,28 @@ function klokBuild() { if (klok.built) return; klok.built = true; const NS = 'ht
     mk('circle', { r: 15 }, g); mk('text', {}, g).textContent = h; g.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); klokTap(h); }); klok.nums[h] = g; }
   // (the four quarters on the rim: a tap there sets the long hand - only at the levels with half and quarter hours)
   klok.qs = []; for (const m of [0, 15, 30, 45]) { const a = m * Math.PI / 30, g = mk('g', { class: 'q', transform: `translate(${(Math.sin(a) * 98).toFixed(1)} ${(-Math.cos(a) * 98).toFixed(1)})`, role: 'button', 'aria-label': `${m}` });
-    mk('circle', { r: 14, fill: 'transparent', stroke: 'none' }, g); mk('circle', { r: 8 }, g); g.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); klokQuarter(m); }); klok.qs[m] = g; }
+    mk('circle', { r: 15, fill: 'transparent', stroke: 'none' }, g); mk('circle', { r: 11, class: 'kb' }, g); mk('path', { d: cakePath(m, 11), class: 'ks' }, g); g.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); klokQuarter(m); }); klok.qs[m] = g; }
   // (the long hand dragged round: anywhere on the face, it follows the finger, a quarter at a time, the short hand with it)
   svg.addEventListener('pointerdown', e => { if (klokEasy() || klok.phase !== 'ask') return; klok.drag = true; svg.setPointerCapture?.(e.pointerId); klokDrag(e); });
   svg.addEventListener('pointermove', e => { if (klok.drag) klokDrag(e); });
   for (const ev of ['pointerup', 'pointercancel']) svg.addEventListener(ev, () => { klok.drag = false; });
   document.getElementById('klokSay').onclick = () => { soundOut()?.resume(); klokAskSay(); }; }
-function klokStart() { klokBuild(); klok.el.hidden = false; klok.mini.hidden = false; klok.el.classList.toggle('easy', klokEasy()); showVoiceBtns(); Object.assign(klok, { t: 12, to: 12, last: 0, phase: '', tries: 0, wave: 0, settle: -1, drag: false }); klokHands();
+function klokStart() { klokBuild(); klok.el.hidden = false; klok.mini.hidden = false; klok.el.classList.toggle('easy', klokEasy()); klok.el.classList.toggle('practice', klokPractice()); showVoiceBtns(); Object.assign(klok, { t: 12, to: 12, last: 0, phase: '', tries: 0, wave: 0, settle: -1, drag: false }); klokHands();
   for (const id of ['staa', GAME.cheer]) loadMove(id); loadMove('vink').then(() => { if (game.on && game.mode === 'klok' && klok.phase === 'ask') { runAnim('vink'); klok.wave = 1.8; } });
   // (a welcome first, then the first question - the user, 29-11-2026. Not when only the level was changed: then the game is
   // started again at once, within a moment of stopping)
   const fresh = performance.now() - (klok.stopped || -1e9) > 2500; klokAsk(fresh);
   if (fresh) kidSay(T('Hej og velkommen! Skal vi prøve sammen at finde ud af, hvad klokken er?', "Hi and welcome! Shall we find out together what time it is?"), ['velkommen-klok'], () => setTimeout(klokAskSay, 300)); }
 function klokStop() { if (klok.el.hidden) return; klok.stopped = performance.now(); klok.el.hidden = true; klok.mini.hidden = true; klok.phase = ''; klok.drag = false; kidHush(); }
-function klokAsk(quiet) { const mins = KLOK_MINS[game.level]; let w, n = 0; do { const h = 1 + Math.floor(Math.random() * 12), m = mins[n < 6 ? Math.floor(Math.random() * mins.length) : 0]; w = h + m / 60; n++; } while (n < 40 && (klokSame(w, klok.last) || klokSame(w, klok.to)));
+function klokAsk(quiet) { const mins = KLOK_MINS[game.level]; let w, n = 0;
+  if (klokPractice()) { const h0 = Math.floor(Math.round(klok.to * 4) / 4 + 1e-6); klok.to = h0; let m; do m = mins[Math.floor(Math.random() * mins.length)]; while (++n < 20 && m === klokHM(klok.last)[1]); w = h0 + m / 60; }
+  else do { const h = 1 + Math.floor(Math.random() * 12), m = mins[n < 6 ? Math.floor(Math.random() * mins.length) : 0]; w = h + m / 60; n++; } while (n < 40 && (klokSame(w, klok.last) || klokSame(w, klok.to)));
+  const wm = klokHM(w)[1];
   Object.assign(klok, { want: w, phase: 'ask', tries: 0, idle: 0, settle: -1 }); klok.nums.forEach(x => x?.classList.remove('ok', 'no', 'help')); klok.qs.forEach(x => x?.classList.remove('help'));
-  klok.mini.classList.remove('ros'); document.getElementById('klokDig').textContent = klokDigital(w); document.getElementById('klokDay').textContent = ''; if (!quiet) klokAskSay(); }
-function klokAskSay() { if (klok.phase !== 'ask') return; const [txt, keys] = klokWords(klok.want); kidSay(T(`Kan du finde ${txt}?`, `Can you find ${txt}?`), ['kan-du-finde', ...keys]); }
+  klok.mini.classList.remove('ros'); if (klokPractice()) document.getElementById('klokDig').innerHTML = cakeSvg(wm); else document.getElementById('klokDig').textContent = klokDigital(w); document.getElementById('klokDay').textContent = ''; if (!quiet) klokAskSay(); }
+function klokAskSay() { if (klok.phase !== 'ask') return; if (klokPractice()) { const m = klokHM(klok.want)[1]; kidSay(T(...KLOK_CAKE[m]), ['ovelse-' + m]); return; } const [txt, keys] = klokWords(klok.want); kidSay(T(`Kan du finde ${txt}?`, `Can you find ${txt}?`), ['kan-du-finde', ...keys]); }
 // (the hands always go forwards, as time does - quickly, so a long way round is not long to wait for)
-function klokTap(h) { soundOut()?.resume(); if (klok.phase !== 'ask' || !game.on) return; handEl.hidden = true;
+function klokTap(h) { soundOut()?.resume(); if (klok.phase !== 'ask' || !game.on || klokPractice()) return; handEl.hidden = true;
   // (a number tapped is that whole hour, the long hand back at twelve - the user, 29-11-2026: at kvart over fire, a tap on
   // the four kept the quarter and the whole hour could not be had. Forwards as time goes, unless it is only back a little)
   let d = ((h - klok.to) % 12 + 12) % 12; if (d > 11) d -= 12; klok.to += d; klok.tapped = h; klokChanged(); }
@@ -7952,13 +7965,18 @@ function klokDrag(e) { const r = klok.svg.getBoundingClientRect(), dx = e.client
   let d = ((m - now) % 60 + 60) % 60; if (d > 30) d -= 60; klok.to += d / 60; if (klok.to < 1) klok.to += 12; klok.t = klok.to; klokHands(); klok.tapped = 0; handEl.hidden = true; klokChanged(); }
 function klokChanged() { klok.settle = klokEasy() ? .15 : .9; klok.idle = 0; klok.mini.textContent = klokDigital(klok.to); }
 // (the hands have stopped: right, or - at the whole hours - wrong; at the harder levels only the time now said)
-function klokSettled() { if (klokSame(klok.to, klok.want)) { klokRight(); return; } const [now, nk] = klokWords(klok.to), [want, wk] = klokWords(klok.want);
-  if (!klokEasy()) { kidSay(T(`Den er ${now}.`, `It's ${now}.`), ['den-er', ...nk]); return; }
+function klokSettled() { const [, mNow] = klokHM(klok.to), [, mWant] = klokHM(klok.want);
+  if (klokPractice() ? mNow === mWant : klokSame(klok.to, klok.want)) { klokRight(); return; } const [now, nk] = klokWords(klok.to), [want, wk] = klokWords(klok.want);
+  // (a step at a time - the user, 29-11-2026: first the number for the short hand, then the long hand. The hour right and the
+  // minutes not yet: "Godt! Nu den lange viser." and its cake blinks a moment after)
+  if (!klokEasy() && !klokPractice()) { const hourOk = Math.floor(Math.round(klok.to * 4) / 4 + 1e-6) % 12 === Math.floor(klok.want + 1e-6) % 12;
+    if (hourOk && mNow !== mWant) { kidSay(T('Godt! Nu den lange viser.', 'Good! Now the long hand.'), ['nu-lange-viser']); setTimeout(() => { if (klok.phase === 'ask') klok.qs[mWant]?.classList.add('help'); }, 2500); return; }
+    kidSay(T(`Den er ${now}.`, `It's ${now}.`), ['den-er', ...nk]); return; }
   klok.tries++; const n = klok.nums[klok.tapped]; if (n) { n.classList.add('no'); setTimeout(() => n.classList.remove('no'), 900); } sfx('boing');
   // (kind words for a wrong tap - the user, 29-11-2026: for a three-year-old, "Det er næsten rigtigt. Prøv igen." - not the time
   // tapped and the one wanted read out; the clock shows them)
   kidSay(T('Det er næsten rigtigt. Prøv igen.', 'Almost right. Try again.'), ['proev-igen']); void nk; void wk; if (klok.tries >= 2) klokHelp(); }
-function klokHelp() { const [h, m] = klokHM(klok.want); klok.nums[m >= 30 ? klokNum(h) : h]?.classList.add('help'); if (!klokEasy()) klok.qs[m]?.classList.add('help'); }
+function klokHelp() { const [h, m] = klokHM(klok.want); if (!klokPractice()) klok.nums[m >= 30 ? klokNum(h) : h]?.classList.add('help'); if (!klokEasy()) klok.qs[m]?.classList.add('help'); }
 function klokRight() { const [h, m] = klokHM(klok.want); klok.phase = 'right'; klok.wait = 2.6; klok.max = 10; klok.last = klok.want; klok.nums.forEach(x => x?.classList.remove('help')); klok.qs.forEach(x => x?.classList.remove('help'));
   klok.nums[h]?.classList.add('ok'); klok.mini.classList.add('ros'); sfx('ding'); sfx('ding', .14); addStars(1); runAnim(GAME.cheer); klok.wave = 0;
   const day = m === 0 && KLOK_DAY[h]; document.getElementById('klokDay').textContent = day ? day[0] : ''; const [txt, keys] = klokWords(klok.want);
@@ -7975,6 +7993,7 @@ function klokTick(dt) { dt = Math.min(dt, .05);
   else if (klok.to < klok.t) { klok.t = Math.max(klok.to, klok.t - 2.5 * dt); klokHands(); }
   if (klok.settle >= 0 && klok.t === klok.to && !klok.drag && (klok.settle -= dt) < 0 && klok.phase === 'ask') klokSettled();
   if (klok.phase === 'ask' && !klokEasy() && (klok.idle += dt) > 20 && klok.idle - dt <= 20) klokHelp();
+  if (klok.phase === 'ask' && !klokEasy() && !klokPractice() && klok.idle > 8 && klok.idle - dt <= 8 && !klokSame(Math.floor(klok.to + 1e-6), Math.floor(klok.want + 1e-6))) klok.nums[klokHM(klok.want)[0]]?.classList.add('help');
   if (klok.wave > 0 && (klok.wave -= dt) <= 0 && klok.phase !== 'right' && glbActions.staa) runAnim('staa');
   if (klok.phase === 'right' && (klok.wait -= dt) <= 0 && (!kidTalking() || (klok.max -= dt) < 0)) { if (glbActions.staa) runAnim('staa'); klokAsk(); } }
 // ---- Mit navn (Ø18, the user 29-11-2026: the name said aloud was a great success with Viola - its own place in the
@@ -8495,6 +8514,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; glb && (glb.rotation.y = spinAngle);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.20.1 (458192b)</div>
+<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.20.1 (db9037f)</div>
 </body>
 </html>
