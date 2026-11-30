@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>MiniMig™ – byg og spil i 3D</title>
-<meta name="minimig-version" content="0.21.2">
+<meta name="minimig-version" content="0.21.3">
 <!-- (the number of this version, shown under the i - see VERSIONER.md - raised for each package and each fix put out) -->
 <!-- (the same icon as version 1 on a home screen, under the name MiniMig 2 - the icons lie in the website's billeder/;
      the user, 03-11-2026, sharing version 2 with testers) -->
@@ -471,7 +471,9 @@
   #klokSvg .n circle { fill: #FFFFFF; stroke: #1E2A5A; stroke-width: 2.5; transition: fill .2s; transform-box: fill-box; transform-origin: center; }
   #klokSvg .n text { font: 900 17px ui-rounded, system-ui, sans-serif; fill: #1E2A5A; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
   #klokSvg .n.ok circle { fill: #7CE08A; }
-  #klokSvg .n.no circle { fill: #FFB3BD; }
+  /* (a wrong tap: a soft grey-blue and a little wiggle, not red - LP-003 framework, 30-11-2026) */
+  #klokSvg .n.no circle { fill: #DDE3F5; animation: klokNo .45s ease-in-out; }
+  @keyframes klokNo { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
   #klokSvg .n.help circle { animation: klokHelp .7s ease-in-out infinite alternate; }
   @keyframes klokHelp { to { fill: #FFE27A; transform: scale(1.18); } }
   .stage.dsroom { background: #F1E4F4; } .stage.dsshow { background: #15101F; }
@@ -7968,6 +7970,7 @@ function klokStart() { klokBuild(); freeCamSoon(); bgNear.hidden = true; /* (onl
 function klokStop() { if (klok.el.hidden) return; bgNear.hidden = bgNow === 'bg-sol'; bgShown = ''; klok.stopped = performance.now(); klok.el.hidden = true; klok.mini.hidden = true; klok.phase = ''; klok.drag = false; kidHush(); }
 function klokAsk(quiet) { const mins = KLOK_MINS[game.level]; let w, n = 0;
   if (klokPractice()) { const h0 = Math.floor(Math.round(klok.to * 4) / 4 + 1e-6); klok.to = h0; let m; do m = mins[Math.floor(Math.random() * mins.length)]; while (++n < 20 && m === klokHM(klok.last)[1]); w = h0 + m / 60; }
+  else if (klok.again != null && --klok.againIn <= 0 && mins.includes(klokHM(klok.again)[1]) && !klokSame(klok.again, klok.to)) { w = klok.again; klok.again = null; }
   else do { const h = 1 + Math.floor(Math.random() * 12), m = mins[n < 6 ? Math.floor(Math.random() * mins.length) : 0]; w = h + m / 60; n++; } while (n < 40 && (klokSame(w, klok.last) || klokSame(w, klok.to)));
   const wm = klokHM(w)[1];
   Object.assign(klok, { want: w, phase: 'ask', tries: 0, idle: 0, settle: -1 }); klok.nums.forEach(x => x?.classList.remove('ok', 'no', 'help')); klok.qs.forEach(x => x?.classList.remove('help'));
@@ -7993,11 +7996,16 @@ function klokSettled() { const [, mNow] = klokHM(klok.to), [, mWant] = klokHM(kl
   if (!klokEasy() && !klokPractice()) { const hourOk = Math.floor(Math.round(klok.to * 4) / 4 + 1e-6) % 12 === Math.floor(klok.want + 1e-6) % 12;
     if (hourOk && mNow !== mWant) { kidSay(T('Fint. Nu mangler vi bare den lange røde viser.', 'Fine. Now we just need the long red hand.'), ['nu-roede-viser']); setTimeout(() => { if (klok.phase === 'ask') klok.qs[mWant]?.classList.add('help'); }, 2500); return; }
     // (a wrong time at the harder levels: only "Prøv igen." - the user, 29-11-2026: not the time read out)
-    klok.tries++; sfx('boing'); kidSay(T('Prøv igen.', 'Try again.'), ['proev-igen-kort']); if (klok.tries >= 2) klokHelp(); return; }
-  klok.tries++; const n = klok.nums[klok.tapped]; if (n) { n.classList.add('no'); setTimeout(() => n.classList.remove('no'), 900); } sfx('boing');
+    klok.tries++; if (klok.tries >= 3) { klokShow(); return; } sfx('boing'); kidSay(T('Prøv igen.', 'Try again.'), ['proev-igen-kort']); if (klok.tries >= 2) klokHelp(); return; }
+  klok.tries++; if (klok.tries >= 3) { klokShow(); return; } const n = klok.nums[klok.tapped]; if (n) { n.classList.add('no'); setTimeout(() => n.classList.remove('no'), 900); } sfx('boing');
   // (kind words for a wrong tap - the user, 29-11-2026: for a three-year-old, "Det er næsten rigtigt. Prøv igen." - not the time
   // tapped and the one wanted read out; the clock shows them)
   kidSay(T('Det er næsten rigtigt. Prøv igen.', 'Almost right. Try again.'), ['proev-igen']); void nk; void wk; if (klok.tries >= 2) klokHelp(); }
+// (the help in three steps - LP-003 framework, 30-11-2026: "Prøv igen", then the right number blinks, and at the third
+// wrong answer the clock shows the time itself - the hands go there and the time is said - with no star; the same time
+// comes again two questions later)
+function klokShow() { const w = klok.want; klok.phase = 'show'; klok.settle = -1; klok.wait = 3.4; klok.max = 10; klok.last = w; klok.again = w; klok.againIn = 2; klokHelp();
+  klok.to += ((w - klok.to) % 12 + 12) % 12; klok.mini.textContent = klokDigital(w); if (klokPractice()) return; const [txt, keys] = klokWords(w); kidSay(txt.charAt(0).toUpperCase() + txt.slice(1) + '.', keys); }
 function klokHelp() { const [h, m] = klokHM(klok.want); if (!klokPractice()) klok.nums[m >= 30 ? klokNum(h) : h]?.classList.add('help'); if (!klokEasy()) klok.qs[m]?.classList.add('help'); }
 function klokRight() { const [h, m] = klokHM(klok.want); klok.phase = 'right'; klok.wait = 2.6; klok.max = 10; klok.last = klok.want; klok.nums.forEach(x => x?.classList.remove('help')); klok.qs.forEach(x => x?.classList.remove('help'));
   klok.nums[h]?.classList.add('ok'); klok.mini.classList.add('ros'); sfx('ding'); sfx('ding', .14); addStars(1); runAnim(GAME.cheer); klok.wave = 0;
@@ -8019,7 +8027,7 @@ function klokTick(dt) { dt = Math.min(dt, .05);
   if (klok.phase === 'ask' && !klokEasy() && (klok.idle += dt) > 20 && klok.idle - dt <= 20) klokHelp();
   if (klok.phase === 'ask' && !klokEasy() && !klokPractice() && klok.idle > 8 && klok.idle - dt <= 8 && !klokSame(Math.floor(klok.to + 1e-6), Math.floor(klok.want + 1e-6))) klok.nums[klokHM(klok.want)[0]]?.classList.add('help');
   if (klok.wave > 0 && (klok.wave -= dt) <= 0 && klok.phase !== 'right' && glbActions.staa) runAnim('staa');
-  if (klok.phase === 'right' && (klok.wait -= dt) <= 0 && (!kidTalking() || (klok.max -= dt) < 0)) { if (glbActions.staa) runAnim('staa'); klokAsk(); } }
+  if ((klok.phase === 'right' || klok.phase === 'show') && (klok.wait -= dt) <= 0 && (!kidTalking() || (klok.max -= dt) < 0)) { if (glbActions.staa) runAnim('staa'); klokAsk(); } }
 // ---- Mit navn (Ø18, the user 29-11-2026: the name said aloud was a great success with Viola - its own place in the
 // app, and the good things from Lær klokken in it too). The name box from the wardrobe moved in beside the figure, with
 // the name above it on a big sign of letter blocks. The speaker spells it: one block lights up after the other as its
@@ -8543,6 +8551,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; glb && (glb.rotation.y = spinAngle);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.21.2 (c51e448)</div>
+<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.21.3 (f46f983)</div>
 </body>
 </html>
