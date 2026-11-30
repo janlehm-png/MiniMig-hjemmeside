@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>MiniMig™ – byg og spil i 3D</title>
-<meta name="minimig-version" content="0.21.0">
+<meta name="minimig-version" content="0.21.1">
 <!-- (the number of this version, shown under the i - see VERSIONER.md - raised for each package and each fix put out) -->
 <!-- (the same icon as version 1 on a home screen, under the name MiniMig 2 - the icons lie in the website's billeder/;
      the user, 03-11-2026, sharing version 2 with testers) -->
@@ -7956,13 +7956,13 @@ function klokBuild() { if (klok.built) return; klok.built = true; const NS = 'ht
 function freeCamSoon() { freeCamStart(); requestAnimationFrame(() => requestAnimationFrame(() => { if (game.on && game.freeCam) freeCamStart(); })); setTimeout(() => { if (game.on && game.freeCam) freeCamStart(); }, 250); }
 function freeCamStart() { if (!game.on) return; const [cx, cy, cz, tx, ty, tz] = MODES[game.mode].cam(wideCam()); camera.position.set(cx, cy, cz); controls.target.set(tx, ty, tz); camera.lookAt(controls.target); controls.enabled = true; controls.maxDistance = 12; game.freeCam = true; }
 addEventListener('resize', () => { if (game.on && game.freeCam) freeCamStart(); });
-function klokStart() { klokBuild(); freeCamSoon(); klok.el.hidden = false; klok.mini.hidden = false; klok.el.classList.toggle('easy', klokEasy()); klok.el.classList.toggle('practice', klokPractice()); showVoiceBtns(); Object.assign(klok, { t: 12, to: 12, last: 0, phase: '', tries: 0, wave: 0, settle: -1, drag: false }); klokHands();
+function klokStart() { klokBuild(); freeCamSoon(); bgNear.hidden = true; /* (only the blurred picture over the whole screen - the sharp one stood out to the left, the figure in the middle; the user 30-11-2026) */ klok.el.hidden = false; klok.mini.hidden = false; klok.el.classList.toggle('easy', klokEasy()); klok.el.classList.toggle('practice', klokPractice()); showVoiceBtns(); Object.assign(klok, { t: 12, to: 12, last: 0, phase: '', tries: 0, wave: 0, settle: -1, drag: false }); klokHands();
   for (const id of ['staa', GAME.cheer]) loadMove(id); loadMove('vink').then(() => { if (game.on && game.mode === 'klok' && klok.phase === 'ask') { runAnim('vink'); klok.wave = 1.8; } });
   // (a welcome first, then the first question - the user, 29-11-2026. Not when only the level was changed: then the game is
   // started again at once, within a moment of stopping)
   const fresh = performance.now() - (klok.stopped || -1e9) > 2500; klokAsk(fresh);
   if (fresh) kidSay(T('Hej! Skal vi prøve at finde ud af, hvad klokken er?', "Hi and welcome! Shall we find out together what time it is?"), ['velkommen-klok'], () => setTimeout(klokAskSay, 300)); }
-function klokStop() { if (klok.el.hidden) return; klok.stopped = performance.now(); klok.el.hidden = true; klok.mini.hidden = true; klok.phase = ''; klok.drag = false; kidHush(); }
+function klokStop() { if (klok.el.hidden) return; bgNear.hidden = bgNow === 'bg-sol'; bgShown = ''; klok.stopped = performance.now(); klok.el.hidden = true; klok.mini.hidden = true; klok.phase = ''; klok.drag = false; kidHush(); }
 function klokAsk(quiet) { const mins = KLOK_MINS[game.level]; let w, n = 0;
   if (klokPractice()) { const h0 = Math.floor(Math.round(klok.to * 4) / 4 + 1e-6); klok.to = h0; let m; do m = mins[Math.floor(Math.random() * mins.length)]; while (++n < 20 && m === klokHM(klok.last)[1]); w = h0 + m / 60; }
   else do { const h = 1 + Math.floor(Math.random() * 12), m = mins[n < 6 ? Math.floor(Math.random() * mins.length) : 0]; w = h + m / 60; n++; } while (n < 40 && (klokSame(w, klok.last) || klokSame(w, klok.to)));
@@ -8040,12 +8040,12 @@ async function navnSpell(quick) { const n = nameInput.value.trim(), t = ++navn.t
   navnLight(-1, true); if (glbActions[GAME.cheer]) runAnim(GAME.cheer); navn.wave = 2.6; const own = voiceFor(n);
   if (!navn.done.has(n.toLowerCase())) { navn.done.add(n.toLowerCase()); addStars(1); sfx('ding'); sfx('ding', .14); }
   if (own) { await new Promise(r => setTimeout(r, 350)); if (t === navn.token) playOwn(own); } else await kidSayWait(T(`${n}! Hej! Jeg hedder ${n}.`, `${n}! Hi! My name is ${n}.`)); }
-function navnStart() { freeCamSoon(); navn.el.hidden = false; navn.home ??= [navn.box.parentNode, navn.box.nextSibling]; navn.el.insertBefore(navn.box, navn.el.querySelector('.navn-voices')); navn.box.hidden = false; showVoiceBtns(); navnSign(); showRec(); navn.wave = 0;
+function navnStart() { freeCamSoon(); bgNear.hidden = true; /* (only the blurred picture, as in Lær klokken) */ navn.el.hidden = false; navn.home ??= [navn.box.parentNode, navn.box.nextSibling]; navn.el.insertBefore(navn.box, navn.el.querySelector('.navn-voices')); navn.box.hidden = false; showVoiceBtns(); navnSign(); showRec(); navn.wave = 0;
   for (const id of ['staa', GAME.cheer]) loadMove(id); loadMove('vink').then(() => { if (game.on && game.mode === 'navn') { runAnim('vink'); navn.wave = 1.8; } });
   // (a welcome first - the user, 29-11-2026, as in Lær klokken - then the name spelled, if there is one)
   const t = navn.token; setTimeout(() => { if (!game.on || game.mode !== 'navn' || t !== navn.token) return;
     kidSay(T('Hej og velkommen! Skriv dit navn, så staver vi det sammen.', "Hi and welcome! Write your name, and we'll spell it together."), ['velkommen-navn'], () => { if (game.on && game.mode === 'navn' && t === navn.token && nameInput.value.trim()) setTimeout(navnSpell, 300); }); }, 700); }
-function navnStop() { if (navn.el.hidden) return; navn.token++; navn.el.hidden = true; kidHush(); const [p, next] = navn.home; p.insertBefore(navn.box, next); navn.box.hidden = partNow !== 'name'; }
+function navnStop() { if (navn.el.hidden) return; bgNear.hidden = bgNow === 'bg-sol'; bgShown = ''; navn.token++; navn.el.hidden = true; kidHush(); const [p, next] = navn.home; p.insertBefore(navn.box, next); navn.box.hidden = partNow !== 'name'; }
 function navnTick(dt) { if (navn.wave > 0 && (navn.wave -= dt) <= 0 && glbActions.staa) runAnim('staa'); }
 nameInput.addEventListener('input', () => { if (game.on && game.mode === 'navn') { navn.token++; navnSign(); } });
 // (a letter just written: said by itself - its name, "be", "hå" - and in Mit navn its block lit up)
@@ -8540,6 +8540,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; glb && (glb.rotation.y = spinAngle);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.21.0 (a96843f)</div>
+<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.21.1 (45b263e)</div>
 </body>
 </html>
