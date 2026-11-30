@@ -7974,6 +7974,9 @@ function klokAsk(quiet) { const mins = KLOK_MINS[game.level]; let w, n = 0;
   else do { const h = 1 + Math.floor(Math.random() * 12), m = mins[n < 6 ? Math.floor(Math.random() * mins.length) : 0]; w = h + m / 60; n++; } while (n < 40 && (klokSame(w, klok.last) || klokSame(w, klok.to)));
   const wm = klokHM(w)[1];
   Object.assign(klok, { want: w, phase: 'ask', tries: 0, idle: 0, settle: -1 }); klok.nums.forEach(x => x?.classList.remove('ok', 'no', 'help')); klok.qs.forEach(x => x?.classList.remove('help'));
+  // (the short hand alone at the easiest level - LP-003, clock step 4, 30-11-2026: the hour hand is learned first, the long
+  // red hand comes at the next levels)
+  klok.min.style.display = klokEasy() ? 'none' : '';
   klok.mini.classList.remove('ros'); if (klokPractice()) document.getElementById('klokDig').innerHTML = cakeSvg(wm); else document.getElementById('klokDig').textContent = klokDigital(w); document.getElementById('klokDay').textContent = ''; if (!quiet) klokAskSay(); }
 function klokAskSay() { if (klok.phase !== 'ask') return; if (klokPractice()) { const m = klokHM(klok.want)[1]; kidSay(T(...KLOK_CAKE[m]), ['ovelse-' + m]); return; } const [txt, keys] = klokWords(klok.want);
   // (only the time - "Klokken tre", "Halv fire" - not "Kan du finde …" first; the user, 29-11-2026)
@@ -8551,6 +8554,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; glb && (glb.rotation.y = spinAngle);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.21.3 (f46f983)</div>
+<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.21.3 (86b616b)</div>
 </body>
 </html>
