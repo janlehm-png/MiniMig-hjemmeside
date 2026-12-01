@@ -1976,7 +1976,8 @@ function recolourHair(hexColour, list = hairTexs) {
     if (!hairTex.mask[p]) { o[i] = s[i]; o[i + 1] = s[i + 1]; o[i + 2] = s[i + 2]; continue; }
     const k0 = (.3 * s[i] + .59 * s[i + 1] + .11 * s[i + 2]) / hairTex.mid, k = Math.min(hairTex.cap ?? Infinity, hairTex.flat ? 1 + (k0 - 1) * hairTex.flat : k0); for (let j = 0; j < 3; j++) o[i + j] = Math.min(255, c[j] * k); }
   hairTex.ctx.putImageData(out, 0, 0); hairTex.texture.needsUpdate = true; } }
-function recolour(part, hexColour) { if (WINTER_TEXS[part]) return recolourHair(hexColour, WINTER_TEXS[part]);
+function recolour(part, hexColour) { if (part === 'vhals' && SCARF_MATS.length) { for (const m of SCARF_MATS) { m.map = repaintRed(m.userData.orig, hexColour); m.needsUpdate = true; } return; }
+  if (WINTER_TEXS[part]) return recolourHair(hexColour, WINTER_TEXS[part]);
   if (part === 'socks') return paintSocks(); if (part === 'item') return paintItem(); if (part === 'mouth' || part === 'nails') return redrawBody();
   // (all the shoes, the ones not on too: back in the high heels after the sneakers had a new colour, they had the old one)
   if (part === 'shoe' && typeof GARMENTS !== 'undefined') { paintSocks(); paintHeels(); recolourHair(hexColour, GARMENTS.shoe.texs); return; }
@@ -3324,7 +3325,25 @@ async function makeBeanie(name) { if (!hairBase?.whole) return null; const { a, 
 // (the scarf: a thick soft roll round the bottom of the neck, lying on the shoulders, and its two ends hanging down the
 // chest from the front, one a little longer, with a fringe and two white stripes near their ends. It moves with the
 // chest, a little with the neck. window.__scarf may change the numbers while trying them)
-async function makeScarf(name) { if (!hairBase?.whole) return null; const { pts, H } = hairBase.whole, K = clothMarks(), bones = hairBase.body.skeleton.bones, V = (x, y, z) => new THREE.Vector3(x, y, z);
+// (the scarf from Meshy - the user, 1-12-2026: the one made here was flat and wrong; a thick round knitted one with a
+// knot and two ends instead. Its ring put round the neck: the model scaled to the neck's width, the middle of its ring - the
+// top part of it - over the middle of the neck, a little down at the front as a scarf hangs. The ring follows the neck
+// and the chest, the ends the chest. Its red painted over in the colour chosen; the one made here if the model is missing)
+const SCARF_MATS = [];
+async function makeScarf(name) { if (!hairBase?.whole) return null; let geo, map; try { ({ geo, map } = await readProp('vinter-halstoerklaede.glb')); } catch (e) { return makeScarfKnit(name); }
+  const { H } = hairBase.whole, K = clothMarks(), bones = hairBase.body.skeleton.bones, neckB = bones.findIndex(b => /Neck$/.test(b.name)), chestB = bones.findIndex(b => /Spine2$/.test(b.name));
+  const S0 = Object.assign({ wid: .14, top: .025, tilt: .3, turn: 0, z: 0, ring: .38, suitWid: .045, suitTop: .012, suitZ: .012 }, window.__scarf2), src = geo, mat = new THREE.MeshStandardMaterial({ map, roughness: .95, metalness: 0 }); mat.userData.orig = map; SCARF_MATS.push(mat);
+  const hex = picked.vhals || START.vhals; if (hex) mat.map = repaintRed(map, hex);
+  // (over the snowsuit, a little wider and higher and out from it - or the thick suit hid all but the knot)
+  const build = big => { const S = big ? { ...S0, wid: S0.wid + S0.suitWid, top: S0.top + S0.suitTop, z: S0.z + S0.suitZ } : S0; let geo = src.clone(); if (S.turn) geo.rotateY(S.turn); if (S.tilt) geo.rotateX(S.tilt);
+  geo.computeBoundingBox(); let b = geo.boundingBox; const k = S.wid * H / (b.max.x - b.min.x); geo.scale(k, k, k); geo.computeBoundingBox(); b = geo.boundingBox;
+  // (the ring: the points in the top part of the model; its middle put over the neck's)
+  const P = geo.attributes.position, top = b.max.y - (b.max.y - b.min.y) * S.ring, rb = new THREE.Box3(), v = new THREE.Vector3();
+  for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); if (v.y > top) rb.expandByPoint(v); }
+  const c = rb.getCenter(new THREE.Vector3()); geo.translate(K.mid - c.x, K.neckY + S.top * H - rb.max.y, K.nz + S.z * H - c.z);
+  const ringY = K.neckY + S.top * H - (rb.max.y - top); return gearMesh([{ geo, uv: true, w: p => p.y > ringY ? [[chestB, .6], [neckB, .4]] : [[chestB, 1]] }], mat); };
+  const m = build(false), w = build(true); w.parent?.remove(w); m.userData.geos = [m.geometry, w.geometry]; m.name = name; return m; }
+async function makeScarfKnit(name) { if (!hairBase?.whole) return null; const { pts, H } = hairBase.whole, K = clothMarks(), bones = hairBase.body.skeleton.bones, V = (x, y, z) => new THREE.Vector3(x, y, z);
   const neckB = bones.findIndex(b => /Neck$/.test(b.name)), chestB = bones.findIndex(b => /Spine2$/.test(b.name)), map = knitTexture('vhals', [[.5, .56], [.64, .7]]), mat = knitMat(map);
   const S = Object.assign({ y: -.018, tr: .012, th: .021, len: [.2, .16], w: .05, gap: .3, cap: 1.35 }, window.__scarf), yc = K.neckY + S.y * H, seg = 48, NS = 14, far = new Float32Array(seg).fill(0);
   // (how far out the body is round the neck at the roll's height - the shoulders rise at the sides)
@@ -3349,6 +3368,7 @@ async function makeScarf(name) { if (!hairBase?.whole) return null; const { pts,
 // bind matrix the hat's. The reindeer antlers' bells ring when the head moves quickly - a dance, a jump, a turn)
 const dangle = { p: null, v: new THREE.Vector3() }, bells = { last: null, wait: 0, fast: false };
 function gearTick(dt) { if (typeof GARMENTS === 'undefined' || !hairBase?.whole) return; const G = GARMENTS.hat, hat = G.meshes[G.shown]; dt = Math.min(dt, .05);
+  { const NK = GARMENTS.neck, sc = NK?.meshes[NK.shown]; if (sc?.userData.geos) { const big = !!GARMENTS.suit.items.find(i => i[0] === GARMENTS.suit.now)?.[2]?.puffy, g = sc.userData.geos[big ? 1 : 0]; if (sc.geometry !== g) sc.geometry = g; } }
   if (!hat || !hat.visible || !hat.parent) { dangle.p = null; bells.last = null; return; } const ud = hat.userData;
   if (ud.bobble) { hat.updateWorldMatrix(true, false); const w = new THREE.Vector3();
     // (the first time: the skinned bobble made into a plain ball on the hat - its points where they are now, round their
@@ -8916,6 +8936,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; glb && (glb.rotation.y = spinAngle);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.21.3 (ea389f6)</div>
+<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.21.3 (87a190f)</div>
 </body>
 </html>
