@@ -1300,11 +1300,14 @@ function whitesByPlace(fbx, baked) {
   for (const wide of [12, 1]) { g.lineWidth = wide; fbx.traverse(o => { if (!o.isMesh || !o.geometry.attributes.uv) return;
     const geo = o.geometry, pos = geo.attributes.position, uv = geo.attributes.uv, ix = geo.index, at = k => ix ? ix.getX(k) : k;
     geo.computeBoundingBox(); const top = geo.boundingBox.max.y, H = top - geo.boundingBox.min.y;
-    for (let k = 0, n = ix ? ix.count : pos.count; k < n; k += 3) { const v = [at(k), at(k + 1), at(k + 2)];
-      const f = (top - (pos.getY(v[0]) + pos.getY(v[1]) + pos.getY(v[2])) / 3) / H;
-      g.fillStyle = g.strokeStyle = f < .2 ? '#000' : f < .53 ? '#f00' : '#0f0'; g.beginPath();
-      v.forEach((i, j) => { const x = uv.getX(i) * tex.w, y = (1 - uv.getY(i)) * tex.h; j ? g.lineTo(x, y) : g.moveTo(x, y); });
-      g.closePath(); g.fill(); g.stroke(); } }); }
+    // (each triangle cut through at the two heights - the neck and the waist - and each piece painted as its part: by the
+    // triangle's middle alone, the line between the vest and the shorts went in steps, a saw's edge - frayed, the user
+    // 01-12-2026, with the vest in red. Now the vest ends in a clean line all round the waist)
+    const cut = (poly, t, below) => { const out = []; for (let j = 0; j < poly.length; j++) { const a = poly[j], b = poly[(j + 1) % poly.length], ia = below ? a[2] < t : a[2] >= t, ib = below ? b[2] < t : b[2] >= t;
+      if (ia) out.push(a); if (ia !== ib) { const k = (t - a[2]) / (b[2] - a[2]); out.push([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, t]); } } return out; };
+    for (let k = 0, n = ix ? ix.count : pos.count; k < n; k += 3) { const tri = [at(k), at(k + 1), at(k + 2)].map(i => [uv.getX(i) * tex.w, (1 - uv.getY(i)) * tex.h, (top - pos.getY(i)) / H]);
+      for (const [col, lo, hi] of [['#000', -1, .2], ['#f00', .2, .527], ['#0f0', .527, 2]]) { const poly = cut(cut(tri, lo, false), hi, true); if (poly.length < 3) continue;
+        g.fillStyle = g.strokeStyle = col; g.beginPath(); poly.forEach(([x, y], j) => j ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); g.stroke(); } } }); }
   const place = g.getImageData(0, 0, tex.w, tex.h).data, s = tex.src, sums = [0, 0, 0, 0, 0, 0], counts = [0, 0, 0, 0, 0, 0];
   if (location.search.includes('bag-steder')) { const o = new ImageData(new Uint8ClampedArray(place), tex.w, tex.h); for (let i = 3; i < o.data.length; i += 4) o.data[i] = 255;
     const k = document.createElement('canvas'); k.width = tex.w; k.height = tex.h; k.getContext('2d').putImageData(o, 0, 0);
@@ -8936,6 +8939,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; glb && (glb.rotation.y = spinAngle);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.21.3 (87a190f)</div>
+<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.21.3 (596de5a)</div>
 </body>
 </html>
