@@ -142,12 +142,12 @@ const SCRIPT = [
   ...[['a', 'a'], ['b', 'be'], ['c', 'se'], ['d', 'de'], ['e', 'e'], ['f', 'æf'], ['g', 'ge'], ['h', 'hå'], ['i', 'i'], ['j', 'jåd'], ['k', 'kå'], ['l', 'æl'], ['m', 'æm'], ['n', 'æn'], ['o', 'o'], ['p', 'pe'], ['q', 'ku'], ['r', 'ær'], ['s', 'æs'], ['t', 'te'], ['u', 'u'], ['v', 've'], ['w', 'dobbelt-ve'], ['x', 'æks'], ['y', 'y'], ['z', 'sæt'], ['æ', 'æ'], ['ø', 'ø'], ['å', 'å']]
     .map(([l, s]) => ['B', 'bogstav-' + l, l.toUpperCase(), 'Siges »' + s + '« – bogstavets navn']),
   ['B', 'velkommen-navn', 'Hej og velkommen! Skriv dit navn, så staver vi det sammen.', 'Glad og indbydende – det første, man hører i Mit navn'],
-  // (the letters' sounds - not their names - for Mit navn med lyde, LP-003, 1-12-2026: lyd-<letter>. Only the 14 that cannot be
-  // cut from the letters already recorded in Del B: the vowels are their own names, s and f come from »æs« and »æf«, c and z
-  // sound as s, q as k and w as v)
-  ...[['b', 'b', 'BIL'], ['d', 'd', 'DUKKE'], ['g', 'g', 'GRIS'], ['h', 'h', 'HUND'], ['j', 'j', 'JUL'], ['k', 'k', 'KAT'], ['l', 'lll', 'LAMPE'], ['m', 'mmm', 'MUS'], ['n', 'nnn', 'NÆSE'], ['p', 'p', 'PIND'], ['r', 'rrr', 'RÆV'], ['t', 't', 'TOG'], ['v', 'vvv', 'VAND'], ['x', 'ks', 'TAXA']]
-    .map(([l, snd, w]) => ['C', 'lyd-' + l, l.toUpperCase() + '-lyden', (l === 'x' ? 'Lyden midt i »' : 'Den første lyd i »') + w + '«: ' + snd + '. Sig kun lyden – ikke bogstavets navn. Kort og rent, så lidt vokal bagefter som muligt.'])];
-const PARTS = { A: 'Del A · Lær klokken', B: 'Del B · Alfabetet', C: 'Del C · Bogstavernes lyde' };
+  // (the letters' sounds, 1-12-2026 - the user: read words naturally and let the sound be cut out afterwards. One word at a
+  // time, ord-<word>; the first sound is cut out as lyd-<letter> - x from the middle of taxa - and the whole words are kept for
+  // the game Hvilken lyd?. The vowels, s, f, c and z come from Del B)
+  ...[['bil', 'BIL'], ['dukke', 'DUKKE'], ['gris', 'GRIS'], ['hund', 'HUND'], ['jul', 'JUL'], ['kat', 'KAT'], ['lampe', 'LAMPE'], ['mus', 'MUS'], ['naese', 'NÆSE'], ['pind', 'PIND'], ['raev', 'RÆV'], ['tog', 'TOG'], ['vand', 'VAND'], ['taxa', 'TAXA']]
+    .map(([k, w]) => ['C', 'ord-' + k, w, 'Sig ordet tydeligt og naturligt, som til et barn – gerne med den første lyd lidt lang.'])];
+const PARTS = { A: 'Del A · Lær klokken', B: 'Del B · Alfabetet', C: 'Del C · Ord til bogstavernes lyde' };
 const VOICES = [['pige', 'Pige', '3–6 år', true], ['dreng', 'Dreng', '3–6 år', true], ['kvinde', 'Voksen kvinde', 'blød stemme', false], ['mand', 'Voksen mand', 'blød stemme', false]];
 const $ = id => document.getElementById(id);
 let voice = '', at = 0, have = new Set(), ctx = null, stream = null, rec = null, lastUrl = '';
@@ -249,7 +249,7 @@ function toWav(d, rate) { const b = new ArrayBuffer(44 + d.length * 2), v = new 
 async function play(blob) { try { await ctx.resume(); const buf = await ctx.decodeAudioData(await blob.arrayBuffer()), s = ctx.createBufferSource(); s.buffer = buf; s.connect(ctx.destination); s.start(); } catch (e) { if (lastUrl) URL.revokeObjectURL(lastUrl); lastUrl = URL.createObjectURL(blob); new Audio(lastUrl).play().catch(() => {}); } }
 $('playBtn').onclick = async () => { const b = await get(voice + '/' + SCRIPT[at][1]); if (b) play(b); };
 // (an example: the device's own voice saying it, so the grown-up hears how it is meant - the letters by their names)
-$('exampleBtn').onclick = () => { const [, key, text, hint] = SCRIPT[at]; const say = key.startsWith('bogstav-') || key.startsWith('lyd-') ? hint.match(/»(.+?)«/)[1] : text.replace('…', ''); speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(say); u.lang = 'da-DK'; u.rate = .9; speechSynthesis.speak(u); };
+$('exampleBtn').onclick = () => { const [, key, text, hint] = SCRIPT[at]; const say = key.startsWith('bogstav-') ? hint.match(/»(.+?)«/)[1] : text.replace('…', ''); speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(say); u.lang = 'da-DK'; u.rate = .9; speechSynthesis.speak(u); };
 
 // ---- 3. the overview and the zip ----
 function showList() { const g = $('grid'); g.innerHTML = ''; SCRIPT.forEach(([p, key, text], i) => { const b = document.createElement('button'); b.className = (have.has(key) ? 'done' : '') + (i === at ? ' now' : ''); b.innerHTML = `${text}<span>${i + 1}</span>`; b.onclick = () => { at = i; show('rec'); showPiece(); }; g.append(b); });
