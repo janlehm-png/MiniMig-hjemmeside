@@ -466,6 +466,23 @@
   .tog .tog-l.gone { opacity: 0; transform: scale(.7); }
   @keyframes togNo { 25% { transform: translateX(-10px) rotate(-4deg); } 75% { transform: translateX(10px) rotate(4deg); } }
   @keyframes togHelp { 50% { transform: scale(1.1); } }
+  /* (ABC-toget: the long train of 29 wagons, A to Å, over the game) */
+  .tog .tog-abc { width: 62px; height: 62px; padding: 0; border-radius: 16px; border: 2px solid #1E2A5A; background: #FFFFFF; color: #1E2A5A; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
+  .tog .tog-abc b { font: 900 19px/1 ui-rounded, system-ui, sans-serif; letter-spacing: -.5px; } .tog .tog-abc small { font: 700 12px/1 system-ui, sans-serif; margin-top: 3px; opacity: .7; }
+  .tog .tog-abc.pop { animation: navnPop .5s ease; background: #FFC233; }
+  .abc { position: absolute; z-index: 7; inset: max(12px, 3vh) max(12px, 3vw); display: flex; flex-direction: column; background: rgba(255, 255, 255, .96); border-radius: 26px; box-shadow: 0 10px 30px rgba(30, 42, 90, .25); padding: 12px; box-sizing: border-box; }
+  .abc[hidden] { display: none; }
+  .abc-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; font: 900 28px/1 ui-rounded, system-ui, sans-serif; color: #1E2A5A; }
+  .abc-top button { width: 56px; height: 56px; border-radius: 50%; border: 2px solid #1E2A5A; background: #FFC233; font: 900 24px/1 system-ui, sans-serif; color: #1E2A5A; cursor: pointer; padding: 0; }
+  .abc-top #abcClose { background: #FFFFFF; }
+  .abc-train { flex: 1; overflow: auto; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 4px 0; padding: 6px 0; }
+  .abc-lok { width: clamp(96px, 13vw, 170px); aspect-ratio: 256 / 201; background: url(ikoner/abc-lok.png) center bottom / contain no-repeat; align-self: flex-end; }
+  .abc .abc-car { position: relative; width: clamp(84px, 11.4vw, 150px); aspect-ratio: 256 / 170; border: 0; padding: 0; background: url(ikoner/abc-vogn.png) center bottom / 100% auto no-repeat; cursor: pointer; }
+  .abc-car span { position: absolute; left: 0; right: 0; bottom: 30%; text-align: center; font: 900 clamp(36px, 5.6vw, 72px)/1 ui-rounded, system-ui, sans-serif; color: rgba(30, 42, 90, .12); transition: transform .25s; }
+  .abc-car.on span { color: var(--c); text-shadow: 0 2px 0 rgba(0, 0, 0, .25), 0 4px 0 rgba(0, 0, 0, .15), 0 7px 8px rgba(0, 0, 0, .2); }
+  .abc-car.now span { transform: translateY(-8px) scale(1.3); }
+  .abc-car.now:not(.on) span { color: rgba(30, 42, 90, .4); }
+  .abc.full .abc-car.on span { animation: navnPop .6s ease; }
   /* (the badges for the top in the game too, as under the Name tab - the user 30-11-2026) */
   .navn .namebox .badges { margin-top: 4px; }
   .navn #sayBtn { width: 62px; height: 62px; font-size: 30px; background: #FFC233; border-color: #1E2A5A; }
@@ -640,7 +657,8 @@
 <div class="klok" id="klok" hidden><div class="klok-dig"><span id="klokDig">3:00</span><span class="klok-day" id="klokDay"></span><button id="klokSay" aria-label="Sig det igen">🔊</button><span class="klok-voices"><button data-voice="pige" aria-label="Pigestemme"><img src="ikoner/stemme-pige.png" alt=""></button><button data-voice="dreng" aria-label="Drengestemme"><img src="ikoner/stemme-dreng.png" alt=""></button><button data-voice="mand" aria-label="Voksen mandestemme"><img src="ikoner/stemme-mand.png" alt=""></button><button data-voice="kvinde" aria-label="Voksen kvindestemme"><img src="ikoner/stemme-kvinde.png" alt=""></button></span></div><svg id="klokSvg" viewBox="-114 -114 228 228" aria-label="Uret"></svg></div>
 <div class="klok-mini" id="klokMini" hidden aria-label="Digitalt ur">12:00</div>
 <div class="navn" id="navnGame" hidden><div class="navn-sign" id="navnSign"></div><div class="navn-voices klok-voices"><button data-voice="pige" aria-label="Pigestemme"><img src="ikoner/stemme-pige.png" alt=""></button><button data-voice="dreng" aria-label="Drengestemme"><img src="ikoner/stemme-dreng.png" alt=""></button><button data-voice="mand" aria-label="Voksen mandestemme"><img src="ikoner/stemme-mand.png" alt=""></button><button data-voice="kvinde" aria-label="Voksen kvindestemme"><img src="ikoner/stemme-kvinde.png" alt=""></button></div></div>
-<div class="tog" id="togGame" hidden><div class="tog-top"><button id="togSay" aria-label="Hør lyden igen">🔊</button><span class="tog-voices klok-voices"><button data-voice="mand" aria-label="Voksen mandestemme"><img src="ikoner/stemme-mand.png" alt=""></button><button data-voice="kvinde" aria-label="Voksen kvindestemme"><img src="ikoner/stemme-kvinde.png" alt=""></button></span></div><div class="tog-opts" id="togOpts"></div></div>
+<div class="abc" id="abcSheet" hidden><div class="abc-top"><button id="abcPlay" aria-label="Sig hele alfabetet">▶</button><b>ABC</b><button id="abcClose" aria-label="Luk">✕</button></div><div class="abc-train" id="abcTrain"></div></div>
+<div class="tog" id="togGame" hidden><div class="tog-top"><button id="togSay" aria-label="Hør lyden igen">🔊</button><button id="togAbc" class="tog-abc" aria-label="ABC-toget"><b>ABC</b><small id="togAbcN">0/29</small></button><span class="tog-voices klok-voices"><button data-voice="mand" aria-label="Voksen mandestemme"><img src="ikoner/stemme-mand.png" alt=""></button><button data-voice="kvinde" aria-label="Voksen kvindestemme"><img src="ikoner/stemme-kvinde.png" alt=""></button></span></div><div class="tog-opts" id="togOpts"></div></div>
 <!-- (Dansestudie: the row of dances, the styles, the dances of the style chosen, and the button that shows the dance on the stage) -->
 <div class="cy-pick ds-pick" id="dsPick" hidden><div class="ds-top"><div class="md-row ds-row" id="dsRow"></div><button class="ds-go" id="dsGo">▶ Vis dansen!</button></div><div class="ds-styles" id="dsStyles"></div><div class="cy-opts ds-opts" id="dsOpts"></div></div>
 <!-- (Straffespark: which foot kicks, chosen by the child - the user, 12-11-2026: the left button the left foot) -->
@@ -8321,7 +8339,7 @@ function togSay() { tog.idle = 0; const l = tog.want; if (!l) return;
   else kidSay(navnLetter(l), ['lyd-' + l]); }
 function togPick(pool) { const name = [...new Set([...(nameInput.value || '').toLowerCase()].filter(c => pool.includes(c)))].filter(c => !tog.used.has(c));
   const from = name.length ? name : pool.filter(c => !tog.used.has(c)); if (!from.length) { tog.used.clear(); return togPick(pool); } const l = from[Math.floor(Math.random() * from.length)]; tog.used.add(l); return l; }
-function togAsk() { if (!game.on || game.mode !== 'tog') return; tog.busy = false; tog.tries = 0; tog.idle = 0; const cfg = togCfg();
+function togAsk() { if (!game.on || game.mode !== 'tog') return; if (abc.open) { const t = tog.token; setTimeout(() => { if (t === tog.token) togAsk(); }, 400); return; } tog.busy = false; tog.tries = 0; tog.idle = 0; const cfg = togCfg();
   tog.kind = cfg.kind; const easy = !!cfg.easy, n = cfg.n;
   if (tog.kind === 'ord') { const ws = Object.keys(TOG_WORDS).filter(w => !tog.used.has(w)); if (!ws.length) tog.used.clear(); const all = ws.length ? ws : Object.keys(TOG_WORDS); tog.word = all[Math.floor(Math.random() * all.length)]; tog.used.add(tog.word); tog.want = TOG_WORDS[tog.word]; }
   else if (tog.kind === 'abc') { const s = Math.floor(Math.random() * (TOG_ALL.length - 2)); tog.row = TOG_ALL.slice(s, s + 3); tog.gap = Math.floor(Math.random() * 3); tog.want = tog.row[tog.gap];
@@ -8345,14 +8363,14 @@ function togTap(l, b) { if (tog.busy || !game.on) return; soundOut()?.resume(); 
 function togRight(b, star) { tog.busy = true; const l = tog.want, i = tog.kind === 'abc' ? tog.gap : tog.filled, t = tog.token; tog.want = '';
   togMark(-1); togPut(i, l, b ? getComputedStyle(b).getPropertyValue('--c').trim() || '#E8384F' : '#E8384F');
   b?.classList.add('yes'); tog.opts.querySelectorAll('.tog-l').forEach(x => { if (x !== b) x.classList.add('gone'); });
-  if (star) { tog.right++; addStars(1); sfx('ding'); sfx('ding', .14); if (!tog.tries) adaptRight(TOG_STEPS[learnLvl()].length - 1); } else adaptMiss(); if (glbActions[GAME.cheer]) runAnim(GAME.cheer); tog.wave = 2.4;
+  if (star) { tog.right++; addStars(1); sfx('ding'); sfx('ding', .14); if (!tog.tries) adaptRight(TOG_STEPS[learnLvl()].length - 1); if (abcAdd(l)) abc.full = true; } else adaptMiss(); if (glbActions[GAME.cheer]) runAnim(GAME.cheer); tog.wave = 2.4;
   const keys = tog.kind === 'abc' ? tog.row.map(c => 'bogstav-' + c) : tog.kind === 'ord' ? ['bogstav-' + l, 'lyd-' + l, 'ord-' + tog.word] : ['bogstav-' + l, 'lyd-' + l];
   kidSay(tog.kind === 'abc' ? tog.row.map(navnLetter).join(', ') : navnLetter(l), keys, () => { if (t !== tog.token) return; tog.filled = tog.kind === 'abc' ? 3 : tog.filled + 1;
     if (tog.filled < 3) { setTimeout(togAsk, 500); return; }
     // (the full train: confetti and a toot, and it drives off with its letters - then a new one comes in)
     try { confettiBurst(); } catch (e) {} sfx('ding', .1); tog.to = -9; tog.opts.innerHTML = '';
-    setTimeout(() => { if (t !== tog.token || !game.on) return; togLettersClear(); tog.filled = 0; togTrainAt(9); tog.to = TOG_P.stop; togWhenStopped(t, 300); }, 2600); }); }
-async function togStart() { adaptReset(); freeCamSoon(); bgNear.hidden = true; tog.el.hidden = false; const t = ++tog.token; tog.auto = '';
+    setTimeout(() => { if (t !== tog.token || !game.on) return; togLettersClear(); tog.filled = 0; togTrainAt(9); tog.to = TOG_P.stop; if (abc.full) { abc.full = false; abcOpen(true); } togWhenStopped(t, 300); }, 2600); }); }
+async function togStart() { adaptReset(); abcCount(); abc.full = false; freeCamSoon(); bgNear.hidden = true; tog.el.hidden = false; const t = ++tog.token; tog.auto = '';
   if (!VOICE_SOUNDS[voiceKind]) { tog.auto = voiceKind; setVoiceKind('kvinde'); } showVoiceBtns();
   Object.assign(tog, { filled: 0, tries: 0, want: '', busy: true, wave: 0, idle: 0 }); tog.used.clear(); tog.opts.innerHTML = '';
   for (const id of ['staa', GAME.cheer]) loadMove(id); loadMove('vink').then(() => { if (game.on && game.mode === 'tog') { runAnim('vink'); tog.wave = 1.8; } });
@@ -8360,7 +8378,7 @@ async function togStart() { adaptReset(); freeCamSoon(); bgNear.hidden = true; t
   togWhenStopped(t, 300); }
 // (the question only once the train stands still at the platform)
 function togWhenStopped(t, ms) { const go = () => { if (t !== tog.token || !game.on || game.mode !== 'tog') return; if (Math.abs(tog.x - tog.to) > .005) { setTimeout(go, 120); return; } setTimeout(() => { if (t === tog.token && game.on) togAsk(); }, ms); }; go(); }
-function togStop() { if (tog.el.hidden) return; bgNear.hidden = bgNow === 'bg-sol'; bgShown = ''; tog.token++; tog.el.hidden = true; tog.want = ''; kidHush(); if (tog.world) scene.remove(tog.world);
+function togStop() { abcClose(); if (tog.el.hidden) return; bgNear.hidden = bgNow === 'bg-sol'; bgShown = ''; tog.token++; tog.el.hidden = true; tog.want = ''; kidHush(); if (tog.world) scene.remove(tog.world);
   for (const s of tog.smoke) s.parent?.remove(s); tog.smoke.length = 0; if (tog.auto && voiceKind === 'kvinde') setVoiceKind(tog.auto); tog.auto = ''; }
 const TOG_PUFF = new THREE.SphereGeometry(.045, 10, 8);
 function togTick(dt) { dt = Math.min(dt, .05); if (tog.wave > 0 && (tog.wave -= dt) <= 0 && glbActions.staa) runAnim('staa');
@@ -8375,6 +8393,34 @@ function togTick(dt) { dt = Math.min(dt, .05); if (tog.wave > 0 && (tog.wave -= 
   // (nothing tapped for a while: the question once more, by itself)
   if (tog.want && !tog.busy && (tog.idle += dt) > 9) togSay(); }
 document.getElementById('togSay').onclick = () => { soundOut()?.resume(); togSay(); };
+// ---- ABC-toget (the user 1-12-2026: a feel for the order of the alphabet, A to Å - not as a game of its own, and in the
+// framework as a side goal: the sounds come first). Every letter the child finds itself in Bogstavtoget is put up in its
+// place on a long train of 29 wagons, A to Å, kept on the device for the name written (nothing leaves it). The ABC button
+// beside the 🔊 opens it: a tap on a wagon says the letter's name and sound; ▶ says the whole alphabet, the wagons
+// lighting up one by one, found or not yet. All 29 found: confetti and the whole ABC said. No rank, nothing to lose ----
+const ABC_KEY = 'minimig-test.abc', abc = { el: document.getElementById('abcSheet'), train: document.getElementById('abcTrain'), token: 0, open: false, wasBusy: false, full: false };
+const abcWho = () => (nameInput.value || '').trim().toLowerCase();
+function abcAll() { try { return JSON.parse(localStorage.getItem(ABC_KEY)) || {}; } catch (e) { return {}; } }
+function abcHave() { return new Set(abcAll()[abcWho()] || []); }
+function abcCount() { const n = abcHave().size; document.getElementById('togAbcN').textContent = `${n}/${TOG_ALL.length}`; }
+// (a letter found: put up on its wagon - true when that was the last one missing)
+function abcAdd(l) { if (!TOG_ALL.includes(l)) return false; const all = abcAll(), k = abcWho(), have = new Set(all[k] || []); if (have.has(l)) return false; have.add(l); all[k] = [...have];
+  try { localStorage.setItem(ABC_KEY, JSON.stringify(all)); } catch (e) {} abcCount(); const b = document.getElementById('togAbc'); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); return have.size === TOG_ALL.length; }
+function abcBuild() { const have = abcHave(); abc.train.innerHTML = '<div class="abc-lok"></div>';
+  TOG_ALL.forEach((l, i) => { const b = document.createElement('button'); b.className = 'abc-car' + (have.has(l) ? ' on' : ''); b.style.setProperty('--c', NAVN_COLS[i % NAVN_COLS.length]); b.innerHTML = `<span>${l.toUpperCase()}</span>`; b.setAttribute('aria-label', l);
+    b.onclick = () => { soundOut()?.resume(); abc.token++; abcLight(i); kidSay(navnLetter(l), VOICE_SOUNDS[voiceKind] ? ['bogstav-' + l, 'lyd-' + l] : ['bogstav-' + l]); }; abc.train.append(b); }); }
+function abcLight(i) { abc.train.querySelectorAll('.abc-car').forEach((b, k) => b.classList.toggle('now', k === i)); }
+async function abcPlay() { const t = ++abc.token; soundOut()?.resume(); kidHush();
+  for (let i = 0; i < TOG_ALL.length; i++) { if (t !== abc.token || abc.el.hidden) return; abcLight(i); abc.train.children[i + 1]?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); await kidSayWait(navnLetter(TOG_ALL[i]), ['bogstav-' + TOG_ALL[i]]); }
+  abcLight(-1); }
+function abcOpen(full) { kidHush(); if (!abc.open) abc.wasBusy = tog.busy; abc.open = true; tog.busy = true; abcBuild(); abc.el.hidden = false; abc.el.classList.toggle('full', !!full);
+  if (full) { try { confettiBurst(); } catch (e) {} sfx('ding'); sfx('ding', .14); if (glbActions[GAME.cheer]) runAnim(GAME.cheer); tog.wave = 2.4; setTimeout(abcPlay, 900); } }
+function abcClose() { abc.token++; kidHush(); abc.el.hidden = true; abc.el.classList.remove('full'); if (!abc.open) return; abc.open = false;
+  if (game.on && game.mode === 'tog') { tog.busy = abc.wasBusy; tog.idle = 0; if (tog.want && !tog.busy) setTimeout(togSay, 300); } }
+document.getElementById('togAbc').onclick = () => { soundOut()?.resume(); abcOpen(false); };
+document.getElementById('abcPlay').onclick = () => abcPlay();
+document.getElementById('abcClose').onclick = () => abcClose();
+
 const GAME_NAMES = [['hop', 'Hop over bolden'], ['skate', 'Skateboard'], ['snow', 'Snowboard'], ['island', 'Skattejagt'], ['sea', 'Svømmeverden'], ['space', 'Rumrejse'], ['hide', 'Gemmeleg'], ['pk', 'Straffespark'], ['skihop', 'Skihop'], ['cypher', 'Cypher'], ['studio', 'Dansestudie'], ['navn', 'Mit navn'], ['klok', 'Lær klokken'], ['tog', 'Bogstavtoget']];
 // (the trophy shelf in the stars sheet: one row for each game with worlds, a cup for each world - gold with the world's
 // sign when its jar was filled, pale with the jar's progress under it when not yet; each child's own)
@@ -8862,6 +8908,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; glb && (glb.rotation.y = spinAngle);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.21.3 (1727a26)</div>
+<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.21.3 (d586931)</div>
 </body>
 </html>
