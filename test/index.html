@@ -4510,6 +4510,12 @@ function sayName(quick) { clearTimeout(sayTimer); greeted = nameInput.value.trim
 const VOICE_KIND_KEY = 'minimig-test.stemme', VOICE_CLIPS = { pige: false, dreng: false, mand: true, kvinde: true };
 // (the letters' sounds, lyd-<letter> - so far only the man's voice has all 29, 1-12-2026)
 const VOICE_SOUNDS = { mand: true };
+// (iPad and iPhone let the device's voice speak only after it has once spoken from a tap or a key: with a recorded voice
+// nothing is said by the device while the name is typed, and the greeting that comes on its own a few seconds later was
+// silent - the user, 1-12-2026, with »Børge«. So a silent word is said at the first tap or key, and the voice is free)
+let ttsOpen = false;
+function ttsUnlock() { if (ttsOpen || !window.speechSynthesis) return; ttsOpen = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.lang = 'da-DK'; speechSynthesis.speak(u); } catch (e) {} }
+for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, ttsUnlock, { capture: true, passive: true });
 const clipUrl = k => `lyd/stemme-${voiceKind}/${k.replace(/æ/g, 'ae').replace(/ø/g, 'oe').replace(/å/g, 'aa')}.wav`, clipBufs = new Map();
 let voiceKind = (() => { try { return localStorage.getItem(VOICE_KIND_KEY) || 'pige'; } catch (e) { return 'pige'; } })(), clipsOn = null;
 function setVoiceKind(k) { voiceKind = k; try { localStorage.setItem(VOICE_KIND_KEY, k); } catch (e) {} }
@@ -8559,6 +8565,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; glb && (glb.rotation.y = spinAngle);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.21.3 (c450aa5)</div>
+<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.21.3 (3840b4b)</div>
 </body>
 </html>
