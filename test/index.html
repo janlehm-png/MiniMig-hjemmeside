@@ -447,6 +447,42 @@
   .navn .navn-sign .navn-l.on { background: var(--c); color: #FFFFFF; }
   .navn-l.pop { animation: navnPop .35s ease; }
   @keyframes navnPop { 40% { transform: translateY(-10px) scale(1.12); } }
+  /* (Bogstavtoget: the train and the letters to choose among, where Mit navn has its sign) */
+  .tog { position: absolute; z-index: 3; right: 3%; top: 50%; transform: translateY(-50%); width: min(52vw, 600px); display: flex; flex-direction: column; align-items: center; gap: 18px; background: rgba(255, 255, 255, .9); border-radius: 26px; padding: 16px 14px 22px; box-sizing: border-box; box-shadow: 0 8px 24px rgba(30, 42, 90, .18); overflow: hidden; }
+  .tog[hidden] { display: none; }
+  @media (max-aspect-ratio: 21/20) { .tog { right: auto; left: 50%; top: 62px; transform: translateX(-50%); width: min(94vw, 600px); } }
+  .tog-top { display: flex; align-items: center; gap: 10px; }
+  .tog #togSay { width: 62px; height: 62px; padding: 0; border-radius: 50%; font-size: 30px; line-height: 1; background: #FFC233; border: 2px solid #1E2A5A; cursor: pointer; }
+  .tog .tog-voices button { width: 46px; height: 46px; padding: 3px; border-radius: 50%; opacity: .55; border: 2px solid #DDE3F5; background: #FFFFFF; cursor: pointer; }
+  .tog .tog-voices button img { width: 100%; height: 100%; display: block; }
+  .tog .tog-voices button.on { opacity: 1; box-shadow: 0 0 0 3px #FFC233; }
+  .tog-track { width: 100%; padding-bottom: 6px; border-bottom: 5px solid #8B6B4A; }
+  .tog-train { display: flex; align-items: flex-end; justify-content: center; gap: 6px; }
+  .tog-train.in { animation: togIn 1.2s cubic-bezier(.2, .8, .3, 1); }
+  .tog-train.out { transform: translateX(-140%); transition: transform 1.6s cubic-bezier(.5, 0, .8, .4); }
+  @keyframes togIn { from { transform: translateX(120%); } }
+  .tog-loco, .tog-car { position: relative; height: clamp(64px, 9vw, 92px); border: 3px solid #1E2A5A; border-radius: 12px; box-sizing: border-box; margin-bottom: 12px; }
+  .tog-loco { width: clamp(70px, 10vw, 100px); background: #E8384F; border-radius: 12px 24px 12px 12px; }
+  .tog-loco .tog-cab { position: absolute; right: 8%; top: 14%; width: 34%; height: 34%; background: #BFE6FF; border: 3px solid #1E2A5A; border-radius: 6px; }
+  .tog-loco .tog-chim { position: absolute; left: 14%; top: -34%; width: 20%; height: 34%; background: #1E2A5A; border-radius: 4px 4px 0 0; }
+  .tog-car { width: clamp(66px, 10vw, 100px); background: #FFFFFF; display: flex; align-items: center; justify-content: center; font: 900 clamp(36px, 6vw, 60px)/1 ui-rounded, system-ui, sans-serif; color: #FFFFFF; }
+  .tog-loco b, .tog-car b { position: absolute; bottom: -14px; width: 22px; height: 22px; border-radius: 50%; background: #1E2A5A; border: 3px solid #FFFFFF; box-sizing: border-box; }
+  .tog-loco b:nth-of-type(1), .tog-car b:nth-of-type(1) { left: 12%; }
+  .tog-loco b:nth-of-type(2), .tog-car b:nth-of-type(2) { right: 12%; }
+  .tog-car.now { border-style: dashed; animation: togNow 1.4s ease-in-out infinite; }
+  .tog-car.now span::before { content: '?'; color: #C4BBD8; }
+  .tog-car.full { background: var(--c); }
+  .tog-car.full span { animation: navnPop .45s ease; display: inline-block; }
+  @keyframes togNow { 50% { transform: translateY(-4px); } }
+  .tog-opts { display: flex; gap: clamp(14px, 3vw, 28px); justify-content: center; min-height: 110px; }
+  .tog .tog-l { width: clamp(84px, 12vw, 120px); height: clamp(96px, 14vw, 136px); padding: 0; border-radius: 18px; border: 3px solid #1E2A5A; background: #FFFFFF; color: var(--c); font: 900 clamp(56px, 8.6vw, 88px)/1 ui-rounded, system-ui, sans-serif; box-shadow: 0 5px 0 #1E2A5A; cursor: pointer; transition: opacity .3s, transform .3s; }
+  .tog .tog-l:disabled { opacity: .3; }
+  .tog .tog-l.no { animation: togNo .4s ease; }
+  .tog .tog-l.help { animation: togHelp 1s ease-in-out infinite; box-shadow: 0 0 0 6px #FFC233, 0 5px 0 #1E2A5A; }
+  .tog .tog-l.yes { background: var(--c); color: #FFFFFF; transform: scale(1.12); }
+  .tog .tog-l.gone { opacity: 0; transform: scale(.7); }
+  @keyframes togNo { 25% { transform: translateX(-10px) rotate(-4deg); } 75% { transform: translateX(10px) rotate(4deg); } }
+  @keyframes togHelp { 50% { transform: scale(1.1); } }
   /* (the badges for the top in the game too, as under the Name tab - the user 30-11-2026) */
   .navn .namebox .badges { margin-top: 4px; }
   .navn #sayBtn { width: 62px; height: 62px; font-size: 30px; background: #FFC233; border-color: #1E2A5A; }
@@ -621,6 +657,7 @@
 <div class="klok" id="klok" hidden><div class="klok-dig"><span id="klokDig">3:00</span><span class="klok-day" id="klokDay"></span><button id="klokSay" aria-label="Sig det igen">🔊</button><span class="klok-voices"><button data-voice="pige" aria-label="Pigestemme"><img src="ikoner/stemme-pige.png" alt=""></button><button data-voice="dreng" aria-label="Drengestemme"><img src="ikoner/stemme-dreng.png" alt=""></button><button data-voice="mand" aria-label="Voksen mandestemme"><img src="ikoner/stemme-mand.png" alt=""></button><button data-voice="kvinde" aria-label="Voksen kvindestemme"><img src="ikoner/stemme-kvinde.png" alt=""></button></span></div><svg id="klokSvg" viewBox="-114 -114 228 228" aria-label="Uret"></svg></div>
 <div class="klok-mini" id="klokMini" hidden aria-label="Digitalt ur">12:00</div>
 <div class="navn" id="navnGame" hidden><div class="navn-sign" id="navnSign"></div><div class="navn-voices klok-voices"><button data-voice="pige" aria-label="Pigestemme"><img src="ikoner/stemme-pige.png" alt=""></button><button data-voice="dreng" aria-label="Drengestemme"><img src="ikoner/stemme-dreng.png" alt=""></button><button data-voice="mand" aria-label="Voksen mandestemme"><img src="ikoner/stemme-mand.png" alt=""></button><button data-voice="kvinde" aria-label="Voksen kvindestemme"><img src="ikoner/stemme-kvinde.png" alt=""></button></div></div>
+<div class="tog" id="togGame" hidden><div class="tog-top"><button id="togSay" aria-label="Hør lyden igen">🔊</button><span class="tog-voices klok-voices"><button data-voice="mand" aria-label="Voksen mandestemme"><img src="ikoner/stemme-mand.png" alt=""></button><button data-voice="kvinde" aria-label="Voksen kvindestemme"><img src="ikoner/stemme-kvinde.png" alt=""></button></span></div><div class="tog-track"><div class="tog-train" id="togTrain"></div></div><div class="tog-opts" id="togOpts"></div></div>
 <!-- (Dansestudie: the row of dances, the styles, the dances of the style chosen, and the button that shows the dance on the stage) -->
 <div class="cy-pick ds-pick" id="dsPick" hidden><div class="ds-top"><div class="md-row ds-row" id="dsRow"></div><button class="ds-go" id="dsGo">▶ Vis dansen!</button></div><div class="ds-styles" id="dsStyles"></div><div class="cy-opts ds-opts" id="dsOpts"></div></div>
 <!-- (Straffespark: which foot kicks, chosen by the child - the user, 12-11-2026: the left button the left foot) -->
@@ -694,6 +731,8 @@
     <button data-game="navn"><img src="ikoner/spil-navn.png" alt=""><span>Mit navn</span></button>
     <!-- (Lær klokken - Ø23, the user 29-11-2026: edutainment, like the name said aloud) -->
     <button data-game="klok"><img src="ikoner/spil-klok.png" alt=""><span>Lær klokken</span></button>
+    <!-- (Bogstavtoget - LP-003, the user 1-12-2026: the letters and their sounds) -->
+    <button data-game="tog"><img src="ikoner/spil-tog.png" alt=""><span>Bogstav&shy;toget</span></button>
   </div>
   <!-- (opened right under the group of the tab tapped - see placeBox) -->
   <div class="box" id="optBox" hidden>
@@ -5627,12 +5666,13 @@ const MODES = {
   // (Lær klokken: the figure in its own room, the big clock beside it - to the right on a wide screen, above on a tall one)
   navn: { x: 0, face: .35, cheer: .35, cam: w => camera.aspect > 1.05 ? [.95, 1.15, 5.4, .95, .95, 0] : [0, 1.85, 7.2, 0, 1.75, 0] },
   // (the figure in the middle of its background picture on a wide screen too - the user, 29-11-2026: it stood out to the side)
+  tog: { x: 0, face: .35, cheer: .35, cam: w => camera.aspect > 1.05 ? [.95, 1.15, 5.4, .95, .95, 0] : [0, 1.85, 7.2, 0, 1.75, 0] },
   klok: { x: 0, face: .2, cheer: .2, cam: w => camera.aspect > 1.05 ? [0, 1.15, 5.6, 0, .95, 0] : [0, 2.2, 8.4, 0, 2.1, 0] } };
 // (the games with a world of their own instead of the background picture)
 const OWN_WORLD = ['island', 'sea', 'hide', 'pk', 'space', 'skihop', 'cypher', 'studio'];
 // (the games that show nothing of the background chosen for the figure: those, and the skateboard game - the user,
 // 11-11-2026: a background changed showed in the skateboard game too, which made no sense)
-const NO_BG = [...OWN_WORLD, 'skate', 'snow', 'side', 'back', 'front', 'klok', 'navn'];
+const NO_BG = [...OWN_WORLD, 'skate', 'snow', 'side', 'back', 'front', 'klok', 'navn', 'tog'];
 const game = { on: false, mode: 'side', level: 'niveau-let', stars: 0, balls: [], pool: [], jumpT: -1, busy: 0, cheer: 0, next: 0, hint: 0, saved: null, again: false };
 const levelNow = () => LEVELS.find(l => l[0] === game.level)[2];
 // (a beach ball: segments in four bright colours and white, a white cap at each end - drawn once for all four balls)
@@ -5672,20 +5712,20 @@ function startGame(mode = game.mode) { if (game.on || !glb) return; if (!game.ag
   if (bgNow === 'bg-sol' && !NO_BG.includes(mode)) setBg('bg-fodboldbane');
   // (five balls made once and used again)
   // (a ball chosen under Ting - Bold or Fodbold - is the game's ball, not one in the hand as well)
-  if (onBoard(mode)) skateStart(mode === 'snow'); else if (mode === 'island') islandStart(); else if (mode === 'sea') seaStart(); else if (mode === 'space') spaceStart(); else if (mode === 'hide') hideStart(); else if (mode === 'pk') pkStart(); else if (mode === 'skihop') sjStart(); else if (mode === 'cypher') cyStart(); else if (mode === 'studio') dsStart(); else if (mode === 'klok') klokStart(); else if (mode === 'navn') navnStart(); else {
+  if (onBoard(mode)) skateStart(mode === 'snow'); else if (mode === 'island') islandStart(); else if (mode === 'sea') seaStart(); else if (mode === 'space') spaceStart(); else if (mode === 'hide') hideStart(); else if (mode === 'pk') pkStart(); else if (mode === 'skihop') sjStart(); else if (mode === 'cypher') cyStart(); else if (mode === 'studio') dsStart(); else if (mode === 'klok') klokStart(); else if (mode === 'navn') navnStart(); else if (mode === 'tog') togStart(); else {
     useGameBall(BALL_ITEMS.includes(itemNow) ? itemNow : ''); hopWorldStart(mode);
     game.bigPool ??= [goldBall(), goldBall()]; Object.assign(game, { dive: false, sinceBig: 0 });
     const run = levelNow().run; Promise.all([run, GAME.jump, GAME.trip, GAME.cheer, GAME.dive].map(loadMove)).then(() => { if (game.on) runAnim(run); }); }
-  hintEl.textContent = tr(onBoard(mode) ? '👈 Tryk i siden for at svinge 👉' : mode === 'island' ? '👆 Tryk eller træk – så går du derhen' : mode === 'space' ? '👆 Tryk – så flyver du derhen. To hurtige tryk giver fart 🚀' : mode === 'sea' ? '👆 Tryk eller træk – så svømmer du derhen' : mode === 'hide' ? '🔍 Hvor er jeg? Tryk på busken' : mode === 'skihop' ? '👆 Tryk for at køre – og tryk igen ved kanten for at hoppe!' : mode === 'cypher' ? '🎵 Vælg fire trin til din runde' : mode === 'studio' ? '🎵 Sæt din dans sammen' : mode === 'klok' ? '👆 Tryk på tallet på uret' : mode === 'navn' ? '🔊 Tryk – så staver vi dit navn' : mode === 'pk' ? '👆 Tryk i målet, hvor bolden skal hen' : '👆 Tryk for at hoppe');
+  hintEl.textContent = tr(onBoard(mode) ? '👈 Tryk i siden for at svinge 👉' : mode === 'island' ? '👆 Tryk eller træk – så går du derhen' : mode === 'space' ? '👆 Tryk – så flyver du derhen. To hurtige tryk giver fart 🚀' : mode === 'sea' ? '👆 Tryk eller træk – så svømmer du derhen' : mode === 'hide' ? '🔍 Hvor er jeg? Tryk på busken' : mode === 'skihop' ? '👆 Tryk for at køre – og tryk igen ved kanten for at hoppe!' : mode === 'cypher' ? '🎵 Vælg fire trin til din runde' : mode === 'studio' ? '🎵 Sæt din dans sammen' : mode === 'klok' ? '👆 Tryk på tallet på uret' : mode === 'navn' ? '🔊 Tryk – så staver vi dit navn' : mode === 'tog' ? '🔊 Lyt – og tryk på bogstavet' : mode === 'pk' ? '👆 Tryk i målet, hvor bolden skal hen' : '👆 Tryk for at hoppe');
   if (hpp.on) hintEl.textContent = T('👆 Tryk, når du når kanten – så hopper du højere!', '👆 Tap as you reach the edge – and jump higher!');
   // (a hand showing how - Trine, 23-11-2026: Ebba, 5, cannot read, and could not tell how some games were played: tap in the
   // sides to steer, tap, or drag. Gone at the first tap or after a few seconds)
   // (the same way in the three games where the figure is led about - Skattejagt, Svømmeverden, Rumrejse: tap where it is to go,
   // or hold the finger down and drag it along - Trine, 23-11-2026: Ebba dragged in one game and tapped in another)
-  showHand(onBoard(mode) ? (hpp.on ? 'tap' : 'sides') : ['island', 'sea', 'space'].includes(mode) ? 'drag' : ['cypher', 'studio', 'klok', 'navn'].includes(mode) ? '' : mode === 'pk' ? 'goal' : 'tap');
+  showHand(onBoard(mode) ? (hpp.on ? 'tap' : 'sides') : ['island', 'sea', 'space'].includes(mode) ? 'drag' : ['cypher', 'studio', 'klok', 'navn', 'tog'].includes(mode) ? '' : mode === 'pk' ? 'goal' : 'tap');
   // (in Rumrejse, after the drag: two quick taps give the rocket's boost - shown the same way, the user 24-11-2026)
   if (mode === 'space') setTimeout(() => { if (game.on && game.mode === 'space') showHand('double', 4800); }, 5400);
-  hud.hidden = false; hintEl.hidden = !KID_WORDS || mode === 'cypher' || mode === 'studio' || mode === 'klok' || mode === 'navn'; /* (without words: no 'Tryk for at hoppe' under the hand - the hand shows it, Jan's A55-test 24-11-2026) */ try { showLvl(); showJar(); } catch (e) {} document.querySelector('.top').hidden = true; document.getElementById('stage').classList.add('playing'); showStars(); showRecord();
+  hud.hidden = false; hintEl.hidden = !KID_WORDS || mode === 'cypher' || mode === 'studio' || mode === 'klok' || mode === 'navn' || mode === 'tog'; /* (without words: no 'Tryk for at hoppe' under the hand - the hand shows it, Jan's A55-test 24-11-2026) */ try { showLvl(); showJar(); } catch (e) {} document.querySelector('.top').hidden = true; document.getElementById('stage').classList.add('playing'); showStars(); showRecord();
   if (MODES[mode].from) game.hopWay = mode; // (the way last chosen in Hop over bolden)
   document.querySelectorAll('[data-game]').forEach(b => b.classList.toggle('on', b.dataset.game === mode || b.dataset.game === 'hop' && !!MODES[mode].from)); prepScene(); }
 // (again: only stopped to start once more - at another level or in another way - the figure's own setting not put back)
@@ -5708,7 +5748,7 @@ function figureHand() { try { if (localStorage.getItem(TURNED_KEY)) return; } ca
   showHand('rotate', 4200); setTimeout(() => { let t = ''; try { t = localStorage.getItem(TURNED_KEY); } catch (e) {} if (!game.on && !t && handEl.classList.contains('rotate')) showHand('pinch', 4200); }, 4300); }
 controls.addEventListener('start', () => { try { localStorage.setItem(TURNED_KEY, '1'); } catch (e) {} if (!game.on && !handEl.hidden) handEl.hidden = true; });
 function stopGame(again) { if (!game.on) return; handEl.hidden = true; game.on = false; game.paused = false; document.getElementById('worldWin').hidden = true; for (const b of [...gamePool(), ...(game.bigPool || [])]) b.group.visible = false; game.dive = false; game.balls = []; confetti.length = 0; // (each game's own tidying by itself: one that failed left the rest undone - the figure stood in the game's view, out to the side, and could not be turned; the user 29-11-2026)
-  for (const f of [unprepScene, skateStop, hopWorldStop, hideStop, islandStop, seaStop, spaceStop, pkStop, sjStop, cyStop, dsStop, klokStop, navnStop]) try { f(); } catch (e) { console.error(e); }
+  for (const f of [unprepScene, skateStop, hopWorldStop, hideStop, islandStop, seaStop, spaceStop, pkStop, sjStop, cyStop, dsStop, klokStop, navnStop, togStop]) try { f(); } catch (e) { console.error(e); }
   // (the sound shut down when nothing plays: on an iPad an open sound channel could go on sounding after the game)
   if (!again) { skc.want = false; try { game.audio?.suspend(); } catch (e) {} setItem(game.held ?? itemNow); game.held = undefined; }
   if (again) { game.again = true; return; } holder.position.x = 0; wearBack(game.wore); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
@@ -5751,6 +5791,7 @@ function gameTick(dt) { confettiTick(dt); if (!game.on || !glb) return; const r 
   if (game.mode === 'studio') { dsTick(dt); return; }
   if (game.mode === 'klok') { klokTick(dt); return; }
   if (game.mode === 'navn') { navnTick(dt); return; }
+  if (game.mode === 'tog') { togTick(dt); return; }
   // (the jump: up and down in a smooth arc over the ball, the run again when it lands)
   // (the fifth star mostly comes in the air: the cheer then waits for the landing - before, the landing put the run back
   // in the middle of the cheer, the figure running on the spot facing out, no balls, as if waiting for a tap)
@@ -8194,8 +8235,63 @@ nameInput.addEventListener('input', () => { if (game.on && game.mode === 'navn')
 function typedLetter(ch, i) { if (!sound.voice) return; if (game.on && game.mode === 'navn') setTimeout(() => navnLight(i), 0); kidSay(navnLetter(ch), ['bogstav-' + ch.toLowerCase()]); }
 // (the little faces choosing the voice - in Lær klokken and Mit navn: the same choice in both)
 function showVoiceBtns() { for (const b of document.querySelectorAll('[data-voice]')) b.classList.toggle('on', b.dataset.voice === voiceKind); }
-for (const b of document.querySelectorAll('[data-voice]')) b.onclick = () => { soundOut()?.resume(); setVoiceKind(b.dataset.voice); showVoiceBtns(); if (game.on && game.mode === 'klok') klokAskSay(); else if (game.on && game.mode === 'navn') kidSay(T('Hej! Det er mig, der taler nu.', "Hi! It's me talking now.")); };
-const GAME_NAMES = [['hop', 'Hop over bolden'], ['skate', 'Skateboard'], ['snow', 'Snowboard'], ['island', 'Skattejagt'], ['sea', 'Svømmeverden'], ['space', 'Rumrejse'], ['hide', 'Gemmeleg'], ['pk', 'Straffespark'], ['skihop', 'Skihop'], ['cypher', 'Cypher'], ['studio', 'Dansestudie'], ['navn', 'Mit navn'], ['klok', 'Lær klokken']];
+for (const b of document.querySelectorAll('[data-voice]')) b.onclick = () => { soundOut()?.resume(); setVoiceKind(b.dataset.voice); showVoiceBtns(); if (game.on && game.mode === 'klok') klokAskSay(); else if (game.on && game.mode === 'tog') togSaySound(); else if (game.on && game.mode === 'navn') kidSay(T('Hej! Det er mig, der taler nu.', "Hi! It's me talking now.")); };
+// ---- Bogstavtoget (LP-003, the user 1-12-2026: an alphabet game with the letters' sounds). Level 1, Hør og find: a
+// train comes in with three empty wagons; the voice says a letter's sound - »sss« - and the child taps the letter that
+// says it, among two (three, once it has found six). A tap on a letter says its name and sound, so a wrong one teaches too.
+// The help in three steps of the framework: »Prøv igen«, then the sound again with the right letter glowing, then the
+// answer shown. No time, no points to lose; a star for each found without the answer shown, and the full train drives
+// off. The letters of the child's own name come first - the name is the best way in. Only the voices with the sounds
+// recorded (the man and the woman): with the girl or the boy chosen, the woman speaks here ----
+const TOG_EASY = ['a', 'm', 's', 'o', 'i', 'l', 'e', 'f', 'r', 'u', 't', 'b'], TOG_ALL = 'abcdefghijklmnopqrstuvwxyzæøå'.split('');
+// (letters too near each other in sound to be told apart at the start - never asked side by side)
+const TOG_NEAR = [['b', 'p'], ['d', 't'], ['g', 'k', 'q'], ['m', 'n'], ['c', 's', 'z', 'x'], ['w', 'v', 'f'], ['e', 'æ', 'i'], ['o', 'å', 'u'], ['ø', 'y']];
+const togNear = (a, b) => a === b || TOG_NEAR.some(g => g.includes(a) && g.includes(b));
+const tog = { el: document.getElementById('togGame'), train: document.getElementById('togTrain'), opts: document.getElementById('togOpts'), want: '', filled: 0, tries: 0, right: 0, used: new Set(), token: 0, busy: false, wave: 0, idle: 0, auto: '' };
+const togLetter = l => l.toUpperCase();
+function togPick() { const name = [...new Set([...(nameInput.value || '').toLowerCase()].filter(c => TOG_ALL.includes(c)))].filter(c => !tog.used.has(c));
+  const pool = name.length ? name : (tog.right < 10 ? TOG_EASY : TOG_ALL).filter(c => !tog.used.has(c));
+  if (!pool.length) { tog.used.clear(); return togPick(); } const l = pool[Math.floor(Math.random() * pool.length)]; tog.used.add(l); return l; }
+function togTrainBuild() { tog.train.innerHTML = '<div class="tog-loco"><i class="tog-chim"></i><i class="tog-cab"></i><b></b><b></b></div>' + [0, 1, 2].map(i => `<div class="tog-car" style="--c:${NAVN_COLS[1 + (i * 2 + tog.right) % (NAVN_COLS.length - 1)]}"><span></span><b></b><b></b></div>`).join(''); }
+function togCars() { return [...tog.train.querySelectorAll('.tog-car')]; }
+function togSaySound() { if (!tog.want) return; tog.idle = 0; const l = tog.want; kidSay(navnLetter(l), ['lyd-' + l]); }
+function togAsk() { if (!game.on || game.mode !== 'tog') return; tog.busy = false; tog.tries = 0; tog.idle = 0; tog.want = togPick();
+  togCars().forEach((c, i) => c.classList.toggle('now', i === tog.filled)); const n = tog.right < 6 ? 2 : 3, opts = [tog.want];
+  const rest = (tog.right < 10 ? TOG_EASY : TOG_ALL).filter(c => !togNear(c, tog.want)).sort(() => Math.random() - .5);
+  for (const c of rest) { if (opts.length >= n) break; if (!opts.some(o => togNear(o, c))) opts.push(c); }
+  opts.sort(() => Math.random() - .5); tog.opts.innerHTML = '';
+  opts.forEach((l, i) => { const b = document.createElement('button'); b.className = 'tog-l'; b.textContent = togLetter(l); b.dataset.l = l; b.style.setProperty('--c', NAVN_COLS[(i * 3 + 1) % NAVN_COLS.length]); b.setAttribute('aria-label', l); b.onclick = () => togTap(l, b); tog.opts.append(b); });
+  const t = tog.token; setTimeout(() => { if (t === tog.token && game.on && game.mode === 'tog') togSaySound(); }, 350); }
+function togTap(l, b) { if (tog.busy || !game.on) return; soundOut()?.resume(); tog.idle = 0; const t = tog.token;
+  if (l === tog.want) { togRight(b, true); return; }
+  tog.tries++; b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); b.disabled = true;
+  // (the letter tapped says what it is, then the help: »Prøv igen«, then the right sound again with the right letter
+  // glowing, then the answer)
+  const right = tog.opts.querySelector(`[data-l="${tog.want}"]`);
+  if (tog.tries >= 3 || !tog.opts.querySelector('.tog-l:not(:disabled):not([data-l="' + tog.want + '"])') && tog.tries >= 2) { tog.busy = true; kidSay(navnLetter(l), ['bogstav-' + l, 'lyd-' + l], () => { if (t === tog.token) setTimeout(() => togRight(right, false), 250); }); return; }
+  if (tog.tries === 1) kidSay(navnLetter(l) + '. ' + T('Prøv igen.', 'Try again.'), ['bogstav-' + l, 'lyd-' + l, 'proev-igen-kort']);
+  else { right?.classList.add('help'); kidSay(navnLetter(l), ['bogstav-' + l, 'lyd-' + l], () => { if (t === tog.token) setTimeout(togSaySound, 300); }); } }
+function togRight(b, star) { tog.busy = true; const l = tog.want, car = togCars()[tog.filled], t = tog.token; tog.want = '';
+  if (car) { car.querySelector('span').textContent = togLetter(l); car.classList.remove('now'); car.classList.add('full'); }
+  b?.classList.add('yes'); tog.opts.querySelectorAll('.tog-l').forEach(x => { if (x !== b) x.classList.add('gone'); });
+  if (star) { tog.right++; addStars(1); sfx('ding'); sfx('ding', .14); } if (glbActions[GAME.cheer]) runAnim(GAME.cheer); tog.wave = 2.4;
+  kidSay(navnLetter(l), ['bogstav-' + l, 'lyd-' + l], () => { if (t !== tog.token) return; tog.filled++;
+    if (tog.filled < 3) { setTimeout(togAsk, 500); return; }
+    // (the full train: confetti, and it drives off with the letters - then a new one comes in)
+    try { confettiBurst(); } catch (e) {} sfx('ding', .1); tog.train.classList.add('out');
+    setTimeout(() => { if (t !== tog.token || !game.on) return; tog.filled = 0; tog.train.classList.remove('out'); togTrainBuild(); tog.train.classList.remove('in'); void tog.train.offsetWidth; tog.train.classList.add('in'); setTimeout(togAsk, 1300); }, 1900); }); }
+function togStart() { freeCamSoon(); bgNear.hidden = true; tog.el.hidden = false; tog.token++; tog.auto = '';
+  if (!VOICE_SOUNDS[voiceKind]) { tog.auto = voiceKind; setVoiceKind('kvinde'); } showVoiceBtns();
+  Object.assign(tog, { filled: 0, tries: 0, want: '', busy: true, wave: 0, idle: 0 }); tog.used.clear(); tog.opts.innerHTML = ''; togTrainBuild(); tog.train.classList.remove('in', 'out'); void tog.train.offsetWidth; tog.train.classList.add('in');
+  for (const id of ['staa', GAME.cheer]) loadMove(id); loadMove('vink').then(() => { if (game.on && game.mode === 'tog') { runAnim('vink'); tog.wave = 1.8; } });
+  const t = tog.token; setTimeout(() => { if (t === tog.token && game.on && game.mode === 'tog') togAsk(); }, 1500); }
+function togStop() { if (tog.el.hidden) return; bgNear.hidden = bgNow === 'bg-sol'; bgShown = ''; tog.token++; tog.el.hidden = true; tog.want = ''; kidHush();
+  if (tog.auto && voiceKind === 'kvinde') setVoiceKind(tog.auto); tog.auto = ''; }
+function togTick(dt) { if (tog.wave > 0 && (tog.wave -= dt) <= 0 && glbActions.staa) runAnim('staa');
+  // (nothing tapped for a while: the sound once more, by itself)
+  if (tog.want && !tog.busy && (tog.idle += dt) > 9) togSaySound(); }
+document.getElementById('togSay').onclick = () => { soundOut()?.resume(); togSaySound(); };
+const GAME_NAMES = [['hop', 'Hop over bolden'], ['skate', 'Skateboard'], ['snow', 'Snowboard'], ['island', 'Skattejagt'], ['sea', 'Svømmeverden'], ['space', 'Rumrejse'], ['hide', 'Gemmeleg'], ['pk', 'Straffespark'], ['skihop', 'Skihop'], ['cypher', 'Cypher'], ['studio', 'Dansestudie'], ['navn', 'Mit navn'], ['klok', 'Lær klokken'], ['tog', 'Bogstavtoget']];
 // (the trophy shelf in the stars sheet: one row for each game with worlds, a cup for each world - gold with the world's
 // sign when its jar was filled, pale with the jar's progress under it when not yet; each child's own)
 function trophySvg(won, col) { const g = won ? ['#FFE27A', '#FFB020', '#D98A00'] : ['#EEEAF6', '#DDD6EC', '#C4BBD8'];
@@ -8682,6 +8778,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; glb && (glb.rotation.y = spinAngle);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.21.3 (2a9f7f5)</div>
+<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.21.3 (b9e8d81)</div>
 </body>
 </html>
