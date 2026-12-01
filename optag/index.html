@@ -167,6 +167,10 @@ const get = async (k, diskOnly) => { if (!diskOnly && mem.has(k)) return mem.get
   if (!r) return null; return r instanceof Blob ? r : new Blob([r.bytes], { type: r.type || 'audio/wav' }); };
 const keys = async () => { const out = new Set(mem.keys()), d = await db; if (d) await new Promise(ok => { try { const q = d.transaction('lyd').objectStore('lyd').getAllKeys(); q.onsuccess = () => { for (const k of q.result) out.add(k); ok(); }; q.onerror = () => ok(); } catch (e) { ok(); } }); return [...out]; };
 function noSave() { if (!saveOk) return; saveOk = false; for (const el of document.querySelectorAll('.saveWarn')) el.hidden = false; }
+// (a direct link for one voice and only some pieces (1-12-2026) - ?stemme=kvinde&kun=hej-jeg-hedder,ord- : the voice chosen at
+// once, and only the pieces whose name starts with one of the words in kun - those the game is still missing for that voice)
+const Q = new URLSearchParams(location.search), ONLY = (Q.get('kun') || '').split(',').filter(Boolean);
+if (ONLY.length) { const keep = SCRIPT.filter(s => ONLY.some(o => s[1].startsWith(o))); if (keep.length) SCRIPT.splice(0, SCRIPT.length, ...keep); }
 const USED = new Set(SCRIPT.map(s => s[1]));
 async function loadHave() { have = new Set((await keys()).filter(k => k.startsWith(voice + '/')).map(k => k.slice(voice.length + 1)).filter(k => USED.has(k))); }
 
@@ -174,6 +178,7 @@ async function loadHave() { have = new Set((await keys()).filter(k => k.startsWi
 for (const [id, name, sub, child] of VOICES) { const b = document.createElement('button'); b.dataset.v = id; b.innerHTML = `${name}<small>${sub}</small>`;
   b.onclick = async () => { voice = id; document.querySelectorAll('#voices button').forEach(x => x.classList.toggle('on', x === b)); $('okRow').hidden = !child; await loadHave();
     $('voiceNote').textContent = have.size ? `${have.size} af ${SCRIPT.length} stykker er allerede optaget med denne stemme – I fortsætter, hvor I slap.` : ''; check(); }; $('voices').append(b); }
+if (Q.get('stemme')) document.querySelector(`#voices button[data-v="${CSS.escape(Q.get('stemme'))}"]`)?.click();
 const check = () => { const child = VOICES.find(v => v[0] === voice)?.[3]; $('startBtn').disabled = !voice || (child && !$('okBox').checked); };
 $('okBox').onchange = check;
 $('startBtn').onclick = async () => { await openMic(); at = SCRIPT.findIndex(s => !have.has(s[1])); if (at < 0) at = 0; show('rec'); showPiece(); };
