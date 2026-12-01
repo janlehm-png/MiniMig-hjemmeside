@@ -2678,7 +2678,8 @@ async function loadHair(name, list = hairTexs, colourPart = 'hair', extra = {}) 
 var styleLists = () => ({ head: [HEADS, headNow, setHead], hair: [HAIRS, hairNow, setHair], eyes: [EYES, eyesNow, setEyes], brows: [BROWS, browsNow, setBrows], mouth: [MOUTHS, mouthNow, setMouth], pynt: [PYNT, pyntNow.map(k => 'pynt-' + k), setPynt], nose: [NOSES, noseNow, setNose], item: [ITEMS, itemNow, n => { petPick = false; setItem(n); showSwatches(); }, [PETS, petNow, n => { petPick = true; setPet(n); showSwatches(); }, 'dyr', petNow ? PET_TOYS_LIST() : null]], bg: [BGS, bgNow, setBg], ears: [EARS, earsNow, setEars, [EARRINGS, earringsNow, setEarrings, 'oerering']],
   ...Object.fromEntries(Object.entries(GARMENTS).map(([part, G]) => [part, [G.items.filter(i => !i[2]?.winter), G.now, n => setGarment(part, n)]])),
   // (Vintertøj - Viola, Ø12: the snowsuit, the winter hat, the scarf and the mittens in one row, each on or off by itself)
-  vinter: (() => { const items = Object.values(GARMENTS).flatMap(G => G.items.filter(i => i[2]?.winter).map(i => [i[0], i[1]])); return [items, items.map(i => i[0]).filter(n => GARMENTS[gearPart(n)].now === n), n => { const part = gearPart(n); winterNow = { hat: 'vhue', neck: 'vhals', gloves: 'vvanter' }[part] || 'suit'; setGarment(part, GARMENTS[part].now === n ? '' : n); showSwatches(); }]; })(),
+  // (and the snow boots too - the user, 01-12-2026: also under Vintertøj, not only under Udstyr › Sne)
+  vinter: (() => { const items = Object.values(GARMENTS).flatMap(G => G.items.filter(i => i[2]?.winter || i[0] === 'sko-ski').map(i => [i[0], i[1]])); return [items, items.map(i => i[0]).filter(n => GARMENTS[gearPart(n)].now === n), n => { const part = gearPart(n); winterNow = { hat: 'vhue', neck: 'vhals', gloves: 'vvanter', shoe: 'shoe' }[part] || 'suit'; setGarment(part, GARMENTS[part].now === n ? '' : n); showSwatches(); }]; })(),
   // (Udstyr - the user, 11-11-2026: suits and gear in one tab. The suits above, the goggles and snorkel in a row under
   // them - taken out of Briller; what is chosen here is what the figure puts on by itself for the game, see dressFor)
   glasses: [GARMENTS.glasses.items.filter(i => !i[2]?.goggles), GARMENTS.glasses.now, n => setGarment('glasses', n)],
@@ -3598,6 +3599,9 @@ function makeCloth(name, part, opts) {
   const bsi = geo.attributes.skinIndex, bsw = geo.attributes.skinWeight, bones = body.skeleton.bones, corners = geo.attributes.position.count;
   const pants = part === 'pants' || !!opts.trunks, socks = part === 'socks' || (part === 'shoe' && opts.made), hipY = hairBase.hipY, top = hipY + (opts.rise ?? .06) * H, crotch = hipY - .06 * H, side = p => Math.abs(p[0] - K.mid), clamp = v => Math.min(1, Math.max(0, v));
   const arms = new Set(bones.flatMap((b, j) => /Arm|Hand/.test(b.name) ? [j] : [])), armPt = new Uint8Array(pts.length / 6);
+  // (the snowsuit's cuff ribs: round the forearm near the wrist, its middle there measured once for each arm)
+  const armMid = !opts.puffy ? [] : [-1, 1].map(sg => { let y = 0, z = 0, n = 0; for (let j = 0; j < pts.length / 6; j++) { const x = pts[j * 6] - K.mid; if (Math.sign(x) === sg && Math.abs(x) > K.wristX - .04 * H && Math.abs(x) < K.wristX - .005 * H) { y += pts[j * 6 + 1]; z += pts[j * 6 + 2]; n++; } } return n ? [y / n, z / n] : [0, 0]; });
+  const cuffRib = p => { const [y, z] = armMid[p[0] < K.mid ? 0 : 1]; return Math.cos(Math.atan2(p[1] - y, p[2] - z) * 14); };
   const quilt = p => Math.abs(Math.sin(Math.PI * (side(p) > K.shoulderX ? side(p) : p[1]) / (.05 * H))); // (the snowsuit's puffs, see opts.puffy)
   for (let j = 0; j < armPt.length; j++) { let a = 0; for (let c = 0; c < 4; c++) if (arms.has(bsi.getComponent(j, c))) a += bsw.getComponent(j, c); armPt[j] = a > .5; }
   // (its edges: f is under 0 inside; fold: the cloth turned up there, how far; bare: how far in from it the body stays -
@@ -3617,9 +3621,12 @@ function makeCloth(name, part, opts) {
     // (the snowsuit: thicker, and quilted - puffed out between seams every so far: round the body and legs level, round
     // the arms along them. quilt: 0 at a seam, 1 in the middle of a puff - its shade drawn from it too, see below)
     if (opts.puffy) out = p => (.014 + .005 * quilt(p)) * H;
+    // (its sleeves end in a ribbed cuff close round the wrist - the user, 01-12-2026: the last .025 of the height of the
+    // sleeve thin and with fine ribs along it, going over smoothly to the puffed sleeve; see cuffRib)
+    if (opts.puffy) { const puff = out, end = K.wristX - .006 * H; out = p => { const d = end - side(p); if (side(p) < K.shoulderX || d > .04 * H) return puff(p); const r = .0055 * H + .0009 * H * cuffRib(p), k = Math.min(1, Math.max(0, (d - .025 * H) / (.015 * H))); return r + (puff(p) - r) * k * k * (3 - 2 * k); }; }
     // (the snowsuit's sleeves end at the wrists, a cuff turned up - the user, 01-12-2026: it went over the hands as the space
     // suit does, so the mittens were inside it and could not be seen, nor taken off)
-    if (opts.puffy) edges.push({ f: p => side(p) - (K.wristX - .006 * H), fold: .012 * H, bare: .006 * H });
+    if (opts.puffy) edges.push({ f: p => side(p) - (K.wristX - .006 * H), bare: .006 * H });
     // (and its legs right down to the feet - they were too short)
     if (opts.puffy) edges[1] = { f: p => .048 * H - p[1], fold: .012 * H, bare: .008 * H }; }
   // (gloves: the hands and a little of the wrist, close on the skin, their end turned up as a cuff)
@@ -3782,12 +3789,12 @@ function makeCloth(name, part, opts) {
   if (opts.swim || opts.puffy) { const k = Float32Array.from(list, c => (c.p[1] < hipY + .1 * H && edges.every(e => -e.f(c.p) > .012 * H)) ? 1 : 0), orig = wp.slice(), t2 = new Float32Array(m * 3);
     for (let it = 0; it < (opts.puffy ? 70 : 24); it++) { t2.set(wp); for (let i = 0; i < m; i++) { if (!k[i] || nbs[i].length < 3) continue; let x = 0, y = 0, z = 0; for (const j of nbs[i]) { x += t2[j * 3]; y += t2[j * 3 + 1]; z += t2[j * 3 + 2]; } const q = nbs[i].length;
       for (const [e, v] of [x, y, z].entries()) wp[i * 3 + e] += (v / q - wp[i * 3 + e]) * .5;
-      const d = (wp[i * 3] - orig[i * 3]) * dir[i * 3] + (wp[i * 3 + 1] - orig[i * 3 + 1]) * dir[i * 3 + 1] + (wp[i * 3 + 2] - orig[i * 3 + 2]) * dir[i * 3 + 2]; if (d < 0) for (let e = 0; e < 3; e++) wp[i * 3 + e] -= d * dir[i * 3 + e]; } } }
+      const d = (wp[i * 3] - orig[i * 3]) * dir[i * 3] + (wp[i * 3 + 1] - orig[i * 3 + 1]) * dir[i * 3 + 1] + (wp[i * 3 + 2] - orig[i * 3 + 2]) * dir[i * 3 + 2], lim = opts.puffy ? -.01 * H : 0; if (d < lim) for (let e = 0; e < 3; e++) wp[i * 3 + e] -= (d - lim) * dir[i * 3 + e]; } } } // (the snowsuit a little inwards too - the user, 01-12-2026: the shorts' step still stood out; it is thick enough)
   list.forEach((c, i) => { n.fromArray(dir, i * 3); w.fromArray(wp, i * 3); U.set([(w.x + w.z) * 3, w.y * 3], i * 2);
     // (shades: a pocket, and the trimmed edges)
     const rim = hood && opts.hood ? hood(c.p) : 0, shade = (pocket && opts.pocket && !opts.relief && pocket(c.p) ? .8 : 1) * (rim > 0 && rim < .1 ? .92 : 1) * (opts.hood && (b => b > HOOD_A0 && -edges[1].f(c.p) < hoodGap(b, H) - .002 * H)(Math.abs(Math.atan2(c.p[0] - K.mid, c.p[2] - K.nz))) ? .68 : 1) /* (the hood's inside: inside the rim only, ending where it ends - out past it, over the shoulders, it was too dark; the user, 11-11-2026) */ *(edges.some(e => e.trim && -e.f(c.p) < .018 * H) ? .55 : 1) * (c.fold !== undefined ? 1.45 : 1); C.set([shade, shade, shade], i * 3); // (the fold a lighter shade of the cloth)
     // (a space suit's darker rings: round the neck and round the ankles)
-    if (opts.space) { const y = c.p[1], k = (y > K.neckY - .012 * H ? .5 : 1) * (opts.puffy ? .8 + .2 * Math.sqrt(quilt(c.p)) : 1) * (opts.puffy && Math.abs(c.p[0] - K.mid) < .004 * H && c.p[2] > K.cz && y > hipY && y < K.neckY - .02 * H ? .7 : 1); C.set([k, k, k], i * 3); } // (and the snowsuit's zip down the front, a darker line)
+    if (opts.space) { const y = c.p[1], k = (y > K.neckY - .012 * H ? .5 : 1) * (opts.puffy ? (side(c.p) > K.shoulderX && K.wristX - .006 * H - side(c.p) < .025 * H ? .86 + .08 * cuffRib(c.p) : .8 + .2 * Math.sqrt(quilt(c.p))) : 1) * (opts.puffy && Math.abs(c.p[0] - K.mid) < .004 * H && c.p[2] > K.cz && y > hipY && y < K.neckY - .02 * H ? .7 : 1); C.set([k, k, k], i * 3); } // (and the snowsuit's zip down the front, a darker line)
     // (socks: their picture once from the floor (0) to their top (1), so the stripe lies level round the leg)
     if (socks) U[i * 2 + 1] = c.p[1] / (opts.top * H);
     w.applyMatrix4(inv); P.set([w.x, w.y, w.z], i * 3); n.transformDirection(inv); N.set([n.x, n.y, n.z], i * 3);
@@ -8675,6 +8682,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; glb && (glb.rotation.y = spinAngle);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.21.3 (80ea09f)</div>
+<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.21.3 (a0208e5)</div>
 </body>
 </html>
