@@ -4487,7 +4487,7 @@ let typedName = nameInput.value, greeted = '';
 // or the keyboard closed greet at once. Written on after a greeting, the whole name is greeted again when done)
 const KNOWN_NAMES = new Set('adam agnes ahmad aksel albert alberte alexander alfred ali alice alma alvin amalie amira anders andrea anna anton aria aron arthur asger asta astrid august augusta aura ava axel aya bastian bella benjamin bertha bertil bertram bjørn bo camilla carl caroline cecilie celina christian clara dagmar daniel ebba eigil ejner elena elias elin elisabeth ella ellen ellie ellinor elliot elvira emil emilie emily emma erik esben ester esther fatima felix filippa frederik freja frida frigg gry gunnar gustav hannah hanne hans harald hedvig henrik hilda hjalte hugo ib iben ida ingeborg ingrid isabel isabella isak ivar jacob jakob jan jens jesper johan johanne johannes jonas josefine julie juna kaj kamma karl karla karoline kasper konrad kristian lars lauge laura laurits lea leo leon leonora liam lily line liv liva loke louie louise luca lucas lucia ludvig lukas luna lykke lærke mads magnus maja malik malou malthe maria marie marius marley martin mathias mathilde max merle mia mikkel mille milo mira mohammed molly morten muhammad mynte naja nanna naomi niels nikolaj noah nora nova ole olga oliver olivia omar oscar oskar otto penelope peter philip rasmus rebecca ronja rosa saga sana sander sara sebastian selma signe sigrid sigurd silas silje silke sofia sofie stella storm svend sylvester søren teo thea theo thomas thor tilde tobias trine valdemar vera victor victoria vigga viggo viktor villads vilma vincent viola walther william yasmin yusuf zoe'.split(' '));
 const knownName = n => { const k = n.trim().toLowerCase(); if (!k) return false; try { if (players.list.some(p => (p.name || '').trim().toLowerCase() === k)) return true; } catch (e) {} return KNOWN_NAMES.has(k); };
-nameInput.addEventListener('input', () => { nameNow = nameInput.value; chestName(); showRec(); clearTimeout(sayTimer); const v = nameInput.value;
+nameInput.addEventListener('input', () => { soundOut()?.resume(); ttsUnlock(); nameNow = nameInput.value; chestName(); showRec(); clearTimeout(sayTimer); const v = nameInput.value;
   if (v.length === typedName.length + 1 && v.startsWith(typedName) && /\p{L}/u.test(v.at(-1))) typedLetter(v.at(-1), v.length - 1); typedName = v;
   if (v.trim() && v.trim() !== greeted) sayTimer = setTimeout(() => sayName(true), knownName(v) ? 1600 : 4000); });
 nameInput.addEventListener('blur', () => { clearTimeout(sayTimer); const v = nameInput.value.trim(); if (v && v !== greeted) sayName(true); });
@@ -4499,12 +4499,18 @@ let sayTimer = 0, sayOpen = false, playing = null;
 const VOICE_KEY = 'minimig-test.stemmer', voices = (() => { try { return JSON.parse(localStorage.getItem(VOICE_KEY)) || {}; } catch (e) { return {}; } })();
 const voiceFor = n => voices[n.trim().toLowerCase()];
 function sayName(quick) { clearTimeout(sayTimer); greeted = nameInput.value.trim(); if (game.on && game.mode === 'navn') { navnSpell(quick); return; } const n = nameInput.value.trim(); if (!n || !sound.voice) return; const own = voiceFor(n);
-  if (own) { playOwn(own); return; }
-  greetName(n); }
+  greetName(n, own); }
 // (»Hej! Jeg hedder …« in the recorded voice where it is recorded, and only the name itself in the device's voice - the
 // user, 1-12-2026: the whole greeting came in another voice than the man's. Not yet recorded: all of it by the device)
 const GREET_REC = new Set(['mand']);
-async function greetName(n) { if (LANG !== 'en' && VOICE_CLIPS[voiceKind] && GREET_REC.has(voiceKind)) { await kidSayWait('Hej! Jeg hedder', ['hej-jeg-hedder']); await kidSayWait(n + '.'); return; }
+// (1-12-2026, the user on the iPad: the device's voice was much lower than the recorded one, with a crackle at each change
+// between them. So the recorded words are played softer beside the device's voice, the device says the name only once,
+// and where the name is recorded - »Indtal selv« - it is the recording that says it, and the whole greeting is people's voices)
+const GREET_GAIN = .55;
+function clipsWait(keys, gain) { return new Promise(res => { const t = setTimeout(res, 4000); kidHush(); kidClips(keys, () => { clearTimeout(t); res(); }, gain).catch(() => { clearTimeout(t); res(false); }); }); }
+async function greetName(n, own = voiceFor(n)) { const rec = LANG !== 'en' && VOICE_CLIPS[voiceKind] && GREET_REC.has(voiceKind) && sound.voice;
+  if (rec && (await clipsWait(['hej-jeg-hedder'], own ? 1 : GREET_GAIN)) !== false) { if (own) await playOwnWait(own); else await kidSayWait(n + '.'); return; }
+  if (own) { await playOwnWait(own); return; }
   await kidSayWait(T(`Hej! Jeg hedder ${n}.`, `Hi! My name is ${n}.`)); }
 // (the figure's voice: a girl's or a boy's, chosen with the little faces in Lær klokken and kept on the device - the user,
 // 29-11-2026: less like a robot, a girl and a boy of 3-6 years, recorded. Where a sentence is recorded - lyd/stemme-pige/,
@@ -4526,10 +4532,10 @@ let voiceKind = (() => { try { return localStorage.getItem(VOICE_KIND_KEY) || 'p
 function setVoiceKind(k) { voiceKind = k; try { localStorage.setItem(VOICE_KIND_KEY, k); } catch (e) {} }
 const kidTalking = () => !!clipsOn || !!window.speechSynthesis?.speaking;
 function kidHush() { try { speechSynthesis.cancel(); } catch (e) {} if (clipsOn) { clipsOn.forEach(s => { try { s.stop(); } catch (e) {} }); clipsOn = null; } }
-async function kidClips(keys, done) { const ctx = soundOut(); await ctx.resume();
+async function kidClips(keys, done, gain = 1) { const ctx = soundOut(); await ctx.resume(); let out = ctx.destination; if (gain !== 1) { out = ctx.createGain(); out.gain.value = gain; out.connect(ctx.destination); }
   const bufs = await Promise.all(keys.map(k => { const u = clipUrl(k); if (!clipBufs.has(u)) { const p = fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.arrayBuffer(); }).then(ab => new Promise((ok, bad) => { const q = ctx.decodeAudioData(ab, ok, bad); if (q?.then) q.then(ok, bad); }));
     clipBufs.set(u, p); p.catch(() => clipBufs.delete(u)); } return clipBufs.get(u); }));
-  let at = ctx.currentTime + .05; const list = clipsOn = bufs.map(b => { const s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination); s.start(at); at += b.duration + .06; return s; });
+  let at = ctx.currentTime + .05; const list = clipsOn = bufs.map(b => { const s = ctx.createBufferSource(); s.buffer = b; s.connect(out); s.start(at); at += b.duration + .06; return s; });
   list[list.length - 1].onended = () => { if (clipsOn === list) clipsOn = null; done?.(); }; }
 function kidSay(text, keys, done) { if (!sound.voice) { if (done) setTimeout(done, 500); return; } kidHush();
   if (keys?.length && LANG !== 'en' && VOICE_CLIPS[voiceKind]) { kidClips(keys, done).catch(() => { clipsOn = null; kidSpeak(text, done); }); return; } kidSpeak(text, done); }
@@ -4549,6 +4555,7 @@ function showRec(note) { const has = !!voiceFor(nameInput.value || ''); recDel.h
 // right after the recording: an iPad will not start a plain sound that no tap started, and the recording stops by
 // itself after four seconds; the user, 03-11-2026)
 const soundOut = () => { try { return game.audio ??= new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } };
+function playOwnWait(url) { return new Promise(res => { const t = setTimeout(res, 6000); playOwn(url).then(() => { const p = playing; if (p) { const end = () => { clearTimeout(t); res(); }; if ('onended' in p) p.onended = end; else res(); } else res(); }); }); }
 async function playOwn(url) { try { playing?.stop?.(); playing?.pause?.(); } catch (e) {}
   try { const ctx = soundOut(); await ctx.resume(); const buf = await ctx.decodeAudioData(await (await fetch(url)).arrayBuffer()), src = ctx.createBufferSource();
     src.buffer = buf; src.connect(ctx.destination); src.start(); playing = src; }
@@ -8069,7 +8076,7 @@ async function navnSpell(quick) { const n = nameInput.value.trim(), t = ++navn.t
   for (let i = 0; i < chars.length && !quick; i++) { if (!/\p{L}/u.test(chars[i])) continue; navnLight(i); await kidSayWait(navnLetter(chars[i]), ['bogstav-' + chars[i].toLowerCase()]); if (t !== navn.token || !game.on) return; await new Promise(r => setTimeout(r, 140)); }
   navnLight(-1, true); if (glbActions[GAME.cheer]) runAnim(GAME.cheer); navn.wave = 2.6; const own = voiceFor(n);
   if (!navn.done.has(n.toLowerCase())) { navn.done.add(n.toLowerCase()); addStars(1); sfx('ding'); sfx('ding', .14); }
-  if (own) { await new Promise(r => setTimeout(r, 350)); if (t === navn.token) playOwn(own); } else { await kidSayWait(n + '!'); if (t === navn.token && game.on) await greetName(n); } }
+  await new Promise(r => setTimeout(r, 300)); if (t === navn.token && game.on) await greetName(n, own); }
 function navnStart() { freeCamSoon(); bgNear.hidden = true; /* (only the blurred picture, as in Lær klokken) */ navn.el.hidden = false; navn.home ??= [navn.box.parentNode, navn.box.nextSibling]; navn.el.insertBefore(navn.box, navn.el.querySelector('.navn-voices')); navn.box.hidden = false; showVoiceBtns(); navnSign(); showRec(); navn.wave = 0;
   for (const id of ['staa', GAME.cheer]) loadMove(id); loadMove('vink').then(() => { if (game.on && game.mode === 'navn') { runAnim('vink'); navn.wave = 1.8; } });
   // (a welcome first - the user, 29-11-2026, as in Lær klokken - then the name spelled, if there is one)
@@ -8570,6 +8577,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; glb && (glb.rotation.y = spinAngle);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.21.3 (35a4572)</div>
+<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.21.3 (69bf252)</div>
 </body>
 </html>
