@@ -8070,14 +8070,29 @@ const KLOK_WORDS = [['et', 'one'], ['to', 'two'], ['tre', 'three'], ['fire', 'fo
 const KLOK_DAY = { 7: ['☀️', 'Så står vi op!', 'Time to get up!'], 12: ['🥪', 'Så spiser vi frokost!', 'Time for lunch!'], 6: ['🍝', 'Så spiser vi aftensmad!', 'Time for dinner!'], 8: ['🌙', 'Så er det sengetid!', 'Time for bed!'] };
 // (Let - the tortoise - is practice for the half and quarter hours, the user 29-11-2026: four dots were hard to grasp. The
 // hour stands still; only the long hand is asked for, as parts of a cake - a quarter, half, three quarters of it)
-const KLOK_MINS = { 'niveau-meget-let': [0], 'niveau-let': [30, 15, 45], 'niveau-mellem': [0, 30], 'niveau-svaer': [0, 30, 15], 'niveau-meget-svaer': [0, 30, 15, 45] };
-const klokPractice = () => game.level === 'niveau-let';
+// ---- The learning games' three levels (LP-003 framework, the user 1-12-2026: the framework has three levels, the motion
+// games five - five was too many to choose among in the learning games). In Lær klokken and Bogstavtoget the level
+// button offers three; the motion games keep their five (there the level is speed, not learning). Inside each level the
+// difficulty follows the child, as the framework asks: three right in a row without help and the next task is a step
+// harder; the answer shown and it goes a step back. The level is never shown as a mark or a rank - only the same pictures
+// as before, and the grown-up can always choose it ----
+const LEARN_GAMES = ['klok', 'tog'], LEARN_LEVELS = [['niveau-meget-let', 'Let'], ['niveau-mellem', 'Mellem'], ['niveau-meget-svaer', 'Svær']];
+const learnLvl = () => ({ 'niveau-meget-let': 0, 'niveau-let': 0, 'niveau-mellem': 1, 'niveau-svaer': 2, 'niveau-meget-svaer': 2 })[game.level] ?? 0;
+const adapt = { step: 0, streak: 0 };
+function adaptReset() { adapt.step = 0; adapt.streak = 0; }
+function adaptRight(max) { if (++adapt.streak >= 3 && adapt.step < max) { adapt.step++; adapt.streak = 0; } }
+function adaptMiss() { adapt.streak = 0; if (adapt.step > 0) adapt.step--; }
+// (Lær klokken's steps: Let - the little hand alone, then whole hours with both hands; Mellem - whole and half hours, then the
+// cake practice of the quarters; Svær - quarter past, then quarter to as well)
+const KLOK_STEPS = [[{ mins: [0], easy: true }, { mins: [0] }], [{ mins: [0, 30] }, { mins: [30, 15, 45], practice: true }], [{ mins: [0, 30, 15] }, { mins: [0, 30, 15, 45] }]];
+const klokCfg = () => { const l = KLOK_STEPS[learnLvl()]; return l[Math.min(adapt.step, l.length - 1)]; };
+const klokPractice = () => !!klokCfg().practice;
 const KLOK_CAKE = { 15: ['Kan du vise et kvarter? Det er en fjerdedel af kagen.', "Can you show a quarter of an hour? That's a quarter of the cake."], 30: ['Kan du vise en halv time? Det er halvdelen af kagen.', "Can you show half an hour? That's half the cake."], 45: ['Kan du vise tre kvarter? Det er tre fjerdedele af kagen.', "Can you show three quarters of an hour? That's three quarters of the cake."] };
 // (a cake, a part of it coloured: m minutes of the hour - 0 is the whole cake - drawn round 0,0 with radius r)
 const cakePath = (m, r) => { const f = m ? m / 60 : 1; if (f >= 1) return `M0 ${-r}A${r} ${r} 0 1 1 0 ${r}A${r} ${r} 0 1 1 0 ${-r}Z`; const a = f * 2 * Math.PI; return `M0 0L0 ${-r}A${r} ${r} 0 ${f > .5 ? 1 : 0} 1 ${(Math.sin(a) * r).toFixed(2)} ${(-Math.cos(a) * r).toFixed(2)}Z`; };
 const cakeSvg = m => `<svg viewBox="-13 -13 26 26" style="height:1.05em;vertical-align:-.15em"><circle r="12" fill="#FFFFFF" stroke="#1E2A5A" stroke-width="2.5"/><path d="${cakePath(m, 10.5)}" fill="#FF9F1C"/></svg>`;
 const klok = { el: document.getElementById('klok'), svg: document.getElementById('klokSvg'), mini: document.getElementById('klokMini'), t: 12, to: 12, want: 0, last: 0, phase: '', wait: 0, tries: 0, wave: 0, settle: -1, tapped: 0, idle: 0, built: false };
-const klokEasy = () => KLOK_MINS[game.level].length === 1;
+const klokEasy = () => !!klokCfg().easy;
 const klokNum = h => ((h - 1) % 12 + 12) % 12 + 1;
 // (a time, in quarters: 12.5 is half past twelve - "halv et" - and so on)
 const klokHM = t => { const q = Math.round(t * 4) / 4; return [klokNum(Math.floor(q)), Math.round((q - Math.floor(q)) * 60) % 60]; };
@@ -8111,14 +8126,14 @@ function klokBuild() { if (klok.built) return; klok.built = true; const NS = 'ht
 function freeCamSoon() { freeCamStart(); requestAnimationFrame(() => requestAnimationFrame(() => { if (game.on && game.freeCam) freeCamStart(); })); setTimeout(() => { if (game.on && game.freeCam) freeCamStart(); }, 250); }
 function freeCamStart() { if (!game.on) return; const [cx, cy, cz, tx, ty, tz] = MODES[game.mode].cam(wideCam()); camera.position.set(cx, cy, cz); controls.target.set(tx, ty, tz); camera.lookAt(controls.target); controls.enabled = true; controls.maxDistance = game.mode === 'tog' ? 18 : 12; game.freeCam = true; }
 addEventListener('resize', () => { if (game.on && game.freeCam) freeCamStart(); });
-function klokStart() { klokBuild(); freeCamSoon(); bgNear.hidden = true; /* (only the blurred picture over the whole screen - the sharp one stood out to the left, the figure in the middle; the user 30-11-2026) */ klok.el.hidden = false; klok.mini.hidden = false; klok.el.classList.toggle('easy', klokEasy()); klok.el.classList.toggle('practice', klokPractice()); showVoiceBtns(); Object.assign(klok, { t: 12, to: 12, last: 0, phase: '', tries: 0, wave: 0, settle: -1, drag: false }); klokHands();
+function klokStart() { adaptReset(); klokBuild(); freeCamSoon(); bgNear.hidden = true; /* (only the blurred picture over the whole screen - the sharp one stood out to the left, the figure in the middle; the user 30-11-2026) */ klok.el.hidden = false; klok.mini.hidden = false; klok.el.classList.toggle('easy', klokEasy()); klok.el.classList.toggle('practice', klokPractice()); showVoiceBtns(); Object.assign(klok, { t: 12, to: 12, last: 0, phase: '', tries: 0, wave: 0, settle: -1, drag: false }); klokHands();
   for (const id of ['staa', GAME.cheer]) loadMove(id); loadMove('vink').then(() => { if (game.on && game.mode === 'klok' && klok.phase === 'ask') { runAnim('vink'); klok.wave = 1.8; } });
   // (a welcome first, then the first question - the user, 29-11-2026. Not when only the level was changed: then the game is
   // started again at once, within a moment of stopping)
   const fresh = performance.now() - (klok.stopped || -1e9) > 2500; klokAsk(fresh);
   if (fresh) kidSay(T('Hej! Skal vi prøve at finde ud af, hvad klokken er?', "Hi and welcome! Shall we find out together what time it is?"), ['velkommen-klok'], () => setTimeout(klokAskSay, 300)); }
 function klokStop() { if (klok.el.hidden) return; bgNear.hidden = bgNow === 'bg-sol'; bgShown = ''; klok.stopped = performance.now(); klok.el.hidden = true; klok.mini.hidden = true; klok.phase = ''; klok.drag = false; kidHush(); }
-function klokAsk(quiet) { const mins = KLOK_MINS[game.level]; let w, n = 0;
+function klokAsk(quiet) { const mins = klokCfg().mins; let w, n = 0; klok.el.classList.toggle('easy', klokEasy()); klok.el.classList.toggle('practice', klokPractice());
   if (klokPractice()) { const h0 = Math.floor(Math.round(klok.to * 4) / 4 + 1e-6); klok.to = h0; let m; do m = mins[Math.floor(Math.random() * mins.length)]; while (++n < 20 && m === klokHM(klok.last)[1]); w = h0 + m / 60; }
   else if (klok.again != null && --klok.againIn <= 0 && mins.includes(klokHM(klok.again)[1]) && !klokSame(klok.again, klok.to)) { w = klok.again; klok.again = null; }
   else do { const h = 1 + Math.floor(Math.random() * 12), m = mins[n < 6 ? Math.floor(Math.random() * mins.length) : 0]; w = h + m / 60; n++; } while (n < 40 && (klokSame(w, klok.last) || klokSame(w, klok.to)));
@@ -8157,10 +8172,10 @@ function klokSettled() { const [, mNow] = klokHM(klok.to), [, mWant] = klokHM(kl
 // (the help in three steps - LP-003 framework, 30-11-2026: "Prøv igen", then the right number blinks, and at the third
 // wrong answer the clock shows the time itself - the hands go there and the time is said - with no star; the same time
 // comes again two questions later)
-function klokShow() { const w = klok.want; klok.phase = 'show'; klok.settle = -1; klok.wait = 3.4; klok.max = 10; klok.last = w; klok.again = w; klok.againIn = 2; klokHelp();
+function klokShow() { adaptMiss(); const w = klok.want; klok.phase = 'show'; klok.settle = -1; klok.wait = 3.4; klok.max = 10; klok.last = w; klok.again = w; klok.againIn = 2; klokHelp();
   klok.to += ((w - klok.to) % 12 + 12) % 12; klok.mini.textContent = klokDigital(w); if (klokPractice()) return; const [txt, keys] = klokWords(w); kidSay(txt.charAt(0).toUpperCase() + txt.slice(1) + '.', keys); }
 function klokHelp() { const [h, m] = klokHM(klok.want); if (!klokPractice()) klok.nums[m >= 30 ? klokNum(h) : h]?.classList.add('help'); if (!klokEasy()) klok.qs[m]?.classList.add('help'); }
-function klokRight() { const [h, m] = klokHM(klok.want); klok.phase = 'right'; klok.wait = 2.6; klok.max = 10; klok.last = klok.want; klok.nums.forEach(x => x?.classList.remove('help')); klok.qs.forEach(x => x?.classList.remove('help'));
+function klokRight() { if (!klok.tries) adaptRight(KLOK_STEPS[learnLvl()].length - 1); const [h, m] = klokHM(klok.want); klok.phase = 'right'; klok.wait = 2.6; klok.max = 10; klok.last = klok.want; klok.nums.forEach(x => x?.classList.remove('help')); klok.qs.forEach(x => x?.classList.remove('help'));
   klok.nums[h]?.classList.add('ok'); klok.mini.classList.add('ros'); sfx('ding'); sfx('ding', .14); addStars(1); runAnim(GAME.cheer); klok.wave = 0;
   const day = m === 0 && KLOK_DAY[h]; document.getElementById('klokDay').textContent = day ? day[0] : ''; const [txt, keys] = klokWords(klok.want);
   // (said a moment after the dings, not under them, and the next question only once it is said - the user, 29-11-2026: a short
@@ -8242,7 +8257,10 @@ const TOG_WORDS = { bil: 'b', dukke: 'd', gris: 'g', hund: 'h', jul: 'j', kat: '
 const TOG_WORD_SAY = { naese: 'næse', raev: 'ræv' };
 const tog = { el: document.getElementById('togGame'), opts: document.getElementById('togOpts'), want: '', filled: 0, tries: 0, right: 0, used: new Set(), token: 0, busy: false, wave: 0, idle: 0, auto: '', kind: 'lyd', word: '', row: null, gap: 0,
   world: null, train: null, cars: [], x: 0, to: 0, v: 0, smoke: [], puff: 0, pops: [], q: null };
-const togLevel = () => ['niveau-meget-let', 'niveau-let', 'niveau-mellem', 'niveau-svaer', 'niveau-meget-svaer'].indexOf(game.level);
+// (its steps: Let - a sound among two easy letters, then among three; Mellem - among three of all 29, then the gap in the
+// alphabet; Svær - the gap in the alphabet, then the word's first letter)
+const TOG_STEPS = [[{ kind: 'lyd', n: 2, easy: true }, { kind: 'lyd', n: 3, easy: true }], [{ kind: 'lyd', n: 3 }, { kind: 'abc', n: 3 }], [{ kind: 'abc', n: 3 }, { kind: 'ord', n: 3 }]];
+const togCfg = () => { const l = TOG_STEPS[learnLvl()]; return l[Math.min(adapt.step, l.length - 1)]; };
 const togLetter = l => l.toUpperCase();
 // ---- the thick 3D letters: each drawn once on a canvas in the device's round bold letters, its outline traced
 // (marching squares), and the outline pushed out to a block with soft rounded edges - no font file needed, every letter
@@ -8303,8 +8321,8 @@ function togSay() { tog.idle = 0; const l = tog.want; if (!l) return;
   else kidSay(navnLetter(l), ['lyd-' + l]); }
 function togPick(pool) { const name = [...new Set([...(nameInput.value || '').toLowerCase()].filter(c => pool.includes(c)))].filter(c => !tog.used.has(c));
   const from = name.length ? name : pool.filter(c => !tog.used.has(c)); if (!from.length) { tog.used.clear(); return togPick(pool); } const l = from[Math.floor(Math.random() * from.length)]; tog.used.add(l); return l; }
-function togAsk() { if (!game.on || game.mode !== 'tog') return; tog.busy = false; tog.tries = 0; tog.idle = 0; const lv = togLevel();
-  tog.kind = lv === 3 ? 'abc' : lv === 4 ? 'ord' : 'lyd'; const easy = lv <= 1, n = lv === 0 ? 2 : 3;
+function togAsk() { if (!game.on || game.mode !== 'tog') return; tog.busy = false; tog.tries = 0; tog.idle = 0; const cfg = togCfg();
+  tog.kind = cfg.kind; const easy = !!cfg.easy, n = cfg.n;
   if (tog.kind === 'ord') { const ws = Object.keys(TOG_WORDS).filter(w => !tog.used.has(w)); if (!ws.length) tog.used.clear(); const all = ws.length ? ws : Object.keys(TOG_WORDS); tog.word = all[Math.floor(Math.random() * all.length)]; tog.used.add(tog.word); tog.want = TOG_WORDS[tog.word]; }
   else if (tog.kind === 'abc') { const s = Math.floor(Math.random() * (TOG_ALL.length - 2)); tog.row = TOG_ALL.slice(s, s + 3); tog.gap = Math.floor(Math.random() * 3); tog.want = tog.row[tog.gap];
     togLettersClear(); tog.row.forEach((c, i) => { if (i !== tog.gap) togPut(i, c, NAVN_COLS[(i * 2 + 1) % NAVN_COLS.length], true); }); }
@@ -8327,14 +8345,14 @@ function togTap(l, b) { if (tog.busy || !game.on) return; soundOut()?.resume(); 
 function togRight(b, star) { tog.busy = true; const l = tog.want, i = tog.kind === 'abc' ? tog.gap : tog.filled, t = tog.token; tog.want = '';
   togMark(-1); togPut(i, l, b ? getComputedStyle(b).getPropertyValue('--c').trim() || '#E8384F' : '#E8384F');
   b?.classList.add('yes'); tog.opts.querySelectorAll('.tog-l').forEach(x => { if (x !== b) x.classList.add('gone'); });
-  if (star) { tog.right++; addStars(1); sfx('ding'); sfx('ding', .14); } if (glbActions[GAME.cheer]) runAnim(GAME.cheer); tog.wave = 2.4;
+  if (star) { tog.right++; addStars(1); sfx('ding'); sfx('ding', .14); if (!tog.tries) adaptRight(TOG_STEPS[learnLvl()].length - 1); } else adaptMiss(); if (glbActions[GAME.cheer]) runAnim(GAME.cheer); tog.wave = 2.4;
   const keys = tog.kind === 'abc' ? tog.row.map(c => 'bogstav-' + c) : tog.kind === 'ord' ? ['bogstav-' + l, 'lyd-' + l, 'ord-' + tog.word] : ['bogstav-' + l, 'lyd-' + l];
   kidSay(tog.kind === 'abc' ? tog.row.map(navnLetter).join(', ') : navnLetter(l), keys, () => { if (t !== tog.token) return; tog.filled = tog.kind === 'abc' ? 3 : tog.filled + 1;
     if (tog.filled < 3) { setTimeout(togAsk, 500); return; }
     // (the full train: confetti and a toot, and it drives off with its letters - then a new one comes in)
     try { confettiBurst(); } catch (e) {} sfx('ding', .1); tog.to = -9; tog.opts.innerHTML = '';
     setTimeout(() => { if (t !== tog.token || !game.on) return; togLettersClear(); tog.filled = 0; togTrainAt(9); tog.to = TOG_P.stop; togWhenStopped(t, 300); }, 2600); }); }
-async function togStart() { freeCamSoon(); bgNear.hidden = true; tog.el.hidden = false; const t = ++tog.token; tog.auto = '';
+async function togStart() { adaptReset(); freeCamSoon(); bgNear.hidden = true; tog.el.hidden = false; const t = ++tog.token; tog.auto = '';
   if (!VOICE_SOUNDS[voiceKind]) { tog.auto = voiceKind; setVoiceKind('kvinde'); } showVoiceBtns();
   Object.assign(tog, { filled: 0, tries: 0, want: '', busy: true, wave: 0, idle: 0 }); tog.used.clear(); tog.opts.innerHTML = '';
   for (const id of ['staa', GAME.cheer]) loadMove(id); loadMove('vink').then(() => { if (game.on && game.mode === 'tog') { runAnim('vink'); tog.wave = 1.8; } });
@@ -8505,13 +8523,13 @@ document.getElementById('gameExit').onclick = () => stopGame();
 // (the level button in the game: the level played now on it; tapped, the five levels under it - and the three ways of Hop
 // over bolden - each a picture, the one on now framed. One tapped: the game starts again at once at that level)
 const lvlBtn = document.getElementById('gameLvl'), lvlPop = document.getElementById('lvlPop');
-function showLvl(open = false) { lvlBtn.firstElementChild.src = `ikoner/valg-${game.level}.png`; lvlPop.hidden = !open; lvlBtn.setAttribute('aria-expanded', String(open)); if (!open) return; lvlPop.innerHTML = '';
+function showLvl(open = false) { const learn = LEARN_GAMES.includes(game.mode); lvlBtn.hidden = game.mode === 'navn'; lvlBtn.firstElementChild.src = `ikoner/valg-${learn ? LEARN_LEVELS[learnLvl()][0] : game.level}.png`; lvlPop.hidden = !open; lvlBtn.setAttribute('aria-expanded', String(open)); if (!open) return; lvlPop.innerHTML = '';
   const row = (items, now, set) => { const d = document.createElement('div'); for (const [id, label] of items) { const b = document.createElement('button'), i = new Image(); i.src = `ikoner/valg-${id}.png`; i.alt = ''; b.append(i); b.setAttribute('aria-label', tr(label)); b.classList.toggle('on', id === now);
       b.onclick = () => { lvlPop.hidden = true; if (id !== now) set(id); showLvl(); }; d.append(b); } lvlPop.append(d); };
   { const wr = worldRow(); if (wr) lvlPop.append(wr); }
   if (SKATE_V11 && game.mode === 'skate' && !hpp.on) { const c = document.createElement('button'); c.className = 'lvl-chal'; c.classList.toggle('on', skc.want); c.textContent = skc.want ? T('🛹 Kør frit', '🛹 Ride freely') : T('🏁 Stjerne-challenge', '🏁 Star challenge');
     c.onclick = () => { lvlPop.hidden = true; skc.want = !skc.want; stopGame(true); startGame('skate'); showLvl(); }; lvlPop.append(c); }
-  row(LEVELS, game.level, setLevel); if (MODES[game.mode]?.from) row(HOP_WAYS, game.mode, setHopWay); }
+  if (learn) row(LEARN_LEVELS, LEARN_LEVELS[learnLvl()][0], setLevel); else row(LEVELS, game.level, setLevel); if (MODES[game.mode]?.from) row(HOP_WAYS, game.mode, setHopWay); }
 lvlBtn.onclick = () => showLvl(lvlPop.hidden);
 // (no menu from a long press anywhere but in the name box)
 document.querySelector('.main').addEventListener('contextmenu', e => { if (e.target.tagName !== 'INPUT') e.preventDefault(); });
@@ -8844,6 +8862,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; glb && (glb.rotation.y = spinAngle);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.21.3 (26ad429)</div>
+<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.21.3 (1727a26)</div>
 </body>
 </html>
