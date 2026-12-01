@@ -4508,6 +4508,8 @@ function sayName(quick) { clearTimeout(sayTimer); greeted = nameInput.value.trim
 // (the grown-up man's voice - recorded on minimig.dk/optag/, 29-11-2026 - the first: WAV, 24 kHz; æ, ø, å as ae, oe, aa in
 // the file names. The grown-up woman's voice the same way, 30-11-2026. A voice not yet recorded uses the device's own)
 const VOICE_KIND_KEY = 'minimig-test.stemme', VOICE_CLIPS = { pige: false, dreng: false, mand: true, kvinde: true };
+// (the letters' sounds, lyd-<letter> - so far only the man's voice has all 29, 1-12-2026)
+const VOICE_SOUNDS = { mand: true };
 const clipUrl = k => `lyd/stemme-${voiceKind}/${k.replace(/æ/g, 'ae').replace(/ø/g, 'oe').replace(/å/g, 'aa')}.wav`, clipBufs = new Map();
 let voiceKind = (() => { try { return localStorage.getItem(VOICE_KIND_KEY) || 'pige'; } catch (e) { return 'pige'; } })(), clipsOn = null;
 function setVoiceKind(k) { voiceKind = k; try { localStorage.setItem(VOICE_KIND_KEY, k); } catch (e) {} }
@@ -8045,7 +8047,10 @@ const navnLetter = ch => { const l = ch.toLowerCase(); return LANG === 'en' ? l.
 function navnSign() { const n = nameInput.value.trim(); navn.sign.innerHTML = ''; navn.sign.classList.toggle('empty', !n);
   if (!n) { navn.sign.textContent = '✏️ ?'; return; }
   [...n].forEach((ch, i) => { const b = document.createElement('button'); b.className = 'navn-l'; b.textContent = ch.toUpperCase(); b.style.setProperty('--c', NAVN_COLS[i % NAVN_COLS.length]); b.setAttribute('aria-label', ch);
-    if (/\p{L}/u.test(ch)) b.onclick = () => { soundOut()?.resume(); navn.token++; navnLight(i); kidSay(navnLetter(ch), ['bogstav-' + ch.toLowerCase()]); }; navn.sign.append(b); }); }
+    // (a tap on a block: the letter's name and then its sound - »æs … sss« - where the voice has the sounds recorded; LP-003,
+    // Mit navn med lyde, 1-12-2026: the name and the sound learned together. The spelling itself says the names only)
+    if (/\p{L}/u.test(ch)) b.onclick = () => { soundOut()?.resume(); navn.token++; navnLight(i); const l = ch.toLowerCase(), snd = VOICE_SOUNDS[voiceKind] && /^[a-zæøå]$/.test(l);
+      kidSay(navnLetter(ch), snd ? ['bogstav-' + l, 'lyd-' + l] : ['bogstav-' + l]); }; navn.sign.append(b); }); }
 function navnLight(i, all) { navn.sign.querySelectorAll('.navn-l').forEach((b, k) => { b.classList.toggle('on', all || k === i); if (k === i) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); } }); }
 async function navnSpell(quick) { const n = nameInput.value.trim(), t = ++navn.token; soundOut()?.resume();
   if (!n) { showRec('Skriv dit navn først ✏️'); nameInput.classList.remove('nudge'); void nameInput.offsetWidth; nameInput.classList.add('nudge'); kidSay(T('Skriv dit navn, så staver vi det sammen!', "Write your name, and we'll spell it together!")); return; }
@@ -8554,6 +8559,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; glb && (glb.rotation.y = spinAngle);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.21.3 (86b616b)</div>
+<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.21.3 (c450aa5)</div>
 </body>
 </html>
