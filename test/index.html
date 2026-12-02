@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>MiniMig™ – byg og spil i 3D</title>
-<meta name="minimig-version" content="0.23.0">
+<meta name="minimig-version" content="0.23.1">
 <!-- (the number of this version, shown under the i - see VERSIONER.md - raised for each package and each fix put out) -->
 <!-- (the same icon as version 1 on a home screen, under the name MiniMig 2 - the icons lie in the website's billeder/;
      the user, 03-11-2026, sharing version 2 with testers) -->
@@ -8164,7 +8164,9 @@ const klokPauseEl = document.getElementById('klokPause'), klokProgEl = document.
 function klokProg() { klokProgEl.hidden = !KLOK_ROUNDS; if (!KLOK_ROUNDS) return; klokProgEl.innerHTML = Array.from({ length: KLOK_ROUND }, (_, i) => `<span class="${i < klok.done ? 'on' : ''}">⭐</span>`).join(''); }
 function klokPause() { klok.phase = 'pause'; kidHush(); try { sfx('cheer'); } catch (e) {} try { celebrate(); } catch (e) {} if (glbActions[GAME.cheer]) runAnim(GAME.cheer);
   document.getElementById('kpStars').innerHTML = Array.from({ length: KLOK_ROUND }, (_, i) => `<span style="animation-delay:${(i * .18).toFixed(2)}s">⭐</span>`).join('');
-  klokPauseEl.hidden = false; setTimeout(() => { if (klok.phase === 'pause' && glbActions.vink) runAnim('vink'); }, 2200); }
+  klokPauseEl.hidden = false; setTimeout(() => { if (klok.phase === 'pause' && glbActions.vink) runAnim('vink'); }, 2200);
+  // (the pause said aloud too - the child can't read the card: the recorded line klok-pause, else the device's voice)
+  setTimeout(() => { if (klok.phase === 'pause') kidSay(T('Flot! Du fandt fem klokkeslæt. Vil du prøve en runde til?', 'Well done! You found five times. Shall we do one more round?'), ['klok-pause']); }, 1200); }
 document.getElementById('kpAgain').onclick = () => { soundOut()?.resume(); klokPauseEl.hidden = true; if (!game.on || game.mode !== 'klok') return; klok.done = 0; klokProg(); if (glbActions.staa) runAnim('staa'); klokAsk(); };
 document.getElementById('kpDone').onclick = () => { klokPauseEl.hidden = true; stopGame(); };
 const klokNum = h => ((h - 1) % 12 + 12) % 12 + 1;
@@ -8969,6 +8971,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; glb && (glb.rotation.y = spinAngle);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.23.0 (b7dd272)</div>
+<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.23.1 (68b9c23)</div>
 </body>
 </html>

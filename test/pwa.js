@@ -15,16 +15,9 @@ panel.innerHTML = en ? `<button type="button" class="pwa-help">For grown-ups</bu
 <p>No account and no ads.</p>
 <p>The buttons are pictograms in the simple style children know from kindergarten, so MiniMig works before a child can read – at home and in daycare. Small learning elements are built into the play: your child counts coins, practises rhythm and order in the dance and writes their own name.</p>
 <h3>MiniMig keeps getting better</h3>
-<p>MiniMig is new, and we keep fixing and improving the game. Every so often we gather the improvements into a new version. It comes to minimig.dk first and to TestFlight a little later, because Apple has to approve each version.</p>
-<p>If you have an iPad or iPhone, you can get MiniMig as an app through TestFlight:</p>
-<ol>
-<li>Get the <strong>TestFlight</strong> app from the App Store. It is free and made by Apple.</li>
-<li>Open the link <a href="https://testflight.apple.com/join/SUvxdtq2" target="_blank" rel="noopener">testflight.apple.com/join/SUvxdtq2</a> on the iPad or iPhone, and tap <strong>Accept</strong> and <strong>Install</strong>.</li>
-<li>Open MiniMig from the home screen.</li>
-</ol>
-<p>Already have MiniMig from TestFlight? Then there is nothing more to do. When a new version comes out, tap <strong>Update</strong> in the TestFlight app.</p>
+<p>MiniMig is in testing, and we keep fixing and developing the game. New versions come here to minimig.dk first. As an app, MiniMig comes to the App Store for iPhone and iPad in January 2027 and to Google Play for Android phones and tablets later in 2027.</p>
 <h3>Playing in the browser</h3>
-<p>On a computer or an Android tablet, just play here on minimig.dk. The game is best on a big screen such as a tablet or a computer.</p>
+<p>Until then, just play here on minimig.dk – on an iPad, Android tablet, phone or computer. The game is best on a big screen such as a tablet or a computer.</p>
 <h3>Add MiniMig to your home screen</h3>
 <p>Then you can open the game directly from the MiniMig icon.</p>
 <p class="pwa-installed" hidden><strong>✓ MiniMig is already on the home screen of this device.</strong> The instructions below can be used on your other devices.</p>
@@ -39,6 +32,8 @@ panel.innerHTML = en ? `<button type="button" class="pwa-help">For grown-ups</bu
 <h3>Android</h3>
 <p>Tap <strong>Install MiniMig</strong> if the button appears. Otherwise open the browser’s menu in Chrome and choose <strong>Install app</strong> or <strong>Add to Home screen</strong>. Confirm that you want to add it.</p>
 </div>
+<h3>As an app through TestFlight (optional)</h3>
+<p>If you have an iPhone or iPad, you can also get the test version as an app through Apple’s TestFlight. You don’t need to – it is the same game, and new versions arrive there a little later, because Apple has to approve each version. Get the <strong>TestFlight</strong> app from the App Store, open <a href="https://testflight.apple.com/join/SUvxdtq2" target="_blank" rel="noopener">testflight.apple.com/join/SUvxdtq2</a> on the iPad or iPhone, and tap <strong>Accept</strong> and <strong>Install</strong>.</p>
 <h3>Playing without internet</h3>
 <p>MiniMig can keep the whole game on this device, about 135 MB, so you can play without internet. Please use Wi-Fi the first time.</p>
 <div class="pwa-message" role="status" aria-live="polite" aria-atomic="true" hidden><strong>Message</strong>
@@ -59,16 +54,9 @@ panel.innerHTML = en ? `<button type="button" class="pwa-help">For grown-ups</bu
 <p>Uden konto og uden reklamer.</p>
 <p>Knapperne er piktogrammer i den enkle stil, børn kender fra børnehaven, så MiniMig kan bruges, før barnet kan læse – både derhjemme og i institutionen. I legen er der små læringselementer: barnet tæller med mønterne, øver rytme og rækkefølge i dansen og skriver sit eget navn.</p>
 <h3>MiniMig bliver bedre hele tiden</h3>
-<p>MiniMig er ny, og vi retter og udvikler spillet løbende. Med jævne mellemrum samler vi forbedringerne i en ny udgave. Den kommer først her på minimig.dk og lidt senere i TestFlight, fordi Apple skal godkende hver udgave.</p>
-<p>Har I en iPad eller iPhone, kan I få MiniMig som app gennem TestFlight:</p>
-<ol>
-<li>Hent appen <strong>TestFlight</strong> i App Store. Den er gratis og kommer fra Apple.</li>
-<li>Åbn linket <a href="https://testflight.apple.com/join/SUvxdtq2" target="_blank" rel="noopener">testflight.apple.com/join/SUvxdtq2</a> på iPad’en eller iPhonen, og tryk <strong>Acceptér</strong> og <strong>Installér</strong>.</li>
-<li>Åbn MiniMig fra hjemmeskærmen.</li>
-</ol>
-<p>Har I allerede MiniMig fra TestFlight? Så skal I ikke gøre mere. Når der kommer en ny udgave, trykker I <strong>Opdatér</strong> i TestFlight-appen.</p>
+<p>MiniMig er i test, og vi retter og udvikler spillet løbende. Nye udgaver kommer først her på minimig.dk. Som app kommer MiniMig i App Store til iPhone og iPad i januar 2027 og i Google Play til Android-telefoner og -tablets senere i 2027.</p>
 <h3>Spil i browseren</h3>
-<p>På en computer eller en Android-tablet spiller I bare her på minimig.dk. Spillet er bedst på en stor skærm som en tablet eller en computer.</p>
+<p>Indtil da spiller I bare her på minimig.dk – på iPad, Android-tablet, telefon eller computer. Spillet er bedst på en stor skærm som en tablet eller en computer.</p>
 <h3>Føj MiniMig til hjemmeskærmen</h3>
 <p>Så kan I åbne spillet direkte fra MiniMig-ikonet.</p>
 <p class="pwa-installed" hidden><strong>✓ MiniMig ligger allerede på hjemmeskærmen på denne enhed.</strong> Vejledningen nedenfor kan bruges på jeres andre enheder.</p>
@@ -83,6 +71,8 @@ panel.innerHTML = en ? `<button type="button" class="pwa-help">For grown-ups</bu
 <h3>Android</h3>
 <p>Tryk på <strong>Installér MiniMig</strong>, hvis knappen vises. Ellers åbner du browserens menu i Chrome og vælger <strong>Installér app</strong> eller <strong>Føj til startskærm</strong>. Bekræft tilføjelsen.</p>
 </div>
+<h3>Som app via TestFlight (valgfrit)</h3>
+<p>Har I en iPhone eller iPad, kan I også få testudgaven som app gennem Apples TestFlight. Det er ikke nødvendigt – det er det samme spil, og nye udgaver kommer lidt senere dér, fordi Apple skal godkende hver udgave. Hent appen <strong>TestFlight</strong> i App Store, åbn <a href="https://testflight.apple.com/join/SUvxdtq2" target="_blank" rel="noopener">testflight.apple.com/join/SUvxdtq2</a> på iPad’en eller iPhonen, og tryk <strong>Acceptér</strong> og <strong>Installér</strong>.</p>
 <h3>Spil uden internet</h3>
 <p>MiniMig kan gemme hele spillet på denne enhed, omkring 135 MB, så I kan spille uden internet. Brug gerne wifi første gang.</p>
 <div class="pwa-message" role="status" aria-live="polite" aria-atomic="true" hidden><strong>Besked</strong>
