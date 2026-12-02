@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>MiniMig™ – byg og spil i 3D</title>
-<meta name="minimig-version" content="0.23.1">
+<meta name="minimig-version" content="0.24.0">
 <!-- (the number of this version, shown under the i - see VERSIONER.md - raised for each package and each fix put out) -->
 <!-- (the same icon as version 1 on a home screen, under the name MiniMig 2 - the icons lie in the website's billeder/;
      the user, 03-11-2026, sharing version 2 with testers) -->
@@ -460,8 +460,36 @@
   .navn[hidden] { display: none; }
   @media (max-aspect-ratio: 21/20) { .navn { right: auto; left: 50%; top: 62px; transform: translateX(-50%); width: min(92vw, 560px); } }
   .navn-sign { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; min-height: 64px; align-items: center; font: 900 34px/1 ui-rounded, system-ui, sans-serif; color: #9A93B8; }
-  .navn .navn-sign .navn-l { width: clamp(42px, 6.4vw, 64px); height: clamp(48px, 7.4vw, 74px); padding: 0; border-radius: 14px; border: 3px solid #1E2A5A; background: #FFFFFF; color: var(--c); font: 900 clamp(28px, 4.6vw, 46px)/1 ui-rounded, system-ui, sans-serif; box-shadow: 0 4px 0 #1E2A5A; transition: background .2s, color .2s; }
-  .navn .navn-sign .navn-l.on { background: var(--c); color: #FFFFFF; }
+  .navn .navn-sign .navn-l, .navn .navn-pick .navn-l { width: clamp(42px, 6.4vw, 64px); height: clamp(48px, 7.4vw, 74px); padding: 0; border-radius: 14px; border: 3px solid #1E2A5A; background: #FFFFFF; color: var(--c); font: 900 clamp(28px, 4.6vw, 46px)/1 ui-rounded, system-ui, sans-serif; box-shadow: 0 4px 0 #1E2A5A; transition: background .2s, color .2s; }
+  .navn .navn-sign .navn-l.on, .navn .navn-pick .navn-l.on { background: var(--c); color: #FFFFFF; }
+  /* (Mit navn's levels: the letters to choose among under the sign, the empty places in the sign while the name is put
+     together - with the name faintly shown as a model, or without it - and the green ▶ for once more) */
+  /* (Mit navn, write with the finger - LP-003 name step 5, the owner 02-12-2026: the letters of the name one at a time,
+     big and dotted, followed with a finger. The pencil button under the sign opens it) */
+  .navn-write { width: 64px; height: 64px; padding: 6px; border-radius: 18px; border: 3px solid #1E2A5A; background: #FFFFFF; box-shadow: 0 4px 0 #1E2A5A; cursor: pointer; }
+  .navn-write[hidden] { display: none; }
+  .navn-write img { width: 100%; height: 100%; object-fit: contain; }
+  .navn-draw { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(42, 31, 79, .35); }
+  .navn-draw[hidden] { display: none; }
+  .nd-card { position: relative; background: #FFFFFF; border-radius: 28px; padding: 14px; display: flex; flex-direction: column; align-items: center; gap: 10px; box-shadow: 0 10px 40px rgba(0, 0, 0, .25); }
+  .nd-letters { display: flex; gap: 6px; }
+  .nd-letters span { width: 34px; height: 40px; border-radius: 10px; border: 3px solid #1E2A5A; display: grid; place-items: center; font: 900 22px/1 ui-rounded, system-ui, sans-serif; color: var(--c); background: #FFFFFF; opacity: .45; }
+  .nd-letters span.now { opacity: 1; transform: scale(1.15); }
+  .nd-letters span.on { opacity: 1; background: var(--c); color: #FFFFFF; }
+  #ndCanvas { width: min(78vw, 62vh, 420px); height: min(78vw, 62vh, 420px); border-radius: 20px; background: #FBFAFF; border: 3px dashed #D9D3EE; touch-action: none; }
+  .nd-go { display: flex; gap: 18px; }
+  .nd-go button { width: 64px; height: 64px; border-radius: 50%; border: 4px solid #FFFFFF; font: 900 28px/1 system-ui, sans-serif; color: #FFFFFF; cursor: pointer; box-shadow: 0 6px 16px rgba(0, 0, 0, .2); }
+  #ndAgain { background: #3B82F6; }
+  #ndClose { background: #E8505B; }
+  .navn-pick { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+  .navn-pick[hidden] { display: none; }
+  .navn .navn-pick .navn-l:disabled { opacity: .25; }
+  .navn .navn-l.no { animation: togNo .4s ease; }
+  .navn .navn-l.help { animation: togHelp 1s ease-in-out infinite; box-shadow: 0 0 0 6px #FFC233, 0 4px 0 #1E2A5A; }
+  .navn .navn-sign .navn-l.slot { background: #F3F1FA; color: transparent; border-style: dashed; box-shadow: none; }
+  .navn .navn-sign .navn-l.slot.model { color: rgba(30, 42, 90, .22); }
+  .navn .navn-sign .navn-l.ask { animation: togHelp 1s ease-in-out infinite; box-shadow: 0 0 0 5px #FFC233, 0 4px 0 #1E2A5A; }
+  .navn .navn-pick .navn-l.again { background: #2FB872; color: #FFFFFF; border-color: #FFFFFF; border-radius: 50%; width: 74px; height: 74px; font-size: 32px; box-shadow: 0 6px 16px rgba(0, 0, 0, .2); }
   .navn-l.pop { animation: navnPop .35s ease; }
   @keyframes navnPop { 40% { transform: translateY(-10px) scale(1.12); } }
   /* (Bogstavtoget: the train and the letters to choose among, where Mit navn has its sign) */
@@ -621,6 +649,24 @@
   .share-choices { display: grid; gap: 8px; }
   .share-choices button { text-align: left; padding: 12px 14px; }
   .sound-opts { display: grid; gap: 8px; }
+  /* (Forældrehjørnet - LP-003, the owner 02-12-2026: what each child has practised in the learning games, for grown-ups
+     behind the sum. Kept on this device only. Never a mark or a rank - what was practised, with and without help) */
+  .corner-card { width: min(520px, 100%); text-align: left; }
+  .corner-kids { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 10px 0 4px; }
+  .corner-kids button { display: flex; align-items: center; gap: 6px; border: 2px solid var(--line); background: #FFFFFF; color: var(--ink); border-radius: 999px; padding: 4px 12px 4px 4px; font: 700 .95rem system-ui, sans-serif; cursor: pointer; }
+  .corner-kids button.on { border-color: #7B5CFA; background: #EFEAFF; }
+  .corner-kids img, .corner-kids .face-none { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; display: grid; place-items: center; background: #FFF1C9; }
+  .corner-sec { border-top: 2px solid var(--line); margin-top: 12px; padding-top: 10px; }
+  .corner-sec h3 { margin: 0 0 6px; font: 800 1.05rem/1.2 system-ui, sans-serif; }
+  .corner-sec p, .corner-sec li { margin: 4px 0; font-size: .95rem; line-height: 1.4; }
+  .corner-sec ul { margin: 4px 0; padding-left: 20px; }
+  .corner-sec .muted { color: #6B6191; }
+  .corner-tip { background: #FFF8E1; border-radius: 12px; padding: 8px 10px; margin-top: 8px; }
+  .corner-abc { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
+  .corner-abc span { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; font: 800 1rem system-ui, sans-serif; background: #ECE9F5; color: #A39CC0; }
+  .corner-abc span.help { background: #FFE08A; color: #5A4300; }
+  .corner-abc span.free { background: #2FB872; color: #FFFFFF; }
+  .corner-reset { display: block; margin: 14px auto 2px; }
   .sound-opt { display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 2px solid var(--line); background: #FFF8E1; color: var(--ink); border-radius: 14px;
     padding: 12px 14px; font: 700 1rem/1.2 system-ui, sans-serif; cursor: pointer; text-align: left; }
   .sound-opt b { flex: none; width: 46px; height: 26px; border-radius: 13px; background: #CFC8E6; position: relative; transition: background .15s; }
@@ -680,13 +726,13 @@
 <!-- (the levels - and in Hop over bolden the three ways to play - chosen without leaving the game: the user, 11-11-2026) -->
 <div class="lvl-pop" id="lvlPop" hidden></div>
 <!-- (a world won: the cup, and the gate to the next world - the user, 18-11-2026) -->
-<div class="klok-pause" id="klokPause" hidden><div class="kp-card"><div class="kp-stars" id="kpStars" aria-hidden="true"></div><div class="kp-go"><button id="kpAgain" aria-label="En runde til">▶</button><button id="kpDone" aria-label="Færdig">✕</button></div></div></div><div class="world-win" id="worldWin" hidden><div class="ww-card"><div class="ww-cup" aria-hidden="true">🏆</div><h2 id="wwTitle"></h2><p id="wwText"></p><div class="ww-go"><button class="ww-next" id="wwNext"></button><button class="ww-stay" id="wwStay"></button></div></div></div>
+<div class="navn-draw" id="navnDraw" hidden><div class="nd-card"><div class="nd-letters" id="ndLetters" aria-hidden="true"></div><canvas id="ndCanvas" aria-label="Skriv bogstavet med fingeren"></canvas><div class="nd-go"><button id="ndAgain" aria-label="Forfra">↺</button><button id="ndClose" aria-label="Luk">✕</button></div></div></div><div class="klok-pause" id="klokPause" hidden><div class="kp-card"><div class="kp-stars" id="kpStars" aria-hidden="true"></div><div class="kp-go"><button id="kpAgain" aria-label="En runde til">▶</button><button id="kpDone" aria-label="Færdig">✕</button></div></div></div><div class="world-win" id="worldWin" hidden><div class="ww-card"><div class="ww-cup" aria-hidden="true">🏆</div><h2 id="wwTitle"></h2><p id="wwText"></p><div class="ww-go"><button class="ww-next" id="wwNext"></button><button class="ww-stay" id="wwStay"></button></div></div></div>
 <div class="tap-hint" id="tapHint" hidden>👆 Tryk for at hoppe</div>
 <!-- (Cypher: the round's four parts chosen one at a time - the user, 15-11-2026) -->
 <div class="cy-pick" id="cyPick" hidden><div class="cy-title" id="cyTitle"></div><div class="cy-opts" id="cyOpts"></div></div>
 <div class="klok" id="klok" hidden><div class="klok-dig"><span id="klokDig">3:00</span><span class="klok-day" id="klokDay"></span><button id="klokSay" aria-label="Sig det igen">🔊</button><span class="klok-voices"><button data-voice="pige" aria-label="Pigestemme"><img src="ikoner/stemme-pige.png" alt=""></button><button data-voice="dreng" aria-label="Drengestemme"><img src="ikoner/stemme-dreng.png" alt=""></button><button data-voice="mand" aria-label="Voksen mandestemme"><img src="ikoner/stemme-mand.png" alt=""></button><button data-voice="kvinde" aria-label="Voksen kvindestemme"><img src="ikoner/stemme-kvinde.png" alt=""></button></span></div><svg id="klokSvg" viewBox="-114 -114 228 228" aria-label="Uret"></svg><div class="klok-prog" id="klokProg" aria-hidden="true" hidden></div></div>
 <div class="klok-mini" id="klokMini" hidden aria-label="Digitalt ur">12:00</div>
-<div class="navn" id="navnGame" hidden><div class="navn-sign" id="navnSign"></div><div class="navn-voices klok-voices"><button data-voice="pige" aria-label="Pigestemme"><img src="ikoner/stemme-pige.png" alt=""></button><button data-voice="dreng" aria-label="Drengestemme"><img src="ikoner/stemme-dreng.png" alt=""></button><button data-voice="mand" aria-label="Voksen mandestemme"><img src="ikoner/stemme-mand.png" alt=""></button><button data-voice="kvinde" aria-label="Voksen kvindestemme"><img src="ikoner/stemme-kvinde.png" alt=""></button></div></div>
+<div class="navn" id="navnGame" hidden><div class="navn-sign" id="navnSign"></div><div class="navn-pick" id="navnPick" hidden></div><button class="navn-write" id="navnWrite" aria-label="Skriv med fingeren" hidden><img src="ikoner/knap-skriv.png" alt=""></button><div class="navn-voices klok-voices"><button data-voice="pige" aria-label="Pigestemme"><img src="ikoner/stemme-pige.png" alt=""></button><button data-voice="dreng" aria-label="Drengestemme"><img src="ikoner/stemme-dreng.png" alt=""></button><button data-voice="mand" aria-label="Voksen mandestemme"><img src="ikoner/stemme-mand.png" alt=""></button><button data-voice="kvinde" aria-label="Voksen kvindestemme"><img src="ikoner/stemme-kvinde.png" alt=""></button></div></div>
 <div class="abc" id="abcSheet" hidden><div class="abc-top"><button id="abcPlay" aria-label="Sig hele alfabetet">▶</button><b>ABC</b><button id="abcClose" aria-label="Luk">✕</button></div><div class="abc-train" id="abcTrain"></div></div>
 <div class="tog" id="togGame" hidden><div class="tog-top"><button id="togSay" aria-label="Hør lyden igen">🔊</button><button id="togAbc" class="tog-abc" aria-label="ABC-toget"><b>ABC</b><small id="togAbcN">0/29</small></button><span class="tog-voices klok-voices"><button data-voice="pige" aria-label="Pigestemme"><img src="ikoner/stemme-pige.png" alt=""></button><button data-voice="dreng" aria-label="Drengestemme"><img src="ikoner/stemme-dreng.png" alt=""></button><button data-voice="mand" aria-label="Voksen mandestemme"><img src="ikoner/stemme-mand.png" alt=""></button><button data-voice="kvinde" aria-label="Voksen kvindestemme"><img src="ikoner/stemme-kvinde.png" alt=""></button></span></div><div class="tog-opts" id="togOpts"></div></div>
 <!-- (Dansestudie: the row of dances, the styles, the dances of the style chosen, and the button that shows the dance on the stage) -->
@@ -721,6 +767,8 @@
     <!-- (Hele MiniMig, for grown-ups: in the app and on the test site only - on the website all of it is free) -->
     <!-- (the children and players, for grown-ups behind the sum: moved here from Mine figurer - the user, 24-11-2026) -->
     <button id="playersBtn" class="grown"><img src="ikoner/knap-spillere.png" alt=""><span>Børn og spillere</span></button>
+    <!-- (Forældrehjørnet: what each child has practised in the learning games - the owner, 02-12-2026) -->
+    <button id="cornerBtn" class="grown"><img src="ikoner/knap-hjoerne.png" alt=""><span>Forældrehjørne</span></button>
     <button id="fullBtn" class="grown" hidden><img src="ikoner/knap-hele.png" alt=""><span>Hele MiniMig</span></button>
     <button id="langBtn" class="grown"><span class="emo" aria-hidden="true"></span><span></span></button>
     <!-- (on minimig.dk only: the website's "Til voksne" - home screen, offline, privacy - from its pwa.js) -->
@@ -897,6 +945,12 @@
 </div>
 <div class="time-note" id="timeNote" role="status" hidden></div>
 <!-- the sound, for grown-ups (behind the sum): which of MiniMig's sounds may play - the user, 03-11-2026 -->
+<div class="sheet" id="cornerSheet" hidden>
+  <div class="sheet-card corner-card" role="dialog" aria-modal="true" aria-labelledby="cornerTitle">
+    <div class="sheet-head"><h2 id="cornerTitle">Forældrehjørne</h2><button class="sheet-x" data-close aria-label="Luk">✕</button></div>
+    <div id="cornerBody"></div>
+  </div>
+</div>
 <div class="sheet" id="soundSheet" hidden>
   <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="soundTitle">
     <div class="sheet-head"><h2 id="soundTitle">Lyd</h2><button class="sheet-x" data-close aria-label="Luk">✕</button></div>
@@ -7042,6 +7096,14 @@ const playerNow = () => players.list.find(p => p.id === players.now) || players.
 let score = playerNow().score;
 const savePlayers = () => { try { localStorage.setItem(PLAYERS_KEY, JSON.stringify(players)); return true; } catch (e) { return false; } };
 const saveScore = savePlayers;
+// ---- What each child has practised in the learning games, for Forældrehjørnet (LP-003, the owner 02-12-2026). Kept in
+// localStorage minimig3d.laering on this device only: { <player id>: { <game>: { n, free, k: { <kind>: [n, free] }, days, last } } }
+// - n right answers, free of them without help, the days practised (at most 60). Nothing is sent anywhere ----
+const LEARN_KEY = 'minimig3d.laering';
+const learnAll = () => { try { return JSON.parse(localStorage.getItem(LEARN_KEY)) || {}; } catch (e) { return {}; } };
+function learnLog(g, kind, free) { try { const all = learnAll(), p = (all[playerNow().id] ??= {}), x = (p[g] ??= { n: 0, free: 0, k: {}, days: [] }), d = new Date().toLocaleDateString('sv');
+  x.n++; if (free) x.free++; const k = (x.k[kind] ??= [0, 0]); k[0]++; if (free) k[1]++; x.last = d; if (!x.days.includes(d)) { x.days.push(d); x.days = x.days.slice(-60); }
+  localStorage.setItem(LEARN_KEY, JSON.stringify(all)); } catch (e) {} }
 function setPlayer(id) { players.now = id; score = playerNow().score; savePlayers(); showPlayer(); }
 // (a player's picture: the figure on the screen now, as its profile picture - small, to keep in the device's store)
 // (not in a game: the island or the road would be in the picture)
@@ -8152,7 +8214,7 @@ const KLOK_DAY = { 7: ['☀️', 'Så står vi op!', 'Time to get up!'], 12: ['�
 // difficulty follows the child, as the framework asks: three right in a row without help and the next task is a step
 // harder; the answer shown and it goes a step back. The level is never shown as a mark or a rank - only the same pictures
 // as before, and the grown-up can always choose it ----
-const LEARN_GAMES = ['klok', 'tog'], LEARN_LEVELS = [['niveau-meget-let', 'Let'], ['niveau-mellem', 'Mellem'], ['niveau-meget-svaer', 'Svær']];
+const LEARN_GAMES = ['klok', 'tog', 'navn'], LEARN_LEVELS = [['niveau-meget-let', 'Let'], ['niveau-mellem', 'Mellem'], ['niveau-meget-svaer', 'Svær']];
 const learnLvl = () => ({ 'niveau-meget-let': 0, 'niveau-let': 0, 'niveau-mellem': 1, 'niveau-svaer': 2, 'niveau-meget-svaer': 2 })[game.level] ?? 0;
 const adapt = { step: 0, streak: 0 };
 function adaptReset() { adapt.step = 0; adapt.streak = 0; }
@@ -8176,7 +8238,9 @@ const klokPauseEl = document.getElementById('klokPause'), klokProgEl = document.
 function klokProg() { klokProgEl.hidden = !KLOK_ROUNDS; if (!KLOK_ROUNDS) return; klokProgEl.innerHTML = Array.from({ length: KLOK_ROUND }, (_, i) => `<span class="${i < klok.done ? 'on' : ''}">⭐</span>`).join(''); }
 function klokPause() { klok.phase = 'pause'; kidHush(); try { sfx('cheer'); } catch (e) {} try { celebrate(); } catch (e) {} if (glbActions[GAME.cheer]) runAnim(GAME.cheer);
   document.getElementById('kpStars').innerHTML = Array.from({ length: KLOK_ROUND }, (_, i) => `<span style="animation-delay:${(i * .18).toFixed(2)}s">⭐</span>`).join('');
-  klokPauseEl.hidden = false; setTimeout(() => { if (klok.phase === 'pause' && glbActions.vink) runAnim('vink'); }, 2200); }
+  klokPauseEl.hidden = false; setTimeout(() => { if (klok.phase === 'pause' && glbActions.vink) runAnim('vink'); }, 2200);
+  // (the pause said aloud too - the child can't read the card: the recorded line klok-pause, else the device's voice)
+  setTimeout(() => { if (klok.phase === 'pause') kidSay(T('Flot! Du fandt fem klokkeslæt. Vil du prøve en runde til?', 'Well done! You found five times. Shall we do one more round?'), ['klok-pause']); }, 1200); }
 document.getElementById('kpAgain').onclick = () => { soundOut()?.resume(); klokPauseEl.hidden = true; if (!game.on || game.mode !== 'klok') return; klok.done = 0; klokProg(); if (glbActions.staa) runAnim('staa'); klokAsk(); };
 document.getElementById('kpDone').onclick = () => { klokPauseEl.hidden = true; stopGame(); };
 const klokNum = h => ((h - 1) % 12 + 12) % 12 + 1;
@@ -8266,7 +8330,7 @@ function klokSettled() { const [, mNow] = klokHM(klok.to), [, mWant] = klokHM(kl
 function klokShow() { adaptMiss(); const w = klok.want; klok.phase = 'show'; klok.settle = -1; klok.wait = 3.4; klok.max = 10; klok.last = w; klok.again = w; klok.againIn = 2; klokHelp();
   klok.to += ((w - klok.to) % 12 + 12) % 12; klok.mini.textContent = klokDigital(w); if (klokPractice()) return; const [txt, keys] = klokWords(w); kidSay(txt.charAt(0).toUpperCase() + txt.slice(1) + '.', keys); }
 function klokHelp() { const [h, m] = klokHM(klok.want); if (!klokPractice()) klok.nums[m >= 30 ? klokNum(h) : h]?.classList.add('help'); if (!klokEasy()) klok.qs[m]?.classList.add('help'); }
-function klokRight() { if (!klok.tries) adaptRight(KLOK_STEPS[learnLvl()].length - 1); const [h, m] = klokHM(klok.want); klok.phase = 'right'; klok.wait = 2.6; klok.max = 10; klok.last = klok.want; klok.nums.forEach(x => x?.classList.remove('help')); klok.qs.forEach(x => x?.classList.remove('help'));
+function klokRight() { if (!klok.tries) adaptRight(KLOK_STEPS[learnLvl()].length - 1); const [h, m] = klokHM(klok.want); learnLog('klok', ({ 0: 'hele', 30: 'halv', 15: 'kvart-over', 45: 'kvart-i' })[m] || 'hele', !klok.tries); klok.phase = 'right'; klok.wait = 2.6; klok.max = 10; klok.last = klok.want; klok.nums.forEach(x => x?.classList.remove('help')); klok.qs.forEach(x => x?.classList.remove('help'));
   klok.nums[h]?.classList.add('ok'); klok.mini.classList.add('ros'); sfx('ding'); sfx('ding', .14); addStars(1); runAnim(GAME.cheer); klok.wave = 0; if (KLOK_ROUNDS) { klok.done = (klok.done || 0) + 1; klokProg(); }
   const day = m === 0 && KLOK_DAY[h]; document.getElementById('klokDay').textContent = day ? day[0] : ''; const [txt, keys] = klokWords(klok.want);
   // (said a moment after the dings, not under them, and the next question only once it is said - the user, 29-11-2026: a short
@@ -8298,7 +8362,7 @@ const navn = { el: document.getElementById('navnGame'), sign: document.getElemen
 // (a sentence said, and a promise kept when it is - or a while after, should the device never say it is done)
 function kidSayWait(text, keys) { return new Promise(res => { let ok = false; const end = () => { if (!ok) { ok = true; res(); } }; setTimeout(end, Math.max(900, text.length * 170)); kidSay(text, keys, end); }); }
 const navnLetter = ch => { const l = ch.toLowerCase(); return LANG === 'en' ? l.toUpperCase() : NAVN_LETTERS[l] || l; };
-function navnSign() { const n = nameInput.value.trim(); navn.sign.innerHTML = ''; navn.sign.classList.toggle('empty', !n);
+function navnSign() { const n = nameInput.value.trim(); navn.sign.innerHTML = ''; document.getElementById('navnWrite').hidden = !/\p{L}/u.test(n); navn.sign.classList.toggle('empty', !n);
   if (!n) { navn.sign.textContent = '✏️ ?'; return; }
   [...n].forEach((ch, i) => { const b = document.createElement('button'); b.className = 'navn-l'; b.textContent = ch.toUpperCase(); b.style.setProperty('--c', NAVN_COLS[i % NAVN_COLS.length]); b.setAttribute('aria-label', ch);
     // (a tap on a block: the letter's name and then its sound - »æs … sss« - where the voice has the sounds recorded; LP-003,
@@ -8308,19 +8372,121 @@ function navnSign() { const n = nameInput.value.trim(); navn.sign.innerHTML = ''
 function navnLight(i, all) { navn.sign.querySelectorAll('.navn-l').forEach((b, k) => { b.classList.toggle('on', all || k === i); if (k === i) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); } }); }
 async function navnSpell(quick) { const n = nameInput.value.trim(), t = ++navn.token; soundOut()?.resume();
   if (!n) { showRec('Skriv dit navn først ✏️'); nameInput.classList.remove('nudge'); void nameInput.offsetWidth; nameInput.classList.add('nudge'); kidSay(T('Skriv dit navn, så staver vi det sammen!', "Write your name, and we'll spell it together!")); return; }
-  navnSign(); const chars = [...n];
+  navnSign(); const chars = [...n]; if (navnCfg().miss || (navnCfg().build && !navnCfg().model)) quick = true;
   for (let i = 0; i < chars.length && !quick; i++) { if (!/\p{L}/u.test(chars[i])) continue; navnLight(i); await kidSayWait(navnLetter(chars[i]), ['bogstav-' + chars[i].toLowerCase()]); if (t !== navn.token || !game.on) return; await new Promise(r => setTimeout(r, 140)); }
   navnLight(-1, true); if (glbActions[GAME.cheer]) runAnim(GAME.cheer); navn.wave = 2.6; const own = voiceFor(n);
-  if (!navn.done.has(n.toLowerCase())) { navn.done.add(n.toLowerCase()); addStars(1); sfx('ding'); sfx('ding', .14); }
-  await new Promise(r => setTimeout(r, 300)); if (t === navn.token && game.on) await greetName(n, own); }
-function navnStart() { freeCamSoon(); bgNear.hidden = true; /* (only the blurred picture, as in Lær klokken) */ navn.el.hidden = false; navn.home ??= [navn.box.parentNode, navn.box.nextSibling]; navn.el.insertBefore(navn.box, navn.el.querySelector('.navn-voices')); navn.box.hidden = false; showVoiceBtns(); navnSign(); showRec(); navn.wave = 0;
+  if (!navn.done.has(n.toLowerCase())) { navn.done.add(n.toLowerCase()); learnLog('navn', 'stavet', true); addStars(1); sfx('ding'); sfx('ding', .14); }
+  await new Promise(r => setTimeout(r, 300)); if (t === navn.token && game.on) await Promise.race([greetName(n, own), new Promise(r => setTimeout(r, 5000))]);
+  // (the owner 02-12-2026: on Mellem and Svær the task came only after a tap on ✓ - on the iPad the greeting could stay
+  // waiting when the spelling started by itself after the 4 seconds; the task now comes at the latest 5 seconds after)
+  if (t === navn.token && game.on && game.mode === 'navn' && learnLvl() > 0) setTimeout(() => { if (t === navn.token) navnTask(); }, 500); }
+function navnStart() { freeCamSoon(); bgNear.hidden = true; /* (only the blurred picture, as in Lær klokken) */ navn.el.hidden = false; navn.home ??= [navn.box.parentNode, navn.box.nextSibling]; navn.el.insertBefore(navn.box, navn.el.querySelector('.navn-voices')); navn.box.hidden = false; showVoiceBtns(); adaptReset(); navnTaskClear(); navnSign(); showRec(); navn.wave = 0;
   for (const id of ['staa', GAME.cheer]) loadMove(id); loadMove('vink').then(() => { if (game.on && game.mode === 'navn') { runAnim('vink'); navn.wave = 1.8; } });
   // (a welcome first - the user, 29-11-2026, as in Lær klokken - then the name spelled, if there is one)
   const t = navn.token; setTimeout(() => { if (!game.on || game.mode !== 'navn' || t !== navn.token) return;
     kidSay(T('Hej og velkommen! Skriv dit navn, så staver vi det sammen.', "Hi and welcome! Write your name, and we'll spell it together."), ['velkommen-navn'], () => { if (game.on && game.mode === 'navn' && t === navn.token && nameInput.value.trim()) setTimeout(navnSpell, 300); }); }, 700); }
-function navnStop() { if (navn.el.hidden) return; bgNear.hidden = bgNow === 'bg-sol'; bgShown = ''; navn.token++; navn.el.hidden = true; kidHush(); const [p, next] = navn.home; p.insertBefore(navn.box, next); navn.box.hidden = partNow !== 'name'; }
+function navnStop() { if (navn.el.hidden) return; bgNear.hidden = bgNow === 'bg-sol'; bgShown = ''; navn.token++; navnTaskClear(); ndClose(); navn.el.hidden = true; kidHush(); const [p, next] = navn.home; p.insertBefore(navn.box, next); navn.box.hidden = partNow !== 'name'; }
 function navnTick(dt) { if (navn.wave > 0 && (navn.wave -= dt) <= 0 && glbActions.staa) runAnim('staa'); }
-nameInput.addEventListener('input', () => { if (game.on && game.mode === 'navn') { navn.token++; navnSign(); } });
+nameInput.addEventListener('input', () => { if (game.on && game.mode === 'navn') { navn.token++; navnTaskClear(); navnSign(); } });
+// ---- Mit navn's three levels (LP-003 Mit navn v1.0, the eight name steps - the owner 02-12-2026: levels in Mit navn too).
+// Let: the name spelled and the blocks to tap, as before (steps 1 and 3). Mellem: find the first letter of the name, among
+// two and then four letters (step 2). Svær: put the name together from its shuffled letters in the right order - first
+// with the name faintly in the empty places as a model, then without it and without the spelling first (steps 4, 6 and 7).
+// Inside a level the step follows the child as in the other learning games; a wrong letter wiggles, and after two the right
+// one glows. When it is done: a star, the cheer and a green ▶ for once more - the game never asks the child to stay ----
+// (variation, the owner 02-12-2026: not always the first letter. Mellem - one letter of the name glows in the sign and the
+// child finds the same letter below: the first letter is asked as before, the others are shown, not counted - »the second
+// letter« is a word a child of 3-6 can't yet use (LP-003: recognising before recalling). Svær - first one letter missing in
+// the name, then the whole name put together with and without the model. The place asked changes every round)
+const NAVN_STEPS = [[{}], [{ pick: 2 }, { pick: 3 }, { pick: 4 }], [{ miss: 3 }, { miss: 4 }, { build: true, model: true }, { build: true }]];
+const navnCfg = () => { const l = NAVN_STEPS[learnLvl()]; return l[Math.min(adapt.step, l.length - 1)]; };
+const navnPickEl = document.getElementById('navnPick'), NAVN_ABC = [...'abdefghijklmnoprstuvyæøå'];
+const navnMix = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function navnTaskClear() { navnPickEl.hidden = true; navnPickEl.innerHTML = ''; navn.task = null; }
+function navnBlock(ch, c) { const b = document.createElement('button'); b.className = 'navn-l'; b.textContent = ch.toUpperCase(); b.dataset.l = ch.toLowerCase(); b.style.setProperty('--c', NAVN_COLS[c % NAVN_COLS.length]); b.setAttribute('aria-label', ch); return b; }
+function navnTask() { navnTaskClear(); const n = nameInput.value.trim(), cfg = navnCfg(); if (!n || !learnLvl() || !game.on || game.mode !== 'navn') return;
+  const chars = [...n], idx = chars.map((ch, i) => /\p{L}/u.test(ch) ? i : -1).filter(i => i >= 0); if (!idx.length) return;
+  const one = cfg.pick || cfg.miss;
+  // (the place asked: the first letter now and then, else another - never the same place twice in a row)
+  let pos = idx[0]; if (one && idx.length > 1) { const free = idx.filter(i => i !== navn.lastPos); pos = Math.random() < .3 && navn.lastPos !== idx[0] ? idx[0] : free[Math.floor(Math.random() * free.length)]; }
+  navn.lastPos = pos; navn.task = { cfg, idx, pos, one, at: 0, tries: 0, helped: false, t: navn.token };
+  if (one) { const want = chars[pos].toLowerCase(), sb = navn.sign.children[pos];
+    navnMix([want, ...navnMix(NAVN_ABC.filter(l => l !== want)).slice(0, one - 1)]).forEach((l, i) => { const b = navnBlock(l, i * 3 + 1); b.onclick = () => navnPick(b); navnPickEl.append(b); });
+    navn.sign.querySelectorAll('.navn-l').forEach(b => b.classList.remove('on'));
+    if (sb) { sb.classList.add('ask'); if (cfg.miss) { sb.onclick = null; sb.classList.add('slot'); } }
+    if (cfg.miss) kidSay(T('Hvilket bogstav mangler?', 'Which letter is missing?'), ['navn-mangler']);
+    else if (pos === idx[0]) kidSay(T('Hvilket bogstav starter dit navn med?', 'Which letter does your name start with?'), ['navn-foerste']);
+    else kidSay(T('Kan du finde det bogstav, der lyser?', 'Can you find the letter that is glowing?'), ['navn-lyser']);
+  } else {
+    navn.sign.querySelectorAll('.navn-l').forEach((b, i) => { if (!idx.includes(i)) return; b.onclick = null; b.classList.remove('on'); b.classList.add('slot'); b.classList.toggle('model', !!cfg.model); });
+    navnMix(idx.slice()).forEach(i => { const b = navnBlock(chars[i], i); b.onclick = () => navnPick(b); navnPickEl.append(b); });
+    kidSay(T('Kan du samle dit navn? Start med det første bogstav.', 'Can you put your name together? Start with the first letter.'), ['navn-saml']); }
+  navnPickEl.hidden = false; }
+function navnPick(b) { const k = navn.task; if (!k || k.t !== navn.token) return; soundOut()?.resume();
+  const chars = [...nameInput.value.trim()], at = k.one ? k.pos : k.idx[k.at], want = chars[at].toLowerCase();
+  if (b.dataset.l !== want) { b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); kidSay(T('Prøv igen.', 'Try again.'), ['proev-igen-kort']);
+    if (++k.tries >= 2) { if (!k.helped) adaptMiss(); k.helped = true; navnPickEl.querySelector(`.navn-l[data-l="${CSS.escape(want)}"]:not(:disabled)`)?.classList.add('help'); } return; }
+  navnPickEl.querySelectorAll('.help').forEach(x => x.classList.remove('help')); k.tries = 0; kidSay(navnLetter(want), ['bogstav-' + want]); sfx('ding');
+  const slot = navn.sign.children[at]; slot?.classList.remove('slot', 'model', 'ask');
+  if (k.one) { b.classList.add('on'); navnLight(at); navnPickEl.querySelectorAll('.navn-l').forEach(x => { if (x !== b) x.disabled = true; }); return navnWin(); }
+  b.disabled = true; navnLight(at); if (++k.at >= k.idx.length) navnWin(); }
+function navnWin() { const k = navn.task, t = navn.token; navn.task = null;
+  learnLog('navn', k.cfg.pick ? (k.pos === k.idx[0] ? 'foerste' : 'lyser') : k.cfg.miss ? 'mangler' : k.cfg.model ? 'saml-model' : 'saml', !k.helped); if (!k.helped) adaptRight(NAVN_STEPS[learnLvl()].length - 1);
+  addStars(1); sfx('ding', .14); try { celebrate(); } catch (e) {} if (glbActions[GAME.cheer]) runAnim(GAME.cheer); navn.wave = 2.6;
+  setTimeout(() => { if (t !== navn.token || !game.on || game.mode !== 'navn') return; navnSign(); navnLight(-1, true); navnPickEl.innerHTML = '';
+    const a = document.createElement('button'); a.className = 'navn-l again'; a.textContent = '▶'; a.setAttribute('aria-label', T('En gang til', 'Once more'));
+    a.onclick = () => { soundOut()?.resume(); navn.token++; navnSign(); navnTask(); }; navnPickEl.append(a); navnPickEl.hidden = false; }, 1600); }
+// ---- Write with the finger (LP-003 name step 5 - the owner 02-12-2026): each letter of the name big and dotted, one at a
+// time. The child follows it with a finger; the letter is done when most of it is covered and the finger stayed close to
+// it - the shape, not a perfect line. No wrong answers: ↺ starts the letter again, ✕ closes. All letters: a star ----
+const navnDrawEl = document.getElementById('navnDraw'), ndCanvas = document.getElementById('ndCanvas'), ndLettersEl = document.getElementById('ndLetters');
+const nd = { chars: [], idx: [], at: 0, inner: null, near: null, ink: null, last: null, busy: false, W: 0, H: 0, fs: 0, col: '#E8384F' };
+function ndClose() { if (navnDrawEl.hidden) return; navnDrawEl.hidden = true; nd.busy = false; kidHush(); }
+function ndGlyph(ctx, ch, extra) { ctx.font = `900 ${nd.fs}px ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(ch, nd.W / 2, nd.H * .53); if (extra) { ctx.lineWidth = extra; ctx.lineJoin = 'round'; ctx.strokeText(ch, nd.W / 2, nd.H * .53); } }
+function ndLetter() { const r = ndCanvas.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+  nd.W = ndCanvas.width = Math.round(r.width * dpr); nd.H = ndCanvas.height = Math.round(r.height * dpr); nd.fs = nd.H * .74; nd.busy = false;
+  const i = nd.idx[nd.at], ch = nd.chars[i].toUpperCase(); nd.col = NAVN_COLS[i % NAVN_COLS.length];
+  ndLettersEl.querySelectorAll('span').forEach((x, k) => { x.classList.toggle('now', k === nd.at); x.classList.toggle('on', k < nd.at); });
+  // (two masks: the letter itself - what should be covered - and the letter made wider, where the finger may go)
+  const mk = extra => { const c = document.createElement('canvas'); c.width = nd.W; c.height = nd.H; const x = c.getContext('2d'); x.fillStyle = x.strokeStyle = '#000'; ndGlyph(x, ch, extra); return x.getImageData(0, 0, nd.W, nd.H).data; };
+  nd.inner = mk(0); nd.near = mk(nd.fs * .22);
+  // (the core: the letter made thinner from all sides - the middle line of every part, which the finger must go along)
+  { const c = document.createElement('canvas'); c.width = nd.W; c.height = nd.H; const x = c.getContext('2d'); x.fillStyle = x.strokeStyle = '#000'; ndGlyph(x, ch);
+    x.globalCompositeOperation = 'destination-out'; x.lineWidth = nd.fs * .12; x.lineJoin = 'round'; x.strokeText(ch, nd.W / 2, nd.H * .53); nd.core = x.getImageData(0, 0, nd.W, nd.H).data; }
+  // (what the finger drew, twice: wide - a stroke along the middle covers the whole letter - and as drawn, to see it stayed near)
+  nd.ink = document.createElement('canvas'); nd.ink.width = nd.W; nd.ink.height = nd.H; nd.path = document.createElement('canvas'); nd.path.width = nd.W; nd.path.height = nd.H;
+  const ctx = ndCanvas.getContext('2d'); ctx.clearRect(0, 0, nd.W, nd.H); ctx.fillStyle = '#EEE9FB'; ndGlyph(ctx, ch);
+  ctx.save(); ctx.setLineDash([nd.fs * .035, nd.fs * .045]); ctx.lineCap = 'round'; ctx.strokeStyle = '#8F86B5'; ctx.lineWidth = Math.max(3, nd.fs * .018); ctx.font = `900 ${nd.fs}px ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.strokeText(ch, nd.W / 2, nd.H * .53); ctx.restore();
+  kidSay(navnLetter(nd.chars[i]), ['bogstav-' + nd.chars[i].toLowerCase()]); }
+function ndCheck() { const ink = nd.ink.getContext('2d').getImageData(0, 0, nd.W, nd.H).data, path = nd.path.getContext('2d').getImageData(0, 0, nd.W, nd.H).data; let want = 0, got = 0, drawn = 0, out = 0;
+  for (let p = 3; p < ink.length; p += 4 * 3) { if (nd.core[p] > 128) { want++; if (ink[p] > 128) got++; } if (path[p] > 128) { drawn++; if (nd.near[p] < 128) out++; } }
+  if (!want || got / want < .85 || out / Math.max(1, drawn) > .25) return false;
+  // (every part of the letter, the owner 02-12-2026: P and A were done before the middle of the P and the bar of the A was
+  // drawn - most of the letter was enough without them. So the letter's middle line is also cut into small squares, and
+  // every square with a piece of it must be mostly gone over: a bar, a bow or a short line can't be left out)
+  const c = Math.max(4, Math.round(nd.fs * .07));
+  for (let y = 0; y < nd.H; y += c) for (let x = 0; x < nd.W; x += c) { let n = 0, g = 0, h = 0;
+    for (let yy = y; yy < Math.min(y + c, nd.H); yy += 2) for (let xx = x; xx < Math.min(x + c, nd.W); xx += 2) { const p = (yy * nd.W + xx) * 4 + 3; n++; if (nd.core[p] > 128) { g++; if (ink[p] > 128) h++; } }
+    if (g >= n * .08 && h < g * .7) return false; }
+  return true; }
+function ndOpen() { const n = nameInput.value.trim(), chars = [...n], idx = chars.map((c, i) => /\p{L}/u.test(c) ? i : -1).filter(i => i >= 0); if (!idx.length) return;
+  soundOut()?.resume(); navn.token++; navnTaskClear(); navnSign(); Object.assign(nd, { chars, idx, at: 0 });
+  ndLettersEl.innerHTML = idx.map(i => `<span style="--c:${NAVN_COLS[i % NAVN_COLS.length]}">${chars[i].toUpperCase()}</span>`).join('');
+  navnDrawEl.hidden = false; requestAnimationFrame(() => { ndLetter(); setTimeout(() => { if (!navnDrawEl.hidden && nd.at === 0) kidSay(T('Skriv dit navn med fingeren. Følg prikkerne.', 'Write your name with your finger. Follow the dots.'), ['navn-skriv']); }, 900); }); }
+function ndDone() { nd.busy = true; sfx('ding'); const i = nd.idx[nd.at]; kidSay(navnLetter(nd.chars[i]), ['bogstav-' + nd.chars[i].toLowerCase()]);
+  ndLettersEl.children[nd.at]?.classList.add('on');
+  if (++nd.at < nd.idx.length) { setTimeout(() => { if (!navnDrawEl.hidden) ndLetter(); }, 900); return; }
+  learnLog('navn', 'skrevet', true); addStars(1); sfx('ding', .14); try { celebrate(); } catch (e) {} if (glbActions[GAME.cheer]) runAnim(GAME.cheer); navn.wave = 2.6;
+  setTimeout(() => { ndClose(); navnLight(-1, true); }, 2200); }
+const ndPoint = e => { const r = ndCanvas.getBoundingClientRect(); return [(e.clientX - r.left) * nd.W / r.width, (e.clientY - r.top) * nd.H / r.height]; };
+function ndLine(a, b) { for (const [ctx, w] of [[ndCanvas.getContext('2d'), .13], [nd.path.getContext('2d'), .13], [nd.ink.getContext('2d'), .22]]) { ctx.strokeStyle = nd.col; ctx.lineWidth = nd.fs * w; ctx.lineCap = ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke(); } }
+ndCanvas.addEventListener('pointerdown', e => { if (nd.busy) return; e.preventDefault(); ndCanvas.setPointerCapture(e.pointerId); nd.last = ndPoint(e); ndLine(nd.last, nd.last); });
+ndCanvas.addEventListener('pointermove', e => { if (!nd.last || nd.busy) return; const p = ndPoint(e); ndLine(nd.last, p); nd.last = p; });
+for (const ev of ['pointerup', 'pointercancel']) ndCanvas.addEventListener(ev, () => { if (!nd.last) return; nd.last = null; if (!nd.busy && ndCheck()) ndDone(); });
+document.getElementById('ndAgain').onclick = () => { if (!nd.busy) ndLetter(); };
+document.getElementById('ndClose').onclick = ndClose;
+document.getElementById('navnWrite').onclick = ndOpen;
 // (a letter just written: said by itself - its name, "be", "hå" - and in Mit navn its block lit up)
 function typedLetter(ch, i) { if (!sound.voice) return; if (game.on && game.mode === 'navn') setTimeout(() => navnLight(i), 0); kidSay(navnLetter(ch), ['bogstav-' + ch.toLowerCase()]); }
 // (the little faces choosing the voice - in Lær klokken and Mit navn: the same choice in both)
@@ -8436,7 +8602,7 @@ function togTap(l, b) { if (tog.busy || !game.on) return; soundOut()?.resume(); 
 function togRight(b, star) { tog.busy = true; const l = tog.want, i = tog.kind === 'abc' ? tog.gap : tog.filled, t = tog.token; tog.want = '';
   togMark(-1); togPut(i, l, b ? getComputedStyle(b).getPropertyValue('--c').trim() || '#E8384F' : '#E8384F');
   b?.classList.add('yes'); tog.opts.querySelectorAll('.tog-l').forEach(x => { if (x !== b) x.classList.add('gone'); });
-  if (star) { tog.right++; addStars(1); sfx('ding'); sfx('ding', .14); if (!tog.tries) adaptRight(TOG_STEPS[learnLvl()].length - 1); if (abcAdd(l)) abc.full = true; } else adaptMiss(); if (glbActions[GAME.cheer]) runAnim(GAME.cheer); tog.wave = 2.4;
+  if (star) { tog.right++; learnLog('tog', l, !tog.tries); addStars(1); sfx('ding'); sfx('ding', .14); if (!tog.tries) adaptRight(TOG_STEPS[learnLvl()].length - 1); if (abcAdd(l)) abc.full = true; } else adaptMiss(); if (glbActions[GAME.cheer]) runAnim(GAME.cheer); tog.wave = 2.4;
   const keys = tog.kind === 'abc' ? tog.row.map(c => 'bogstav-' + c) : tog.kind === 'ord' ? [...letterKeys(l), 'ord-' + tog.word] : letterKeys(l);
   kidSay(tog.kind === 'abc' ? tog.row.map(navnLetter).join(', ') : navnLetter(l), keys, () => { if (t !== tog.token) return; tog.filled = tog.kind === 'abc' ? 3 : tog.filled + 1;
     if (tog.filled < 3) { setTimeout(togAsk, 500); return; }
@@ -8642,7 +8808,7 @@ document.getElementById('gameExit').onclick = () => stopGame();
 // (the level button in the game: the level played now on it; tapped, the five levels under it - and the three ways of Hop
 // over bolden - each a picture, the one on now framed. One tapped: the game starts again at once at that level)
 const lvlBtn = document.getElementById('gameLvl'), lvlPop = document.getElementById('lvlPop');
-function showLvl(open = false) { const learn = LEARN_GAMES.includes(game.mode); lvlBtn.hidden = game.mode === 'navn'; lvlBtn.firstElementChild.src = `ikoner/valg-${learn ? LEARN_LEVELS[learnLvl()][0] : game.level}.png`; lvlPop.hidden = !open; lvlBtn.setAttribute('aria-expanded', String(open)); if (!open) return; lvlPop.innerHTML = '';
+function showLvl(open = false) { const learn = LEARN_GAMES.includes(game.mode); lvlBtn.hidden = false; lvlBtn.firstElementChild.src = `ikoner/valg-${learn ? LEARN_LEVELS[learnLvl()][0] : game.level}.png`; lvlPop.hidden = !open; lvlBtn.setAttribute('aria-expanded', String(open)); if (!open) return; lvlPop.innerHTML = '';
   const row = (items, now, set) => { const d = document.createElement('div'); for (const [id, label] of items) { const b = document.createElement('button'), i = new Image(); i.src = `ikoner/valg-${id}.png`; i.alt = ''; b.append(i); b.setAttribute('aria-label', tr(label)); b.classList.toggle('on', id === now);
       b.onclick = () => { lvlPop.hidden = true; if (id !== now) set(id); showLvl(); }; d.append(b); } lvlPop.append(d); };
   { const wr = worldRow(); if (wr) lvlPop.append(wr); }
@@ -8706,6 +8872,33 @@ function showSound() { for (const b of document.querySelectorAll('[data-sound]')
 function setSound(k, on) { if (k) sound[k] = on; else for (const x of Object.keys(sound)) sound[x] = on; try { localStorage.setItem(SOUND_KEY, JSON.stringify(sound)); } catch (e) {}
   showSound(); if (!musicPlaying()) try { game.audio?.suspend(); } catch (e) {} if (!sound.voice) { try { speechSynthesis.cancel(); playing?.stop?.(); } catch (e) {} } }
 document.getElementById('soundBtn').onclick = () => askGrownUp(() => { showSound(); document.getElementById('soundSheet').hidden = false; });
+// ---- Forældrehjørnet: for each child, what was practised in Lær klokken, Bogstavtoget and Mit navn - how often, how much
+// without help, and on how many days - and an idea for talking about it at home. Plain words, no marks or ranks ----
+let cornerWho = '';
+function cornerDays(x) { if (!x?.days?.length) return ''; const today = new Date().toLocaleDateString('sv'), last = x.last === today ? T('i dag', 'today') : new Date(x.last).toLocaleDateString(T('da-DK', 'en-GB'), { day: 'numeric', month: 'long' });
+  return x.days.length === 1 ? T(`Øvet én dag – ${last}.`, `Practised on one day – ${last}.`) : T(`Øvet på ${x.days.length} forskellige dage – senest ${last}.`, `Practised on ${x.days.length} different days – last ${last}.`); }
+const cornerTimes = ([n, f]) => T(`${n} ${n === 1 ? 'gang' : 'gange'}, heraf ${f} uden hjælp`, `${n} ${n === 1 ? 'time' : 'times'}, ${f} of them without help`);
+function showCorner() { const body = document.getElementById('cornerBody'), all = learnAll();
+  if (!players.list.some(p => p.id === cornerWho)) cornerWho = playerNow().id;
+  const p = players.list.find(x => x.id === cornerWho), mine = all[p.id] || {}, who = p.name ? esc(p.name) : T('barnet', 'your child');
+  let h = `<p class="note">${T(`Her kan I se, hvad ${who} har øvet i læringsspillene. Alt bliver på denne enhed – intet sendes nogen steder hen.`, `Here you can see what ${who} has practised in the learning games. Everything stays on this device – nothing is sent anywhere.`)}</p>`;
+  if (players.list.length > 1) h += `<div class="corner-kids">${players.list.map((x, i) => `<button data-kid="${x.id}" class="${x.id === p.id ? 'on' : ''}">${playerFace(x)}<span>${x.name ? esc(x.name) : T('Barn', 'Child') + ' ' + (i + 1)}</span></button>`).join('')}</div>`;
+  const sec = (title, x, inner, tip) => `<div class="corner-sec"><h3>${title}</h3>${x?.n ? `<p>${T(`${x.n} rigtige svar, heraf ${x.free} uden hjælp.`, `${x.n} right answers, ${x.free} of them without help.`)} ${cornerDays(x)}</p>${inner}` : `<p class="muted">${T('Ikke øvet endnu.', 'Not practised yet.')}</p>`}<p class="corner-tip">💬 ${tip}</p></div>`;
+  const list = (x, kinds) => { const li = kinds.filter(([k]) => x.k[k]).map(([k, label]) => `<li>${label}: ${k === 'stavet' || k === 'skrevet' ? T(`${x.k[k][0]} ${x.k[k][0] === 1 ? 'gang' : 'gange'}`, `${x.k[k][0]} ${x.k[k][0] === 1 ? 'time' : 'times'}`) : cornerTimes(x.k[k])}</li>`).join(''); return li ? `<ul>${li}</ul>` : ''; };
+  const kl = mine.klok; h += sec('🕒 ' + T('Lær klokken', 'Tell the time'), kl, kl ? list(kl, [['hele', T('Hele timer (klokken tre)', 'Whole hours (three o’clock)')], ['halv', T('Halve timer (halv fire)', 'Half hours (half past three)')], ['kvart-over', T('Kvart over', 'Quarter past')], ['kvart-i', T('Kvart i', 'Quarter to')]]) : '',
+    T('Spørg i hverdagen: »Hvad er klokken, når vi spiser?« Kig på et rigtigt ur sammen, og lad barnet vise den lille viser.', 'Ask in everyday life: “What time do we eat?” Look at a real clock together and let your child show the little hand.'));
+  const tg = mine.tog; let abcRow = '';
+  if (tg) { abcRow = `<div class="corner-abc">${TOG_ALL.map(l => { const k = tg.k[l]; return `<span class="${k ? (k[1] ? 'free' : 'help') : ''}">${l.toUpperCase()}</span>`; }).join('')}</div><p class="muted">${T('Grøn: fundet uden hjælp. Gul: fundet med hjælp. Grå: ikke øvet endnu.', 'Green: found without help. Yellow: found with help. Grey: not practised yet.')}</p>`; }
+  h += sec('🚂 ' + T('Bogstavtoget', 'The letter train'), tg, abcRow,
+    T('Find bogstaverne i hverdagen – på mælkekartonen, på skilte og i bøger. Sig gerne lyden, »mmm«, og ikke kun navnet.', 'Spot letters in everyday life – on the milk carton, on signs and in books. Say the sound, “mmm”, not only the name.'));
+  const nv = mine.navn; h += sec('✏️ ' + T('Mit navn', 'My name'), nv, nv ? list(nv, [['stavet', T('Har fået navnet stavet', 'Had the name spelled')], ['foerste', T('Fandt det første bogstav', 'Found the first letter')], ['lyser', T('Fandt et bogstav i navnet', 'Found a letter in the name')], ['mangler', T('Fandt et bogstav, der manglede', 'Found a missing letter')], ['saml-model', T('Samlede navnet med hjælpebogstaver', 'Put the name together with a model')], ['saml', T('Samlede navnet uden hjælpebogstaver', 'Put the name together without a model')], ['skrevet', T('Skrev navnet med fingeren', 'Wrote the name with a finger')]]) : '',
+    T('Skriv barnets navn på en tegning sammen, og lad barnet pege på sit første bogstav.', 'Write your child’s name on a drawing together, and let your child point to the first letter.'));
+  tlDay(); h += `<div class="corner-sec"><h3>⏱️ ${T('Tid i dag', 'Time today')}</h3><p>${T(`MiniMig har været brugt i ${Math.round(tl.used / 60)} min. i dag på denne enhed.`, `MiniMig has been used for ${Math.round(tl.used / 60)} min. today on this device.`)} ${tl.limit ? T(`Grænsen er ${tl.limit} min.`, `The limit is ${tl.limit} min.`) : T('Der er ingen tidsgrænse – den kan sættes under Tid.', 'There is no time limit – you can set one under Time.')}</p></div>`;
+  if (Object.keys(mine).length) h += `<button class="share-off corner-reset" id="cornerReset">${T('Slet det øvede for', 'Delete the practice for')} ${who}</button>`;
+  body.innerHTML = h;
+  body.querySelectorAll('[data-kid]').forEach(b => b.onclick = () => { cornerWho = b.dataset.kid; showCorner(); });
+  const r = document.getElementById('cornerReset'); if (r) r.onclick = () => { if (!confirm(T('Slette det øvede for dette barn? Stjerner og figurer bliver.', 'Delete the practice for this child? Stars and figures stay.'))) return; const a = learnAll(); delete a[p.id]; try { localStorage.setItem(LEARN_KEY, JSON.stringify(a)); } catch (e) {} showCorner(); }; }
+document.getElementById('cornerBtn').onclick = () => askGrownUp(() => { cornerWho = playerNow().id; showCorner(); document.getElementById('cornerSheet').hidden = false; document.querySelector('#cornerSheet .sheet-card').scrollTop = 0; });
 for (const b of document.querySelectorAll('[data-sound]')) b.onclick = () => setSound(b.dataset.sound, !sound[b.dataset.sound]);
 for (const b of document.querySelectorAll('[data-sound-all]')) b.onclick = () => setSound(null, b.dataset.soundAll === '1');
 // ---- the time limit (the user, 08-11-2026): a grown-up sets how long a day MiniMig may be played - ⏱️ Tid, held down 3
