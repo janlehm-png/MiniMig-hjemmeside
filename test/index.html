@@ -5752,7 +5752,7 @@ function startGame(mode = game.mode) { if (game.on || !glb) return; if (!game.ag
   // no swimming about with a balloon; it is back in the hand when the game stops)
   if (!game.again) game.held = itemNow; if (['skate', 'snow', 'skihop', 'sea', 'space', 'pk'].includes(mode) && itemNow) setItem('');
   if (!game.again) { game.wore = dressSnap || wearSnap(); dressSnap = null; dressWant = ''; } dressFor(gearGame(MODES[mode].from ? 'hop' : mode));
-  if (!game.again) game.saved = { cam: camera.position.clone(), target: controls.target.clone(), anim, bg: bgNow, spin }; game.again = false; spin = false; document.getElementById('spin').classList.remove('on');
+  if (!game.again) game.saved = { cam: camera.position.clone(), target: controls.target.clone(), anim, bg: bgNow, spin }; game.again = false; spin = false; document.getElementById('spin').classList.remove('on'); document.getElementById('whoBadge').style.display = 'none'; /* (the figure button in the corner away in the games: another figure can't be chosen there anyway - the owner, 02-12-2026) */
   goal = null; closeUp = false; controls.enabled = false; controls.maxDistance = 14; holder.position.x = M.x;
   // (the plain sun has no ground to run on: the football field then, until the game stops)
   if (bgNow === 'bg-sol' && !NO_BG.includes(mode)) setBg('bg-fodboldbane');
@@ -5793,7 +5793,7 @@ function figureHand() { try { if (localStorage.getItem(TURNED_KEY)) return; } ca
   if (game.on || !holder.visible || [...document.querySelectorAll('.sheet')].some(s => !s.hidden)) { setTimeout(figureHand, 3000); return; }
   showHand('rotate', 4200); setTimeout(() => { let t = ''; try { t = localStorage.getItem(TURNED_KEY); } catch (e) {} if (!game.on && !t && handEl.classList.contains('rotate')) showHand('pinch', 4200); }, 4300); }
 controls.addEventListener('start', () => { try { localStorage.setItem(TURNED_KEY, '1'); } catch (e) {} if (!game.on && !handEl.hidden) handEl.hidden = true; });
-function stopGame(again) { if (!game.on) return; handEl.hidden = true; game.on = false; game.paused = false; document.getElementById('worldWin').hidden = true; for (const b of [...gamePool(), ...(game.bigPool || [])]) b.group.visible = false; game.dive = false; game.balls = []; confetti.length = 0; // (each game's own tidying by itself: one that failed left the rest undone - the figure stood in the game's view, out to the side, and could not be turned; the user 29-11-2026)
+function stopGame(again) { if (!game.on) return; handEl.hidden = true; game.on = false; document.getElementById('whoBadge').style.display = ''; game.paused = false; document.getElementById('worldWin').hidden = true; for (const b of [...gamePool(), ...(game.bigPool || [])]) b.group.visible = false; game.dive = false; game.balls = []; confetti.length = 0; // (each game's own tidying by itself: one that failed left the rest undone - the figure stood in the game's view, out to the side, and could not be turned; the user 29-11-2026)
   for (const f of [unprepScene, skateStop, hopWorldStop, hideStop, islandStop, seaStop, spaceStop, pkStop, sjStop, cyStop, dsStop, klokStop, navnStop, togStop]) try { f(); } catch (e) { console.error(e); }
   // (the sound shut down when nothing plays: on an iPad an open sound channel could go on sounding after the game)
   if (!again) { skc.want = false; try { game.audio?.suspend(); } catch (e) {} setItem(game.held ?? itemNow); game.held = undefined; }
@@ -8967,6 +8967,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; glb && (glb.rotation.y = spinAngle);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.22.0 (fd57d54)</div>
+<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.22.0 (bd29941)</div>
 </body>
 </html>
