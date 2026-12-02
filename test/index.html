@@ -553,6 +553,21 @@
   .tal .tog-l.pips { font-size: clamp(38px, 5.6vw, 54px); }
   .tal .tal-pips { display: flex; flex-wrap: wrap; gap: 3px; width: 78%; justify-content: center; }
   .tal .tal-pips i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+  /* (Ordfabrikken - LP-003, the owner 02-12-2026: the word's blocks above, the letters to choose under them) */
+  .tog.ord { flex-direction: row; }
+  .ord .tal-main { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .ord #ordSay { width: 62px; height: 62px; padding: 0; border-radius: 50%; font-size: 30px; line-height: 1; background: #FFC233; border: 2px solid #1E2A5A; cursor: pointer; }
+  .ord-word { display: flex; gap: 8px; justify-content: center; min-height: 70px; }
+  .ord .ord-b { width: clamp(50px, 6.6vw, 70px); height: clamp(58px, 7.8vw, 82px); padding: 0; border-radius: 14px; border: 3px solid #1E2A5A; background: #FFFFFF; color: var(--c); font: 900 clamp(34px, 5vw, 54px)/1 ui-rounded, system-ui, sans-serif; box-shadow: 0 4px 0 #1E2A5A; cursor: pointer; transition: background .2s, color .2s; }
+  .ord .ord-b.on { background: var(--c); color: #FFFFFF; }
+  .ord .ord-b.slot { background: #F3F1FA; color: transparent; border-style: dashed; box-shadow: none; }
+  .ord .ord-b.slot.model { color: rgba(30, 42, 90, .22); }
+  .ord .ord-b.ask { animation: togHelp 1s ease-in-out infinite; box-shadow: 0 0 0 5px #FFC233, 0 4px 0 #1E2A5A; }
+  .ord .ord-b.no { animation: togNo .4s ease; }
+  .ord .ord-b.pop { animation: navnPop .5s ease; }
+  .ord .tal-opts { min-height: clamp(84px, 11vw, 112px); }
+  .ord .tog-l { width: clamp(66px, 9vw, 90px); height: clamp(80px, 10.6vw, 106px); font-size: clamp(44px, 6.6vw, 66px); }
+  .ord .tog-l.used { display: none; }
   .tog .tog-abc.pop { animation: navnPop .5s ease; background: #FFC233; }
   .abc { position: absolute; z-index: 7; inset: max(12px, 3vh) max(12px, 3vw); display: flex; flex-direction: column; background: rgba(255, 255, 255, .96); border-radius: 26px; box-shadow: 0 10px 30px rgba(30, 42, 90, .25); padding: 12px; box-sizing: border-box; }
   .abc[hidden] { display: none; }
@@ -764,6 +779,8 @@
 <div class="tog" id="togGame" hidden><div class="tog-top"><button id="togSay" aria-label="Hør lyden igen">🔊</button><button id="togAbc" class="tog-abc" aria-label="ABC-toget"><b>ABC</b><small id="togAbcN">0/29</small></button><span class="tog-voices klok-voices"><button data-voice="pige" aria-label="Pigestemme"><img src="ikoner/stemme-pige.png" alt=""></button><button data-voice="dreng" aria-label="Drengestemme"><img src="ikoner/stemme-dreng.png" alt=""></button><button data-voice="mand" aria-label="Voksen mandestemme"><img src="ikoner/stemme-mand.png" alt=""></button><button data-voice="kvinde" aria-label="Voksen kvindestemme"><img src="ikoner/stemme-kvinde.png" alt=""></button></span></div><div class="tog-opts" id="togOpts"></div></div>
 <!-- (Tæl og hop - LP-003, the owner 02-12-2026: the things to count above, the answers under them) -->
 <div class="tog tal" id="talGame" hidden><div class="tog-top"><button id="talSay" aria-label="Hør spørgsmålet igen">🔊</button><span class="tog-voices klok-voices"><button data-voice="pige" aria-label="Pigestemme"><img src="ikoner/stemme-pige.png" alt=""></button><button data-voice="dreng" aria-label="Drengestemme"><img src="ikoner/stemme-dreng.png" alt=""></button><button data-voice="mand" aria-label="Voksen mandestemme"><img src="ikoner/stemme-mand.png" alt=""></button><button data-voice="kvinde" aria-label="Voksen kvindestemme"><img src="ikoner/stemme-kvinde.png" alt=""></button></span></div><div class="tal-main"><div class="tal-things" id="talThings"></div><div class="tog-opts tal-opts" id="talOpts"></div></div></div>
+<!-- (Ordfabrikken - LP-003, the owner 02-12-2026: the word's blocks above, the letters under them) -->
+<div class="tog ord" id="ordGame" hidden><div class="tog-top"><button id="ordSay" aria-label="Hør ordet igen">🔊</button><span class="tog-voices klok-voices"><button data-voice="pige" aria-label="Pigestemme"><img src="ikoner/stemme-pige.png" alt=""></button><button data-voice="dreng" aria-label="Drengestemme"><img src="ikoner/stemme-dreng.png" alt=""></button><button data-voice="mand" aria-label="Voksen mandestemme"><img src="ikoner/stemme-mand.png" alt=""></button><button data-voice="kvinde" aria-label="Voksen kvindestemme"><img src="ikoner/stemme-kvinde.png" alt=""></button></span></div><div class="tal-main"><div class="ord-word" id="ordWord"></div><div class="tog-opts tal-opts" id="ordOpts"></div></div></div>
 <!-- (Dansestudie: the row of dances, the styles, the dances of the style chosen, and the button that shows the dance on the stage) -->
 <div class="cy-pick ds-pick" id="dsPick" hidden><div class="ds-top"><div class="md-row ds-row" id="dsRow"></div><button class="ds-go" id="dsGo">▶ Vis dansen!</button></div><div class="ds-styles" id="dsStyles"></div><div class="cy-opts ds-opts" id="dsOpts"></div></div>
 <!-- (Straffespark: which foot kicks, chosen by the child - the user, 12-11-2026: the left button the left foot) -->
@@ -843,6 +860,8 @@
     <button data-game="tog"><img src="ikoner/spil-tog.png" alt=""><span>Bogstav&shy;toget</span></button>
     <!-- (Tæl og hop - LP-003, the owner 02-12-2026: the numbers 0 to 10, counting and hopping) -->
     <button data-game="tal"><img src="ikoner/spil-tal.png" alt=""><span>Tæl og hop</span></button>
+    <!-- (Ordfabrikken - LP-003, the owner 02-12-2026: short words spelled, letter by letter) -->
+    <button data-game="ord"><img src="ikoner/spil-ord.png" alt=""><span>Ord&shy;fabrikken</span></button>
   </div>
   <!-- (opened right under the group of the tab tapped - see placeBox) -->
   <div class="box" id="optBox" hidden>
@@ -5813,13 +5832,15 @@ const MODES = {
   // (Bogstavtoget: the figure to the left, the train on its rails behind it - see togWorldBuild)
   tog: { get x() { return camera.aspect > 1.05 ? -2 : -1.6; }, face: .45, cheer: .45, cam: w => camera.aspect > 1.05 ? [.5, 1.4, 7.2, .5, .62, -.6] : [.5, 2.3, 16, .5, .45, -.6] },
   // (Tæl og hop: the number stones 0 to 10 right across, the figure hopping along them - see talWorldBuild)
+  // (Ordfabrikken: the figure to the left, the thing the word names on its stand beside it - see ordWorldBuild)
+  ord: { get x() { return camera.aspect > 1.05 ? -1.6 : -1.1; }, face: .5, cheer: .5, cam: w => camera.aspect > 1.05 ? [.4, 1.4, 6.6, .4, .62, -.4] : [.2, 2.2, 13, .2, .3, -.4] },
   tal: { get x() { return talX(0); }, get face() { return tal.face; }, cheer: 0, cam: w => camera.aspect > 1.05 ? [0, 3.6, 13.5, 0, .45, 0] : [0, 5, 24, 0, .5, 0] },
   klok: { x: 0, face: .2, cheer: .2, cam: w => camera.aspect > 1.05 ? [0, 1.15, 5.6, 0, .95, 0] : [0, 2.2, 8.4, 0, 2.1, 0] } };
 // (the games with a world of their own instead of the background picture)
 const OWN_WORLD = ['island', 'sea', 'hide', 'pk', 'space', 'skihop', 'cypher', 'studio'];
 // (the games that show nothing of the background chosen for the figure: those, and the skateboard game - the user,
 // 11-11-2026: a background changed showed in the skateboard game too, which made no sense)
-const NO_BG = [...OWN_WORLD, 'skate', 'snow', 'side', 'back', 'front', 'klok', 'navn', 'tog', 'tal'];
+const NO_BG = [...OWN_WORLD, 'skate', 'snow', 'side', 'back', 'front', 'klok', 'navn', 'tog', 'tal', 'ord'];
 const game = { on: false, mode: 'side', level: 'niveau-let', stars: 0, balls: [], pool: [], jumpT: -1, busy: 0, cheer: 0, next: 0, hint: 0, saved: null, again: false };
 const levelNow = () => LEVELS.find(l => l[0] === game.level)[2];
 // (a beach ball: segments in four bright colours and white, a white cap at each end - drawn once for all four balls)
@@ -5859,7 +5880,7 @@ function startGame(mode = game.mode) { if (game.on || !glb) return; if (!game.ag
   if (bgNow === 'bg-sol' && !NO_BG.includes(mode)) setBg('bg-fodboldbane');
   // (five balls made once and used again)
   // (a ball chosen under Ting - Bold or Fodbold - is the game's ball, not one in the hand as well)
-  if (onBoard(mode)) skateStart(mode === 'snow'); else if (mode === 'island') islandStart(); else if (mode === 'sea') seaStart(); else if (mode === 'space') spaceStart(); else if (mode === 'hide') hideStart(); else if (mode === 'pk') pkStart(); else if (mode === 'skihop') sjStart(); else if (mode === 'cypher') cyStart(); else if (mode === 'studio') dsStart(); else if (mode === 'klok') klokStart(); else if (mode === 'navn') navnStart(); else if (mode === 'tog') togStart(); else if (mode === 'tal') talStart(); else {
+  if (onBoard(mode)) skateStart(mode === 'snow'); else if (mode === 'island') islandStart(); else if (mode === 'sea') seaStart(); else if (mode === 'space') spaceStart(); else if (mode === 'hide') hideStart(); else if (mode === 'pk') pkStart(); else if (mode === 'skihop') sjStart(); else if (mode === 'cypher') cyStart(); else if (mode === 'studio') dsStart(); else if (mode === 'klok') klokStart(); else if (mode === 'navn') navnStart(); else if (mode === 'tog') togStart(); else if (mode === 'tal') talStart(); else if (mode === 'ord') ordStart(); else {
     useGameBall(BALL_ITEMS.includes(itemNow) ? itemNow : ''); hopWorldStart(mode);
     game.bigPool ??= [goldBall(), goldBall()]; Object.assign(game, { dive: false, sinceBig: 0 });
     const run = levelNow().run; Promise.all([run, GAME.jump, GAME.trip, GAME.cheer, GAME.dive].map(loadMove)).then(() => { if (game.on) runAnim(run); }); }
@@ -5869,10 +5890,10 @@ function startGame(mode = game.mode) { if (game.on || !glb) return; if (!game.ag
   // sides to steer, tap, or drag. Gone at the first tap or after a few seconds)
   // (the same way in the three games where the figure is led about - Skattejagt, Svømmeverden, Rumrejse: tap where it is to go,
   // or hold the finger down and drag it along - Trine, 23-11-2026: Ebba dragged in one game and tapped in another)
-  showHand(onBoard(mode) ? (hpp.on ? 'tap' : 'sides') : ['island', 'sea', 'space'].includes(mode) ? 'drag' : ['cypher', 'studio', 'klok', 'navn', 'tog', 'tal'].includes(mode) ? '' : mode === 'pk' ? 'goal' : 'tap');
+  showHand(onBoard(mode) ? (hpp.on ? 'tap' : 'sides') : ['island', 'sea', 'space'].includes(mode) ? 'drag' : ['cypher', 'studio', 'klok', 'navn', 'tog', 'tal', 'ord'].includes(mode) ? '' : mode === 'pk' ? 'goal' : 'tap');
   // (in Rumrejse, after the drag: two quick taps give the rocket's boost - shown the same way, the user 24-11-2026)
   if (mode === 'space') setTimeout(() => { if (game.on && game.mode === 'space') showHand('double', 4800); }, 5400);
-  hud.hidden = false; hintEl.hidden = !KID_WORDS || mode === 'cypher' || mode === 'studio' || mode === 'klok' || mode === 'navn' || mode === 'tog' || mode === 'tal'; /* (without words: no 'Tryk for at hoppe' under the hand - the hand shows it, Jan's A55-test 24-11-2026) */ try { showLvl(); showJar(); } catch (e) {} document.querySelector('.top').hidden = true; document.getElementById('stage').classList.add('playing'); showStars(); showRecord();
+  hud.hidden = false; hintEl.hidden = !KID_WORDS || mode === 'cypher' || mode === 'studio' || mode === 'klok' || mode === 'navn' || mode === 'tog' || mode === 'tal' || mode === 'ord'; /* (without words: no 'Tryk for at hoppe' under the hand - the hand shows it, Jan's A55-test 24-11-2026) */ try { showLvl(); showJar(); } catch (e) {} document.querySelector('.top').hidden = true; document.getElementById('stage').classList.add('playing'); showStars(); showRecord();
   if (MODES[mode].from) game.hopWay = mode; // (the way last chosen in Hop over bolden)
   document.querySelectorAll('[data-game]').forEach(b => b.classList.toggle('on', b.dataset.game === mode || b.dataset.game === 'hop' && !!MODES[mode].from)); prepScene(); }
 // (again: only stopped to start once more - at another level or in another way - the figure's own setting not put back)
@@ -5895,7 +5916,7 @@ function figureHand() { try { if (localStorage.getItem(TURNED_KEY)) return; } ca
   showHand('rotate', 4200); setTimeout(() => { let t = ''; try { t = localStorage.getItem(TURNED_KEY); } catch (e) {} if (!game.on && !t && handEl.classList.contains('rotate')) showHand('pinch', 4200); }, 4300); }
 controls.addEventListener('start', () => { try { localStorage.setItem(TURNED_KEY, '1'); } catch (e) {} if (!game.on && !handEl.hidden) handEl.hidden = true; });
 function stopGame(again) { if (!game.on) return; handEl.hidden = true; game.on = false; document.getElementById('whoBadge').style.display = ''; game.paused = false; document.getElementById('worldWin').hidden = true; for (const b of [...gamePool(), ...(game.bigPool || [])]) b.group.visible = false; game.dive = false; game.balls = []; confetti.length = 0; // (each game's own tidying by itself: one that failed left the rest undone - the figure stood in the game's view, out to the side, and could not be turned; the user 29-11-2026)
-  for (const f of [unprepScene, skateStop, hopWorldStop, hideStop, islandStop, seaStop, spaceStop, pkStop, sjStop, cyStop, dsStop, klokStop, navnStop, togStop, talStop]) try { f(); } catch (e) { console.error(e); }
+  for (const f of [unprepScene, skateStop, hopWorldStop, hideStop, islandStop, seaStop, spaceStop, pkStop, sjStop, cyStop, dsStop, klokStop, navnStop, togStop, talStop, ordStop]) try { f(); } catch (e) { console.error(e); }
   // (the sound shut down when nothing plays: on an iPad an open sound channel could go on sounding after the game)
   if (!again) { skc.want = false; try { game.audio?.suspend(); } catch (e) {} setItem(game.held ?? itemNow); game.held = undefined; }
   camera.clearViewOffset(); if (again) { game.again = true; return; } holder.position.x = 0; wearBack(game.wore); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
@@ -5940,6 +5961,7 @@ function gameTick(dt) { confettiTick(dt); if (!game.on || !glb) return; const r 
   if (game.mode === 'navn') { navnTick(dt); return; }
   if (game.mode === 'tog') { togTick(dt); return; }
   if (game.mode === 'tal') { talTick(dt); return; }
+  if (game.mode === 'ord') { ordTick(dt); return; }
   // (the jump: up and down in a smooth arc over the ball, the run again when it lands)
   // (the fifth star mostly comes in the air: the cheer then waits for the landing - before, the landing put the run back
   // in the middle of the cheer, the figure running on the spot facing out, no balls, as if waiting for a tap)
@@ -8248,7 +8270,7 @@ const KLOK_DAY = { 7: ['☀️', 'Så står vi op!', 'Time to get up!'], 12: ['�
 // difficulty follows the child, as the framework asks: three right in a row without help and the next task is a step
 // harder; the answer shown and it goes a step back. The level is never shown as a mark or a rank - only the same pictures
 // as before, and the grown-up can always choose it ----
-const LEARN_GAMES = ['klok', 'tog', 'navn', 'tal'], LEARN_LEVELS = [['niveau-meget-let', 'Let'], ['niveau-mellem', 'Mellem'], ['niveau-meget-svaer', 'Svær']];
+const LEARN_GAMES = ['klok', 'tog', 'navn', 'tal', 'ord'], LEARN_LEVELS = [['niveau-meget-let', 'Let'], ['niveau-mellem', 'Mellem'], ['niveau-meget-svaer', 'Svær']];
 const learnLvl = () => ({ 'niveau-meget-let': 0, 'niveau-let': 0, 'niveau-mellem': 1, 'niveau-svaer': 2, 'niveau-meget-svaer': 2 })[game.level] ?? 0;
 const adapt = { step: 0, streak: 0 };
 function adaptReset() { adapt.step = 0; adapt.streak = 0; }
@@ -8552,7 +8574,7 @@ document.getElementById('navnWrite').onclick = ndOpen;
 function typedLetter(ch, i) { if (!sound.voice) return; if (game.on && game.mode === 'navn') setTimeout(() => navnLight(i), 0); kidSay(navnLetter(ch), ['bogstav-' + ch.toLowerCase()]); }
 // (the little faces choosing the voice - in Lær klokken and Mit navn: the same choice in both)
 function showVoiceBtns() { for (const b of document.querySelectorAll('[data-voice]')) b.classList.toggle('on', b.dataset.voice === voiceKind); }
-for (const b of document.querySelectorAll('[data-voice]')) b.onclick = () => { soundOut()?.resume(); setVoiceKind(b.dataset.voice); showVoiceBtns(); if (game.on && game.mode === 'klok') klokAskSay(); else if (game.on && game.mode === 'tog') togSaySound(); else if (game.on && game.mode === 'tal') talSay(); else if (game.on && game.mode === 'navn') kidSay(T('Hej! Det er mig, der taler nu.', "Hi! It's me talking now.")); };
+for (const b of document.querySelectorAll('[data-voice]')) b.onclick = () => { soundOut()?.resume(); setVoiceKind(b.dataset.voice); showVoiceBtns(); if (game.on && game.mode === 'klok') klokAskSay(); else if (game.on && game.mode === 'tog') togSaySound(); else if (game.on && game.mode === 'tal') talSay(); else if (game.on && game.mode === 'ord') ordSay(); else if (game.on && game.mode === 'navn') kidSay(T('Hej! Det er mig, der taler nu.', "Hi! It's me talking now.")); };
 // ---- Bogstavtoget (LP-003, the user 1-12-2026: an alphabet game with the letters' sounds). A toy train from Meshy - a
 // locomotive and three open flatbed wagons - comes in on its rails behind the figure; the voice says something, and the
 // child taps the letter among the big buttons; the right letter stands up on the wagon as a thick 3D letter. The full
@@ -8807,6 +8829,106 @@ function talTick(dt) { dt = Math.min(dt, .05); if (tal.wave > 0 && (tal.wave -= 
   // (nothing tapped for a while: the question once more, by itself)
   if (['count', 'ask'].includes(tal.phase) && !tal.busy && (tal.idle += dt) > 10) talSay(); }
 document.getElementById('talSay').onclick = () => { soundOut()?.resume(); talSay(); };
+// ---- Ordfabrikken (LP-003, the owner 02-12-2026: a spelling game for 3 to 6 years, inside the framework). Only short words
+// spelled as they sound, each one a thing already in MiniMig - the 3D thing comes out on its stand beside the figure, the
+// word's blocks under it, and the child puts the word together letter by letter; each letter says its name as it goes in.
+//   Let    - Stav med: the word in blocks, the next letter glowing; tap them one by one. Then the next letter among two
+//   Mellem - Hvilket bogstav mangler?: one letter missing - first the first letter, then anywhere in the word
+//   Svær   - Byg ordet: the word's letters mixed, put them in order - first with the word faint in the blocks, then without
+// The help in the framework's three steps: »Prøv igen«, then the right letter glowing, then the letter put in. A star for a
+// word made without a letter put in; three words in a row without a wrong tap and the next is a step harder. The thing does
+// a happy jump when its word is done ----
+const ORD_WORDS = [['due', 'by-due.glb', .55], ['hus', 'skate-hus.glb', 1], ['bil', 'ting-bil.glb', .55], ['kat', 'dyr-kat.glb', .8], ['and', 'dyr-and.glb', .7], ['elg', 'sne-elg.glb', 1.15], ['abe', 'dyr-abe.glb', 1],
+  ['fisk', 'hav-blaafisk.glb', .5], ['busk', 'oe-busk.glb', .7], ['sten', 'oe-sten.glb', .45], ['gran', 'sne-gran.glb', 1.3], ['dino', 'ting-dino.glb', .8], ['iglo', 'sne-iglo.glb', .8],
+  ['kanin', 'dyr-kanin.glb', .6], ['bamse', 'ting-bamse.glb', .7], ['palme', 'oe-palme.glb', 1.4]];
+const ORD_STEPS = [[{ kind: 'med', len: [3, 3] }, { kind: 'naeste', len: [3, 3], n: 2 }],
+  [{ kind: 'gab', first: true, len: [3, 4], n: 3 }, { kind: 'gab', len: [3, 4], n: 3 }],
+  [{ kind: 'byg', model: true, len: [3, 4] }, { kind: 'byg', len: [3, 5] }]];
+const ordCfg = () => { const l = ORD_STEPS[learnLvl()]; return l[Math.min(adapt.step, l.length - 1)]; };
+const ORD_P = Object.assign({ x: .55, z: -.2 }, window.__ord3);
+const ord = { el: document.getElementById('ordGame'), word: document.getElementById('ordWord'), opts: document.getElementById('ordOpts'), token: 0, world: null, stand: null, thing: null, models: new Map(),
+  w: '', cfg: null, at: 0, gap: -1, tries: 0, shown: false, errs: 0, busy: true, used: new Set(), idle: 0, wave: 0, pop: 0, spin: 0, gone: 0 };
+// (the cat and the rabbit as the pets are made - rigged, so not cloned: one of each, used again; the monkey as the goalkeeper
+// in Straffespark is read; the rest are plain models, read once and cloned)
+async function ordModel(file, h) { const kind = file.replace('.glb', '');
+  if (kind === 'dyr-kat' || kind === 'dyr-kanin') { if (!ord.models.has(kind)) { const me = makePet(kind); scene.remove(me.group); me.group.visible = true; ord.models.set(kind, Promise.resolve(me.group)); }
+    const g = await ord.models.get(kind); g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.scale.setScalar(h / .7); return g; }
+  if (kind === 'dyr-abe') { if (!ord.models.has(kind)) ord.models.set(kind, readGlb('dyr-abe.glb', 'dyr-abe.jpg').then(({ inner }) => { const g = new THREE.Group(); g.add(inner); inner.updateMatrixWorld(true);
+      const b = new THREE.Box3().setFromObject(inner), k = 1 / Math.max(.01, b.max.y - b.min.y); inner.scale.multiplyScalar(k); inner.position.y -= b.min.y * k; return g; }));
+    const g = await ord.models.get(kind); g.scale.setScalar(h); return g; }
+  if (!ord.models.has(file)) ord.models.set(file, togModel(file, 1)); const m = (await ord.models.get(file)).clone(); m.scale.setScalar(h); return m; }
+// (the stand: a round, low pedestal in the game's yellow, the thing on top of it turning slowly)
+function ordWorldBuild() { if (ord.world) return ord.world; const w = ord.world = new THREE.Group();
+  const st = ord.stand = new THREE.Mesh(new THREE.CylinderGeometry(.5, .56, .16, 40), new THREE.MeshStandardMaterial({ color: '#FFC233', roughness: .5 })); st.position.set(ORD_P.x, .08, ORD_P.z); st.receiveShadow = st.castShadow = true; w.add(st);
+  return w; }
+const ordWord = () => ORD_WORDS.find(x => x[0] === ord.w);
+function ordSay() { ord.idle = 0; if (!ord.w) return; const w = ord.w, k = ord.cfg?.kind;
+  if (k === 'gab') kidSay(w.toUpperCase() + '. ' + T('Hvilket bogstav mangler?', 'Which letter is missing?'), ['ord-' + w, 'navn-mangler']);
+  else if (k === 'byg') kidSay(T(`Kan du bygge ordet ${w}?`, `Can you build the word ${w}?`), ['ordf-byg', 'ord-' + w]);
+  else kidSay(T(`Lad os stave til ${w}.`, `Let's spell ${w}.`), ['ordf-stav', 'ord-' + w]); }
+function ordBlocks() { ord.word.innerHTML = ''; [...ord.w].forEach((ch, i) => { const b = document.createElement('button'); b.className = 'ord-b'; b.textContent = ch.toUpperCase(); b.dataset.i = i;
+  b.style.setProperty('--c', NAVN_COLS[i % NAVN_COLS.length]); b.setAttribute('aria-label', ch); b.onclick = () => ordBlockTap(i, b); ord.word.append(b); }); }
+const ordBlock = i => ord.word.children[i];
+// (the letters to choose: the right one and others not too near it in sound or look)
+function ordChoices(want, n) { const opts = [want], rest = navnMix(TOG_ALL.filter(c => !togNear(c, want) && !'cqwxyzæøå'.includes(c)));
+  for (const c of rest) { if (opts.length >= n) break; if (!opts.some(o => togNear(o, c))) opts.push(c); } return navnMix(opts); }
+function ordOptBtn(l, i, onTap) { const b = document.createElement('button'); b.className = 'tog-l'; b.textContent = l.toUpperCase(); b.dataset.l = l; b.style.setProperty('--c', NAVN_COLS[(i * 3 + 1) % NAVN_COLS.length]); b.setAttribute('aria-label', l); b.onclick = () => onTap(l, b); ord.opts.append(b); return b; }
+async function ordAsk() { if (!game.on || game.mode !== 'ord') return; const t = ord.token, cfg = ord.cfg = ordCfg();
+  Object.assign(ord, { busy: true, at: 0, gap: -1, tries: 0, shown: false, errs: 0, idle: 0, helped: false }); ord.word.innerHTML = ''; ord.opts.innerHTML = '';
+  let pool = ORD_WORDS.filter(x => x[0].length >= cfg.len[0] && x[0].length <= cfg.len[1] && !ord.used.has(x[0])); if (!pool.length) { ord.used.clear(); pool = ORD_WORDS.filter(x => x[0].length >= cfg.len[0] && x[0].length <= cfg.len[1] && x[0] !== ord.w); }
+  const fw = ORD_WORDS.find(x => x[0] === window.__ordNext); if (fw) pool = [fw]; // (a test hook: window.__ordNext = 'kat')
+  const [w, file, h] = pool[Math.floor(Math.random() * pool.length)]; ord.used.add(w); ord.w = w;
+  // (the thing: out of nothing on its stand, with a little bounce)
+  const m = await ordModel(file, h); if (t !== ord.token) return; if (ord.thing) ord.world.remove(ord.thing); ord.thing = new THREE.Group(); ord.thing.add(m); ord.thing.position.set(ORD_P.x, .16, ORD_P.z); ord.thing.scale.setScalar(.001); ord.world.add(ord.thing); ord.pop = 0; sfx('boing');
+  ordBlocks();
+  if (cfg.kind === 'med') { [...ord.word.children].forEach(b => b.classList.add('model')); ordBlock(0).classList.add('ask'); }
+  else if (cfg.kind === 'naeste') { [...ord.word.children].forEach(b => b.classList.add('slot', 'model')); ordNext(); }
+  else if (cfg.kind === 'gab') { ord.gap = cfg.first ? 0 : Math.floor(Math.random() * w.length); [...ord.word.children].forEach((b, i) => b.classList.add(i === ord.gap ? 'slot' : 'on')); ordBlock(ord.gap).classList.add('ask');
+    ordChoices(w[ord.gap], cfg.n).forEach((l, i) => ordOptBtn(l, i, ordPick)); }
+  else { [...ord.word.children].forEach(b => { b.classList.add('slot'); if (cfg.model) b.classList.add('model'); }); ordBlock(0).classList.add('ask');
+    const extra = ordChoices(w[0], 6).find(c => !w.includes(c)) || 'o'; navnMix([...w, extra]).forEach((l, i) => ordOptBtn(l, i, ordPick)); }
+  await talWait(500); if (t !== ord.token) return; ord.busy = false; ordSay(); }
+// (Let, the next letter among two)
+function ordNext() { ord.opts.innerHTML = ''; [...ord.word.children].forEach(b => b.classList.remove('ask')); ordBlock(ord.at).classList.add('ask'); ordChoices(ord.w[ord.at], ord.cfg.n).forEach((l, i) => ordOptBtn(l, i, ordPick)); }
+// (Stav med: a tap on a block - the glowing one goes on; another just says its letter)
+function ordBlockTap(i, b) { if (ord.busy || !game.on || ord.cfg?.kind !== 'med') { if (!ord.busy && b.classList.contains('on')) kidSay(navnLetter(ord.w[i]), letterKeys(ord.w[i])); return; } soundOut()?.resume(); ord.idle = 0;
+  if (i !== ord.at) { kidSay(navnLetter(ord.w[i]), letterKeys(ord.w[i])); ordBlock(ord.at).classList.remove('ask'); void ordBlock(ord.at).offsetWidth; ordBlock(ord.at).classList.add('ask'); return; }
+  ordPut(i); }
+// (a letter in its place: the block lit, its name said)
+function ordPut(i) { const b = ordBlock(i); b.classList.remove('slot', 'model', 'ask'); b.classList.add('on', 'pop'); sfx('ding'); kidSay(navnLetter(ord.w[i]), ['bogstav-' + ord.w[i]]); ord.tries = 0;
+  const k = ord.cfg.kind; if (k === 'gab') { ordDone(); return; }
+  ord.at = i + 1; if (ord.at >= ord.w.length) { ordDone(); return; }
+  if (k === 'naeste') { ord.busy = true; const t = ord.token; setTimeout(() => { if (t !== ord.token) return; ordNext(); ord.busy = false; }, 650); }
+  else ordBlock(ord.at).classList.add('ask'); }
+function ordPick(l, b) { if (ord.busy || !game.on) return; soundOut()?.resume(); ord.idle = 0; const i = ord.cfg.kind === 'gab' ? ord.gap : ord.at, want = ord.w[i];
+  if (l === want) { if (ord.cfg.kind === 'byg') b.classList.add('used'); else ord.opts.querySelectorAll('.tog-l').forEach(x => { if (x !== b) x.classList.add('gone'); }); b.classList.add('yes'); b.classList.remove('help'); ordPut(i); return; }
+  ord.tries++; ord.errs++; b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); if (ord.cfg.kind !== 'byg') b.disabled = true;
+  const right = [...ord.opts.querySelectorAll('.tog-l')].find(x => x.dataset.l === want && !x.classList.contains('used'));
+  // (the third wrong: the letter put in for the child)
+  if (ord.tries >= 3 || (ord.cfg.kind !== 'byg' && ord.opts.querySelectorAll('.tog-l:not(:disabled)').length <= 1)) { ord.busy = true; ord.shown = true; const t = ord.token;
+    kidSay(navnLetter(l), letterKeys(l), () => { if (t !== ord.token) return; ord.busy = false; if (right) { right.classList.add(ord.cfg.kind === 'byg' ? 'used' : 'yes'); } ordPut(i); }); return; }
+  if (ord.tries === 1) kidSay(navnLetter(l) + '. ' + T('Prøv igen.', 'Try again.'), [...letterKeys(l), 'proev-igen-kort']);
+  else { if (!ord.helped) { ord.helped = true; adaptMiss(); } right?.classList.add('help'); kidSay(navnLetter(l), letterKeys(l)); } }
+// (the word made: the whole word said, the thing jumps for joy, a star)
+async function ordDone() { ord.busy = true; const t = ord.token, w = ord.w; ord.opts.querySelectorAll('.tog-l').forEach(x => x.classList.add('gone'));
+  if (!ord.shown) { learnLog('ord', w, !ord.errs); addStars(1); sfx('ding', .14); if (!ord.errs) adaptRight(ORD_STEPS[learnLvl()].length - 1); } else adaptMiss();
+  await talWait(700); if (t !== ord.token) return;
+  [...ord.word.children].forEach((b, i) => setTimeout(() => { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }, i * 120));
+  ord.jump = 1; if (glbActions[GAME.cheer]) runAnim(GAME.cheer); ord.wave = 2.4; if (!ord.shown) try { confettiBurst(24); } catch (e) {}
+  await kidSayWait(w.toUpperCase(), ['ord-' + w]); if (t !== ord.token) return;
+  await talWait(1500); if (t !== ord.token) return; ord.gone = 1; await talWait(450); if (t !== ord.token) return; ordAsk(); }
+function ordStart() { adaptReset(); freeCamSoon(); bgNear.hidden = true; ord.el.hidden = false; const t = ++ord.token; showVoiceBtns();
+  Object.assign(ord, { busy: true, w: '', wave: 0, jump: 0, gone: 0 }); ord.used.clear(); ord.word.innerHTML = ''; ord.opts.innerHTML = ''; scene.add(ordWorldBuild()); if (ord.thing) { ord.world.remove(ord.thing); ord.thing = null; }
+  for (const id of ['staa', GAME.cheer]) loadMove(id); loadMove('vink').then(() => { if (t === ord.token && game.on && game.mode === 'ord') { runAnim('vink'); ord.wave = 1.8; } });
+  setTimeout(() => { if (t === ord.token && game.on) ordAsk(); }, 800); }
+function ordStop() { if (ord.el.hidden) return; bgNear.hidden = bgNow === 'bg-sol'; bgShown = ''; ord.token++; ord.el.hidden = true; ord.w = ''; kidHush(); if (ord.world) scene.remove(ord.world); }
+function ordTick(dt) { dt = Math.min(dt, .05); if (ord.wave > 0 && (ord.wave -= dt) <= 0 && glbActions.staa) runAnim('staa');
+  const g = ord.thing; if (g) { g.rotation.y += dt * .5;
+    if (ord.gone > 0) { ord.gone = Math.max(0, ord.gone - dt * 2.6); g.scale.setScalar(Math.max(.001, ord.gone)); if (!ord.gone) { ord.world.remove(g); ord.thing = null; } }
+    else if (ord.pop < 1) { ord.pop = Math.min(1, ord.pop + dt * 2.4); const u = ord.pop; g.scale.setScalar(Math.max(.001, u < .7 ? u / .7 * 1.15 : 1.15 - (u - .7) / .3 * .15)); }
+    if (ord.jump > 0) { ord.jump = Math.max(0, ord.jump - dt * 1.4); const u = 1 - ord.jump; g.position.y = .16 + Math.abs(Math.sin(u * Math.PI * 2)) * .35 * ord.jump; } }
+  if (ord.w && !ord.busy && (ord.idle += dt) > 12) ordSay(); }
+document.getElementById('ordSay').onclick = () => { soundOut()?.resume(); ordSay(); };
 // ---- ABC-toget (the user 1-12-2026: a feel for the order of the alphabet, A to Å - not as a game of its own, and in the
 // framework as a side goal: the sounds come first). Every letter the child finds itself in Bogstavtoget is put up in its
 // place on a long train of 29 wagons, A to Å, kept on the device for the name written (nothing leaves it). The ABC button
@@ -8835,7 +8957,7 @@ document.getElementById('togAbc').onclick = () => { soundOut()?.resume(); abcOpe
 document.getElementById('abcPlay').onclick = () => abcPlay();
 document.getElementById('abcClose').onclick = () => abcClose();
 
-const GAME_NAMES = [['hop', 'Hop over bolden'], ['skate', 'Skateboard'], ['snow', 'Snowboard'], ['island', 'Skattejagt'], ['sea', 'Svømmeverden'], ['space', 'Rumrejse'], ['hide', 'Gemmeleg'], ['pk', 'Straffespark'], ['skihop', 'Skihop'], ['cypher', 'Cypher'], ['studio', 'Dansestudie'], ['navn', 'Mit navn'], ['klok', 'Lær klokken'], ['tog', 'Bogstavtoget'], ['tal', 'Tæl og hop']];
+const GAME_NAMES = [['hop', 'Hop over bolden'], ['skate', 'Skateboard'], ['snow', 'Snowboard'], ['island', 'Skattejagt'], ['sea', 'Svømmeverden'], ['space', 'Rumrejse'], ['hide', 'Gemmeleg'], ['pk', 'Straffespark'], ['skihop', 'Skihop'], ['cypher', 'Cypher'], ['studio', 'Dansestudie'], ['navn', 'Mit navn'], ['klok', 'Lær klokken'], ['tog', 'Bogstavtoget'], ['tal', 'Tæl og hop'], ['ord', 'Ordfabrikken']];
 // (the trophy shelf in the stars sheet: one row for each game with worlds, a cup for each world - gold with the world's
 // sign when its jar was filled, pale with the jar's progress under it when not yet; each child's own)
 function trophySvg(won, col) { const g = won ? ['#FFE27A', '#FFB020', '#D98A00'] : ['#EEEAF6', '#DDD6EC', '#C4BBD8'];
@@ -9070,6 +9192,10 @@ function showCorner() { const body = document.getElementById('cornerBody'), all 
     T('Skriv barnets navn på en tegning sammen, og lad barnet pege på sit første bogstav.', 'Write your child’s name on a drawing together, and let your child point to the first letter.'));
   const tc = mine.tal; h += sec('🔢 ' + T('Tæl og hop', 'Count and hop'), tc, tc ? list(tc, [['tael', T('Talte tingene én for én', 'Counted the things one by one')], ['hvor', T('Fandt tallet, der passer til antallet', 'Found the number that matches the amount')], ['efter', T('Hvilket tal kommer efter', 'Which number comes after')], ['foer', T('Hvilket tal kommer før', 'Which number comes before')], ['flest', T('Hvor er der flest', 'Where there are the most')], ['mere', T('Én til – hvor mange nu', 'One more – how many now')]]) : '',
     T('Tæl i hverdagen: trappetrin, æbler i skålen, gafler på bordet. Lad barnet røre ved hver ting, mens I tæller – og spørg bagefter: »Hvor mange var der så?«', 'Count in everyday life: steps, apples in the bowl, forks on the table. Let your child touch each thing as you count – and then ask: “So how many were there?”'));
+  const od = mine.ord; let ordRow = '';
+  if (od) ordRow = `<div class="corner-abc">${ORD_WORDS.map(([w]) => { const k = od.k[w]; return `<span class="${k ? (k[1] ? 'free' : 'help') : ''}">${w.toUpperCase()}</span>`; }).join('')}</div><p class="muted">${T('Grøn: stavet uden fejl. Gul: stavet med hjælp. Grå: ikke øvet endnu.', 'Green: spelled with no mistakes. Yellow: spelled with help. Grey: not practised yet.')}</p>`;
+  h += sec('🔤 ' + T('Ordfabrikken', 'The word factory'), od, ordRow,
+    T('Stav korte ord sammen i hverdagen – KAT, BIL, HUS. Sig lydene langsomt, »k-a-t«, og lad barnet finde bogstaverne på køleskabsmagneter eller i en bog.', 'Spell short words together in everyday life – CAT, CAR, HOUSE. Say the sounds slowly and let your child find the letters on fridge magnets or in a book.'));
   tlDay(); h += `<div class="corner-sec"><h3>⏱️ ${T('Tid i dag', 'Time today')}</h3><p>${T(`MiniMig har været brugt i ${Math.round(tl.used / 60)} min. i dag på denne enhed.`, `MiniMig has been used for ${Math.round(tl.used / 60)} min. today on this device.`)} ${tl.limit ? T(`Grænsen er ${tl.limit} min.`, `The limit is ${tl.limit} min.`) : T('Der er ingen tidsgrænse – den kan sættes under Tid.', 'There is no time limit – you can set one under Time.')}</p></div>`;
   if (Object.keys(mine).length) h += `<button class="share-off corner-reset" id="cornerReset">${T('Slet det øvede for', 'Delete the practice for')} ${who}</button>`;
   body.innerHTML = h;
@@ -9354,6 +9480,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; glb && (glb.rotation.y = spinAngle);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.24.0 (e975ba8)</div>
+<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.24.0 (bfd18bc)</div>
 </body>
 </html>
