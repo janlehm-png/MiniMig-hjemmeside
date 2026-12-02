@@ -105,6 +105,9 @@ panel.querySelector('.pwa-privacy').href = new URL(say('privatliv/', 'en/privacy
 panel.querySelector('.pwa-support').href = new URL(say('support/', 'en/support/'), site);
 const NOT_READY = say('Spillet er ikke klar til brug uden internet. Kontrollér internetforbindelsen, og åbn MiniMig igen.', 'The game isn’t ready to use without internet. Check your internet connection and open MiniMig again.');
 panel.querySelector('.pwa-help').onclick = () => dialog.showModal();
+// (the owner, 02-12-2026: on the website's own pages everything for grown-ups is under Til forældre, so the bar is
+// hidden there; the game opens the same dialog from its own button)
+if (!document.getElementById('scene')) panel.style.display = 'none';
 const standalone = matchMedia('(display-mode: standalone)');
 let prompt, registration, reloading = false, touched = false;
 ['pointerdown', 'keydown'].forEach(type => addEventListener(type, () => { touched = true; }, {capture:true, once:true}));
