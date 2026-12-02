@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>MiniMig™ – byg og spil i 3D</title>
-<meta name="minimig-version" content="0.22.0">
+<meta name="minimig-version" content="0.23.0">
 <!-- (the number of this version, shown under the i - see VERSIONER.md - raised for each package and each fix put out) -->
 <!-- (the same icon as version 1 on a home screen, under the name MiniMig 2 - the icons lie in the website's billeder/;
      the user, 03-11-2026, sharing version 2 with testers) -->
@@ -438,6 +438,23 @@
   /* (the little digital clock in the corner: what the big clock shows, green when it is right) */
   .klok-mini { position: absolute; z-index: 3; right: 72px; bottom: max(14px, env(safe-area-inset-bottom)); background: #1E2A5A; color: #8CF5A8; font: 900 clamp(17px, 2.4vw, 24px)/1 ui-rounded, system-ui, sans-serif; letter-spacing: 1px; padding: 6px 11px; border-radius: 14px; border: 3px solid #FFFFFF; box-shadow: 0 4px 12px rgba(30, 42, 90, .3); transition: background .25s, transform .25s; }
   .klok-mini[hidden] { display: none; }
+  /* (LP-003, rounds with an end - the owner, 02-12-2026: a star for each clock found this round under the big clock, and
+     after five a calm pause with the round's stars, ▶ for one more round and ✕ to stop. No words: the child can't read) */
+  .klok-prog { order: 1; display: flex; gap: 6px; justify-content: center; font-size: clamp(16px, 2.4vw, 24px); line-height: 1; background: #1E2A5A; border: 3px solid #FFFFFF; border-radius: 16px; padding: 5px 10px; box-shadow: 0 4px 12px rgba(30, 42, 90, .25); } /* (on a dark bar like the clocks, so the empty stars are seen on the yellow background - the owner, 02-12-2026) */
+  .klok-prog[hidden] { display: none; }
+  #klokSvg { order: 2; } /* (the round's stars above the clock, between the voices and the clock - the owner, 02-12-2026: under it the little digital clock grew over them) */
+  .klok-prog span { filter: grayscale(1) brightness(1.6); opacity: .55; transition: opacity .3s, transform .3s, filter .3s; }
+  .klok-prog span.on { filter: none; opacity: 1; transform: scale(1.15); }
+  .klok-pause { position: absolute; inset: 0; z-index: 6; display: flex; align-items: flex-end; justify-content: center; padding-bottom: max(70px, 9vh); box-sizing: border-box; background: rgba(42, 31, 79, .18); } /* (low on the screen, so the cheering figure is seen) */
+  .klok-pause[hidden] { display: none; }
+  .kp-card { background: #FFFFFF; border-radius: 28px; padding: 20px 24px; text-align: center; box-shadow: 0 10px 40px rgba(0, 0, 0, .25); animation: wwIn .5s ease; }
+  .kp-stars { font-size: clamp(30px, 6vw, 44px); letter-spacing: 4px; line-height: 1.2; }
+  .kp-stars span { display: inline-block; animation: jarPop .8s ease both; }
+  .kp-go { display: flex; gap: 22px; justify-content: center; margin-top: 16px; }
+  .kp-go button { width: 84px; height: 84px; border-radius: 50%; border: 4px solid #FFFFFF; font: 900 34px/1 system-ui, sans-serif; color: #FFFFFF; cursor: pointer; box-shadow: 0 6px 16px rgba(0, 0, 0, .2); }
+  .kp-go button:active { transform: scale(.92); }
+  #kpAgain { background: #2FB872; }
+  #kpDone { background: #E8505B; }
   /* (Mit navn: the name on a sign of letter blocks over the name box, beside the figure - above it on a tall screen) */
   .navn { position: absolute; z-index: 3; right: 3%; top: 50%; transform: translateY(-50%); width: min(50vw, 560px); display: flex; flex-direction: column; align-items: center; gap: 12px; background: rgba(255, 255, 255, .9); border-radius: 26px; padding: 16px 14px; box-sizing: border-box; box-shadow: 0 8px 26px rgba(30, 42, 90, .25); }
   .navn[hidden] { display: none; }
@@ -633,7 +650,8 @@
   .del { position: absolute; top: -6px; right: -6px; min-width: 34px; height: 34px; border-radius: 999px; border: 2px solid var(--line); background: var(--tile);
     color: var(--ink); font: 700 .95rem/1 system-ui, sans-serif; cursor: pointer; box-shadow: 0 2px 6px rgba(58, 46, 92, .2); }
   .del.armed { background: #E8384F; border-color: #E8384F; color: #fff; padding: 0 10px; }
-  .empty { grid-column: 1 / -1; text-align: center; color: #6B6191; margin: 0; padding: 20px 8px; font: 600 1.05rem/1.4 system-ui, sans-serif; }</style>
+  .empty { grid-column: 1 / -1; text-align: center; color: #6B6191; margin: 0; padding: 20px 8px; font: 600 1.05rem/1.4 system-ui, sans-serif; }
+  .empty-ico { width: 2.4em; height: 2.4em; vertical-align: middle; border-radius: 10px; background: #FFFFFF; box-shadow: 0 2px 6px rgba(43, 33, 83, .18); } /* (the save button's own pictogram in the text - it said ⭐, from before the pictograms; the owner 02-12-2026) */</style>
 <meta name="description" content="Spil MiniMig&trade; direkte i browseren: byg din egen figur i 3D, dans og spil sm&aring; spil. B&oslash;rnespil til 3&ndash;6 &aring;r &ndash; uden reklamer og uden konto.">
 <link rel="canonical" href="https://minimig.dk/bygogspil/">
 <meta property="og:type" content="website">
@@ -662,11 +680,11 @@
 <!-- (the levels - and in Hop over bolden the three ways to play - chosen without leaving the game: the user, 11-11-2026) -->
 <div class="lvl-pop" id="lvlPop" hidden></div>
 <!-- (a world won: the cup, and the gate to the next world - the user, 18-11-2026) -->
-<div class="world-win" id="worldWin" hidden><div class="ww-card"><div class="ww-cup" aria-hidden="true">🏆</div><h2 id="wwTitle"></h2><p id="wwText"></p><div class="ww-go"><button class="ww-next" id="wwNext"></button><button class="ww-stay" id="wwStay"></button></div></div></div>
+<div class="klok-pause" id="klokPause" hidden><div class="kp-card"><div class="kp-stars" id="kpStars" aria-hidden="true"></div><div class="kp-go"><button id="kpAgain" aria-label="En runde til">▶</button><button id="kpDone" aria-label="Færdig">✕</button></div></div></div><div class="world-win" id="worldWin" hidden><div class="ww-card"><div class="ww-cup" aria-hidden="true">🏆</div><h2 id="wwTitle"></h2><p id="wwText"></p><div class="ww-go"><button class="ww-next" id="wwNext"></button><button class="ww-stay" id="wwStay"></button></div></div></div>
 <div class="tap-hint" id="tapHint" hidden>👆 Tryk for at hoppe</div>
 <!-- (Cypher: the round's four parts chosen one at a time - the user, 15-11-2026) -->
 <div class="cy-pick" id="cyPick" hidden><div class="cy-title" id="cyTitle"></div><div class="cy-opts" id="cyOpts"></div></div>
-<div class="klok" id="klok" hidden><div class="klok-dig"><span id="klokDig">3:00</span><span class="klok-day" id="klokDay"></span><button id="klokSay" aria-label="Sig det igen">🔊</button><span class="klok-voices"><button data-voice="pige" aria-label="Pigestemme"><img src="ikoner/stemme-pige.png" alt=""></button><button data-voice="dreng" aria-label="Drengestemme"><img src="ikoner/stemme-dreng.png" alt=""></button><button data-voice="mand" aria-label="Voksen mandestemme"><img src="ikoner/stemme-mand.png" alt=""></button><button data-voice="kvinde" aria-label="Voksen kvindestemme"><img src="ikoner/stemme-kvinde.png" alt=""></button></span></div><svg id="klokSvg" viewBox="-114 -114 228 228" aria-label="Uret"></svg></div>
+<div class="klok" id="klok" hidden><div class="klok-dig"><span id="klokDig">3:00</span><span class="klok-day" id="klokDay"></span><button id="klokSay" aria-label="Sig det igen">🔊</button><span class="klok-voices"><button data-voice="pige" aria-label="Pigestemme"><img src="ikoner/stemme-pige.png" alt=""></button><button data-voice="dreng" aria-label="Drengestemme"><img src="ikoner/stemme-dreng.png" alt=""></button><button data-voice="mand" aria-label="Voksen mandestemme"><img src="ikoner/stemme-mand.png" alt=""></button><button data-voice="kvinde" aria-label="Voksen kvindestemme"><img src="ikoner/stemme-kvinde.png" alt=""></button></span></div><svg id="klokSvg" viewBox="-114 -114 228 228" aria-label="Uret"></svg><div class="klok-prog" id="klokProg" aria-hidden="true" hidden></div></div>
 <div class="klok-mini" id="klokMini" hidden aria-label="Digitalt ur">12:00</div>
 <div class="navn" id="navnGame" hidden><div class="navn-sign" id="navnSign"></div><div class="navn-voices klok-voices"><button data-voice="pige" aria-label="Pigestemme"><img src="ikoner/stemme-pige.png" alt=""></button><button data-voice="dreng" aria-label="Drengestemme"><img src="ikoner/stemme-dreng.png" alt=""></button><button data-voice="mand" aria-label="Voksen mandestemme"><img src="ikoner/stemme-mand.png" alt=""></button><button data-voice="kvinde" aria-label="Voksen kvindestemme"><img src="ikoner/stemme-kvinde.png" alt=""></button></div></div>
 <div class="abc" id="abcSheet" hidden><div class="abc-top"><button id="abcPlay" aria-label="Sig hele alfabetet">▶</button><b>ABC</b><button id="abcClose" aria-label="Luk">✕</button></div><div class="abc-train" id="abcTrain"></div></div>
@@ -4914,7 +4932,7 @@ function renderGallery() { const l = savedFigs(), el = document.getElementById('
   let now = null, pic = ''; try { if (hairBase && !game.on) { now = figureNow(); pic = l.some(s => sameFig(s.fig, now)) ? '' : thumb(figurePicture('hel', .3)); } } catch (e) {}
   const add = pic ? `<div class="saved add"><button class="load" data-keepnow aria-label="${T('Gem figuren', 'Save the figure')}"><img src="${pic}" alt=""></button><span class="plus">＋</span></div>` : '';
   el.innerHTML = add + (l.length ? l.map((s, i) => `<div class="saved${now && sameFig(s.fig, now) ? ' now' : ''}"><button class="load" data-load="${i}" aria-label="${T('Brug figur', 'Use figure')} ${i + 1}"><img src="${s.pic}" alt=""></button><button class="del" data-del="${i}" aria-label="${T('Slet figur', 'Delete figure')} ${i + 1}">✕</button></div>`).join('')
-    : add ? '' : T('<p class="empty">Ingen figurer endnu.<br>Tryk på ⭐ for at gemme din figur her.</p>', '<p class="empty">No figures yet.<br>Tap ⭐ to save your figure here.</p>')); }
+    : add ? '' : T('<p class="empty">Ingen figurer endnu.<br>Tryk på <img class="empty-ico" src="ikoner/knap-gem.png" alt="Gem"> for at gemme din figur her.</p>', '<p class="empty">No figures yet.<br>Tap <img class="empty-ico" src="ikoner/knap-gem.png" alt="Save"> to save your figure here.</p>')); }
 document.getElementById('figsBtn').addEventListener('click', () => { document.getElementById('figSheet').hidden = false; renderGallery(); });
 document.getElementById('gallery').addEventListener('click', e => { const load = e.target.closest('[data-load]'), del = e.target.closest('[data-del]'), l = savedFigs();
   if (e.target.closest('[data-keepnow]')) { if (!hairBase || game.on) return; if (keepFig('hel', figurePicture('hel', .5))) { toast('⭐ Gemt!'); celebrate(); } renderGallery(); return; }
@@ -5746,7 +5764,7 @@ function startGame(mode = game.mode) { if (game.on || !glb) return; if (!game.ag
   // no swimming about with a balloon; it is back in the hand when the game stops)
   if (!game.again) game.held = itemNow; if (['skate', 'snow', 'skihop', 'sea', 'space', 'pk'].includes(mode) && itemNow) setItem('');
   if (!game.again) { game.wore = dressSnap || wearSnap(); dressSnap = null; dressWant = ''; } dressFor(gearGame(MODES[mode].from ? 'hop' : mode));
-  if (!game.again) game.saved = { cam: camera.position.clone(), target: controls.target.clone(), anim, bg: bgNow, spin }; game.again = false; spin = false; document.getElementById('spin').classList.remove('on');
+  if (!game.again) game.saved = { cam: camera.position.clone(), target: controls.target.clone(), anim, bg: bgNow, spin }; game.again = false; spin = false; document.getElementById('spin').classList.remove('on'); document.getElementById('whoBadge').style.display = 'none'; /* (the figure button in the corner away in the games: another figure can't be chosen there anyway - the owner, 02-12-2026) */
   goal = null; closeUp = false; controls.enabled = false; controls.maxDistance = 14; holder.position.x = M.x;
   // (the plain sun has no ground to run on: the football field then, until the game stops)
   if (bgNow === 'bg-sol' && !NO_BG.includes(mode)) setBg('bg-fodboldbane');
@@ -5787,7 +5805,7 @@ function figureHand() { try { if (localStorage.getItem(TURNED_KEY)) return; } ca
   if (game.on || !holder.visible || [...document.querySelectorAll('.sheet')].some(s => !s.hidden)) { setTimeout(figureHand, 3000); return; }
   showHand('rotate', 4200); setTimeout(() => { let t = ''; try { t = localStorage.getItem(TURNED_KEY); } catch (e) {} if (!game.on && !t && handEl.classList.contains('rotate')) showHand('pinch', 4200); }, 4300); }
 controls.addEventListener('start', () => { try { localStorage.setItem(TURNED_KEY, '1'); } catch (e) {} if (!game.on && !handEl.hidden) handEl.hidden = true; });
-function stopGame(again) { if (!game.on) return; handEl.hidden = true; game.on = false; game.paused = false; document.getElementById('worldWin').hidden = true; for (const b of [...gamePool(), ...(game.bigPool || [])]) b.group.visible = false; game.dive = false; game.balls = []; confetti.length = 0; // (each game's own tidying by itself: one that failed left the rest undone - the figure stood in the game's view, out to the side, and could not be turned; the user 29-11-2026)
+function stopGame(again) { if (!game.on) return; handEl.hidden = true; game.on = false; document.getElementById('whoBadge').style.display = ''; game.paused = false; document.getElementById('worldWin').hidden = true; for (const b of [...gamePool(), ...(game.bigPool || [])]) b.group.visible = false; game.dive = false; game.balls = []; confetti.length = 0; // (each game's own tidying by itself: one that failed left the rest undone - the figure stood in the game's view, out to the side, and could not be turned; the user 29-11-2026)
   for (const f of [unprepScene, skateStop, hopWorldStop, hideStop, islandStop, seaStop, spaceStop, pkStop, sjStop, cyStop, dsStop, klokStop, navnStop, togStop]) try { f(); } catch (e) { console.error(e); }
   // (the sound shut down when nothing plays: on an iPad an open sound channel could go on sounding after the game)
   if (!again) { skc.want = false; try { game.audio?.suspend(); } catch (e) {} setItem(game.held ?? itemNow); game.held = undefined; }
@@ -8149,6 +8167,16 @@ const cakePath = (m, r) => { const f = m ? m / 60 : 1; if (f >= 1) return `M0 ${
 const cakeSvg = m => `<svg viewBox="-13 -13 26 26" style="height:1.05em;vertical-align:-.15em"><circle r="12" fill="#FFFFFF" stroke="#1E2A5A" stroke-width="2.5"/><path d="${cakePath(m, 10.5)}" fill="#FF9F1C"/></svg>`;
 const klok = { el: document.getElementById('klok'), svg: document.getElementById('klokSvg'), mini: document.getElementById('klokMini'), t: 12, to: 12, want: 0, last: 0, phase: '', wait: 0, tries: 0, wave: 0, settle: -1, tapped: 0, idle: 0, built: false };
 const klokEasy = () => !!klokCfg().easy;
+// (LP-003 - rounds with an end, the owner 02-12-2026: KLOK_ROUND clocks found - with or without help, never one the clock
+// had to show - and the round ends in a success and a calm pause. false = the old questions without end)
+const KLOK_ROUNDS = true, KLOK_ROUND = 5;
+const klokPauseEl = document.getElementById('klokPause'), klokProgEl = document.getElementById('klokProg');
+function klokProg() { klokProgEl.hidden = !KLOK_ROUNDS; if (!KLOK_ROUNDS) return; klokProgEl.innerHTML = Array.from({ length: KLOK_ROUND }, (_, i) => `<span class="${i < klok.done ? 'on' : ''}">⭐</span>`).join(''); }
+function klokPause() { klok.phase = 'pause'; kidHush(); try { sfx('cheer'); } catch (e) {} try { celebrate(); } catch (e) {} if (glbActions[GAME.cheer]) runAnim(GAME.cheer);
+  document.getElementById('kpStars').innerHTML = Array.from({ length: KLOK_ROUND }, (_, i) => `<span style="animation-delay:${(i * .18).toFixed(2)}s">⭐</span>`).join('');
+  klokPauseEl.hidden = false; setTimeout(() => { if (klok.phase === 'pause' && glbActions.vink) runAnim('vink'); }, 2200); }
+document.getElementById('kpAgain').onclick = () => { soundOut()?.resume(); klokPauseEl.hidden = true; if (!game.on || game.mode !== 'klok') return; klok.done = 0; klokProg(); if (glbActions.staa) runAnim('staa'); klokAsk(); };
+document.getElementById('kpDone').onclick = () => { klokPauseEl.hidden = true; stopGame(); };
 const klokNum = h => ((h - 1) % 12 + 12) % 12 + 1;
 // (a time, in quarters: 12.5 is half past twelve - "halv et" - and so on)
 const klokHM = t => { const q = Math.round(t * 4) / 4; return [klokNum(Math.floor(q)), Math.round((q - Math.floor(q)) * 60) % 60]; };
@@ -8187,13 +8215,13 @@ function freeCamSoon() { freeCamStart(); requestAnimationFrame(() => requestAnim
 function freeCamStart() { if (!game.on) return; const [cx, cy, cz, tx, ty, tz] = MODES[game.mode].cam(wideCam()); camera.clearViewOffset(); camera.position.set(cx, cy, cz); controls.target.set(tx, ty, tz); camera.lookAt(controls.target);
   const fx = holder.position.x; if (Math.abs(tx - fx) > .01) { camera.updateMatrixWorld(); const ndc = new THREE.Vector3(fx, ty, tz).project(camera).x; camera.position.x -= tx - fx; controls.target.x = fx; camera.lookAt(controls.target); const W = 100 * camera.aspect; camera.setViewOffset(W, 100, -ndc * W / 2, 0, W, 100); } controls.enabled = true; controls.maxDistance = game.mode === 'tog' ? 18 : 12; game.freeCam = true; }
 addEventListener('resize', () => { if (game.on && game.freeCam) freeCamStart(); });
-function klokStart() { adaptReset(); klokBuild(); freeCamSoon(); bgNear.hidden = true; /* (only the blurred picture over the whole screen - the sharp one stood out to the left, the figure in the middle; the user 30-11-2026) */ klok.el.hidden = false; klok.mini.hidden = false; klok.el.classList.toggle('easy', klokEasy()); klok.el.classList.toggle('practice', klokPractice()); showVoiceBtns(); Object.assign(klok, { t: 12, to: 12, last: 0, phase: '', tries: 0, wave: 0, settle: -1, drag: false }); klokHands();
+function klokStart() { adaptReset(); klokBuild(); freeCamSoon(); bgNear.hidden = true; /* (only the blurred picture over the whole screen - the sharp one stood out to the left, the figure in the middle; the user 30-11-2026) */ klok.el.hidden = false; klok.mini.hidden = false; klok.el.classList.toggle('easy', klokEasy()); klok.el.classList.toggle('practice', klokPractice()); showVoiceBtns(); Object.assign(klok, { t: 12, to: 12, last: 0, phase: '', tries: 0, wave: 0, settle: -1, drag: false, done: 0 }); klokHands(); klokProg(); klokPauseEl.hidden = true;
   for (const id of ['staa', GAME.cheer]) loadMove(id); loadMove('vink').then(() => { if (game.on && game.mode === 'klok' && klok.phase === 'ask') { runAnim('vink'); klok.wave = 1.8; } });
   // (a welcome first, then the first question - the user, 29-11-2026. Not when only the level was changed: then the game is
   // started again at once, within a moment of stopping)
   const fresh = performance.now() - (klok.stopped || -1e9) > 2500; klokAsk(fresh);
   if (fresh) kidSay(T('Hej! Skal vi prøve at finde ud af, hvad klokken er?', "Hi and welcome! Shall we find out together what time it is?"), ['velkommen-klok'], () => setTimeout(klokAskSay, 300)); }
-function klokStop() { if (klok.el.hidden) return; bgNear.hidden = bgNow === 'bg-sol'; bgShown = ''; klok.stopped = performance.now(); klok.el.hidden = true; klok.mini.hidden = true; klok.phase = ''; klok.drag = false; kidHush(); }
+function klokStop() { if (klok.el.hidden) return; bgNear.hidden = bgNow === 'bg-sol'; bgShown = ''; klok.stopped = performance.now(); klok.el.hidden = true; klok.mini.hidden = true; klok.phase = ''; klok.drag = false; klokPauseEl.hidden = true; kidHush(); }
 function klokAsk(quiet) { const mins = klokCfg().mins; let w, n = 0; klok.el.classList.toggle('easy', klokEasy()); klok.el.classList.toggle('practice', klokPractice());
   if (klokPractice()) { const h0 = Math.floor(Math.round(klok.to * 4) / 4 + 1e-6); klok.to = h0; let m; do m = mins[Math.floor(Math.random() * mins.length)]; while (++n < 20 && m === klokHM(klok.last)[1]); w = h0 + m / 60; }
   else if (klok.again != null && --klok.againIn <= 0 && mins.includes(klokHM(klok.again)[1]) && !klokSame(klok.again, klok.to)) { w = klok.again; klok.again = null; }
@@ -8237,7 +8265,7 @@ function klokShow() { adaptMiss(); const w = klok.want; klok.phase = 'show'; klo
   klok.to += ((w - klok.to) % 12 + 12) % 12; klok.mini.textContent = klokDigital(w); if (klokPractice()) return; const [txt, keys] = klokWords(w); kidSay(txt.charAt(0).toUpperCase() + txt.slice(1) + '.', keys); }
 function klokHelp() { const [h, m] = klokHM(klok.want); if (!klokPractice()) klok.nums[m >= 30 ? klokNum(h) : h]?.classList.add('help'); if (!klokEasy()) klok.qs[m]?.classList.add('help'); }
 function klokRight() { if (!klok.tries) adaptRight(KLOK_STEPS[learnLvl()].length - 1); const [h, m] = klokHM(klok.want); klok.phase = 'right'; klok.wait = 2.6; klok.max = 10; klok.last = klok.want; klok.nums.forEach(x => x?.classList.remove('help')); klok.qs.forEach(x => x?.classList.remove('help'));
-  klok.nums[h]?.classList.add('ok'); klok.mini.classList.add('ros'); sfx('ding'); sfx('ding', .14); addStars(1); runAnim(GAME.cheer); klok.wave = 0;
+  klok.nums[h]?.classList.add('ok'); klok.mini.classList.add('ros'); sfx('ding'); sfx('ding', .14); addStars(1); runAnim(GAME.cheer); klok.wave = 0; if (KLOK_ROUNDS) { klok.done = (klok.done || 0) + 1; klokProg(); }
   const day = m === 0 && KLOK_DAY[h]; document.getElementById('klokDay').textContent = day ? day[0] : ''; const [txt, keys] = klokWords(klok.want);
   // (said a moment after the dings, not under them, and the next question only once it is said - the user, 29-11-2026: a short
   // word after the right answer was hard to hear)
@@ -8256,7 +8284,7 @@ function klokTick(dt) { dt = Math.min(dt, .05);
   if (klok.phase === 'ask' && !klokEasy() && (klok.idle += dt) > 20 && klok.idle - dt <= 20) klokHelp();
   if (klok.phase === 'ask' && !klokEasy() && !klokPractice() && klok.idle > 8 && klok.idle - dt <= 8 && !klokSame(Math.floor(klok.to + 1e-6), Math.floor(klok.want + 1e-6))) klok.nums[klokHM(klok.want)[0]]?.classList.add('help');
   if (klok.wave > 0 && (klok.wave -= dt) <= 0 && klok.phase !== 'right' && glbActions.staa) runAnim('staa');
-  if ((klok.phase === 'right' || klok.phase === 'show') && (klok.wait -= dt) <= 0 && (!kidTalking() || (klok.max -= dt) < 0)) { if (glbActions.staa) runAnim('staa'); klokAsk(); } }
+  if ((klok.phase === 'right' || klok.phase === 'show') && (klok.wait -= dt) <= 0 && (!kidTalking() || (klok.max -= dt) < 0)) { if (KLOK_ROUNDS && klok.phase === 'right' && klok.done >= KLOK_ROUND) { klokPause(); return; } if (glbActions.staa) runAnim('staa'); klokAsk(); } }
 // ---- Mit navn (Ø18, the user 29-11-2026: the name said aloud was a great success with Viola - its own place in the
 // app, and the good things from Lær klokken in it too). The name box from the wardrobe moved in beside the figure, with
 // the name above it on a big sign of letter blocks. The speaker spells it: one block lights up after the other as its
