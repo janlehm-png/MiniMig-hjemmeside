@@ -8312,7 +8312,9 @@ async function navnSpell(quick) { const n = nameInput.value.trim(), t = ++navn.t
   for (let i = 0; i < chars.length && !quick; i++) { if (!/\p{L}/u.test(chars[i])) continue; navnLight(i); await kidSayWait(navnLetter(chars[i]), ['bogstav-' + chars[i].toLowerCase()]); if (t !== navn.token || !game.on) return; await new Promise(r => setTimeout(r, 140)); }
   navnLight(-1, true); if (glbActions[GAME.cheer]) runAnim(GAME.cheer); navn.wave = 2.6; const own = voiceFor(n);
   if (!navn.done.has(n.toLowerCase())) { navn.done.add(n.toLowerCase()); addStars(1); sfx('ding'); sfx('ding', .14); }
-  await new Promise(r => setTimeout(r, 300)); if (t === navn.token && game.on) await greetName(n, own);
+  await new Promise(r => setTimeout(r, 300)); if (t === navn.token && game.on) await Promise.race([greetName(n, own), new Promise(r => setTimeout(r, 5000))]);
+  // (the owner 02-12-2026: on Mellem and Svær the task came only after a tap on ✓ - on the iPad the greeting could stay
+  // waiting when the spelling started by itself after the 4 seconds; the task now comes at the latest 5 seconds after)
   if (t === navn.token && game.on && game.mode === 'navn' && learnLvl() > 0) setTimeout(() => { if (t === navn.token) navnTask(); }, 500); }
 function navnStart() { freeCamSoon(); bgNear.hidden = true; /* (only the blurred picture, as in Lær klokken) */ navn.el.hidden = false; navn.home ??= [navn.box.parentNode, navn.box.nextSibling]; navn.el.insertBefore(navn.box, navn.el.querySelector('.navn-voices')); navn.box.hidden = false; showVoiceBtns(); adaptReset(); navnTaskClear(); navnSign(); showRec(); navn.wave = 0;
   for (const id of ['staa', GAME.cheer]) loadMove(id); loadMove('vink').then(() => { if (game.on && game.mode === 'navn') { runAnim('vink'); navn.wave = 1.8; } });
@@ -9017,6 +9019,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; glb && (glb.rotation.y = spinAngle);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.23.1 (431c22b)</div>
+<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.23.1 (3b4456f)</div>
 </body>
 </html>
