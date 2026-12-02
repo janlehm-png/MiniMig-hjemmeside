@@ -485,6 +485,14 @@
   .nd-go button { width: 64px; height: 64px; border-radius: 50%; border: 4px solid #FFFFFF; font: 900 28px/1 system-ui, sans-serif; color: #FFFFFF; cursor: pointer; box-shadow: 0 6px 16px rgba(0, 0, 0, .2); }
   #ndAgain { background: #3B82F6; }
   #ndClose { background: #E8505B; }
+  /* (Find dit navn - LP-003 name step 1, the owner 02-12-2026: the child's own name among two, then three name cards) */
+  .navn .navn-card { font: 900 clamp(24px, 5.6vw, 38px)/1 ui-rounded, system-ui, sans-serif; letter-spacing: 2px; padding: 12px 18px; border-radius: 18px; border: 3px solid #1E2A5A; background: #FFFFFF; box-shadow: 0 4px 0 #1E2A5A; cursor: pointer; }
+  .navn .navn-card span { color: var(--c); }
+  .navn .navn-card.no { animation: togNo .4s ease; }
+  .navn .navn-card.help { animation: togHelp 1s ease-in-out infinite; box-shadow: 0 0 0 6px #FFC233, 0 4px 0 #1E2A5A; }
+  .navn .navn-card.on { background: #FFE9A8; }
+  .navn .navn-card:disabled { opacity: .25; }
+  .navn .navn-sign.hide { visibility: hidden; }
   .navn-pick { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
   .navn-pick[hidden] { display: none; }
   .navn .navn-pick .navn-l:disabled { opacity: .25; }
@@ -8380,7 +8388,7 @@ async function navnSpell(quick) { const n = nameInput.value.trim(), t = ++navn.t
   await new Promise(r => setTimeout(r, 300)); if (t === navn.token && game.on) await Promise.race([greetName(n, own), new Promise(r => setTimeout(r, 5000))]);
   // (the owner 02-12-2026: on Mellem and Svær the task came only after a tap on ✓ - on the iPad the greeting could stay
   // waiting when the spelling started by itself after the 4 seconds; the task now comes at the latest 5 seconds after)
-  if (t === navn.token && game.on && game.mode === 'navn' && learnLvl() > 0) setTimeout(() => { if (t === navn.token) navnTask(); }, 500); }
+  if (t === navn.token && game.on && game.mode === 'navn') setTimeout(() => { if (t === navn.token) navnTask(); }, 500); }
 function navnStart() { freeCamSoon(); bgNear.hidden = true; /* (only the blurred picture, as in Lær klokken) */ navn.el.hidden = false; navn.home ??= [navn.box.parentNode, navn.box.nextSibling]; navn.el.insertBefore(navn.box, navn.el.querySelector('.navn-voices')); navn.box.hidden = false; showVoiceBtns(); adaptReset(); navnTaskClear(); navnSign(); showRec(); navn.wave = 0;
   for (const id of ['staa', GAME.cheer]) loadMove(id); loadMove('vink').then(() => { if (game.on && game.mode === 'navn') { runAnim('vink'); navn.wave = 1.8; } });
   // (a welcome first - the user, 29-11-2026, as in Lær klokken - then the name spelled, if there is one)
@@ -8399,14 +8407,31 @@ nameInput.addEventListener('input', () => { if (game.on && game.mode === 'navn')
 // child finds the same letter below: the first letter is asked as before, the others are shown, not counted - »the second
 // letter« is a word a child of 3-6 can't yet use (LP-003: recognising before recalling). Svær - first one letter missing in
 // the name, then the whole name put together with and without the model. The place asked changes every round)
-const NAVN_STEPS = [[{}], [{ pick: 2 }, { pick: 3 }, { pick: 4 }], [{ miss: 3 }, { miss: 4 }, { build: true, model: true }, { build: true }]];
+const NAVN_STEPS = [[{ find: 2 }, { find: 3 }], [{ pick: 2 }, { pick: 3 }, { pick: 4 }], [{ miss: 3 }, { miss: 4 }, { build: true, model: true }, { build: true }]];
 const navnCfg = () => { const l = NAVN_STEPS[learnLvl()]; return l[Math.min(adapt.step, l.length - 1)]; };
 const navnPickEl = document.getElementById('navnPick'), NAVN_ABC = [...'abdefghijklmnoprstuvyæøå'];
 const navnMix = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-function navnTaskClear() { navnPickEl.hidden = true; navnPickEl.innerHTML = ''; navn.task = null; }
+function navnTaskClear() { navnPickEl.hidden = true; navnPickEl.innerHTML = ''; navn.task = null; navn.sign.classList.remove('hide'); }
+// (Find dit navn - LP-003 name step 1: the other names on the cards - common Danish children's names. Never one with the same
+// first letter as the child's, so the first letter alone tells them apart; a length near the child's name)
+const NAVN_OTHERS = ['ALMA', 'NOAH', 'IDA', 'EMIL', 'FREJA', 'OSKAR', 'KARLA', 'VILLUM', 'ELLA', 'LUCAS', 'AGNES', 'VICTOR', 'CLARA', 'MALTHE', 'LILY', 'ALFRED', 'JOSEFINE', 'AUGUST', 'MAJA', 'OLIVER', 'SOFIE', 'HUGO', 'BELLA', 'THEO', 'NORA', 'ANTON', 'ROSA', 'WILLIAM', 'PETRA', 'JAKOB', 'GRY', 'BO'];
+function navnCard(name, own) { const b = document.createElement('button'); b.className = 'navn-card'; b.dataset.own = own ? '1' : ''; b.setAttribute('aria-label', name);
+  b.innerHTML = [...name.toUpperCase()].map((ch, i) => `<span style="--c:${NAVN_COLS[i % NAVN_COLS.length]}">${ch.replace(/[<>&]/g, '')}</span>`).join(''); return b; }
+function navnFindPick(b) { const k = navn.task; if (!k || k.t !== navn.token) return; soundOut()?.resume();
+  if (!b.dataset.own) { b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); kidSay(T('Prøv igen.', 'Try again.'), ['proev-igen-kort']);
+    if (++k.tries >= 2) { if (!k.helped) adaptMiss(); k.helped = true; navnPickEl.querySelector('.navn-card[data-own="1"]')?.classList.add('help'); } return; }
+  navnPickEl.querySelectorAll('.navn-card').forEach(x => { x.classList.remove('help'); if (x !== b) x.disabled = true; }); b.classList.add('on'); sfx('ding'); navnWin(); }
 function navnBlock(ch, c) { const b = document.createElement('button'); b.className = 'navn-l'; b.textContent = ch.toUpperCase(); b.dataset.l = ch.toLowerCase(); b.style.setProperty('--c', NAVN_COLS[c % NAVN_COLS.length]); b.setAttribute('aria-label', ch); return b; }
-function navnTask() { navnTaskClear(); const n = nameInput.value.trim(), cfg = navnCfg(); if (!n || !learnLvl() || !game.on || game.mode !== 'navn') return;
+function navnTask() { navnTaskClear(); const n = nameInput.value.trim(), cfg = navnCfg(); if (!n || !game.on || game.mode !== 'navn') return;
   const chars = [...n], idx = chars.map((ch, i) => /\p{L}/u.test(ch) ? i : -1).filter(i => i >= 0); if (!idx.length) return;
+  // (Find dit navn: the sign is hidden while the child looks - else it is only matching two pictures. The own name among
+  // other names with another first letter and about the same length)
+  if (cfg.find) { const up = n.toUpperCase(), f = up[0], len = [...up].length;
+    const others = navnMix(NAVN_OTHERS.filter(o => o[0] !== f && o !== up)).sort((a, b) => Math.abs(a.length - len) - Math.abs(b.length - len)).slice(0, 6);
+    const pick = navnMix(others).filter((o, i, a) => a.findIndex(x => x[0] === o[0]) === i).slice(0, cfg.find - 1);
+    navn.task = { cfg, idx, pos: idx[0], one: 0, at: 0, tries: 0, helped: false, t: navn.token }; navn.sign.classList.add('hide');
+    navnMix([[n, true], ...pick.map(o => [o, false])]).forEach(([name, own]) => { const b = navnCard(name, own); b.onclick = () => navnFindPick(b); navnPickEl.append(b); });
+    kidSay(T('Kan du finde dit navn?', 'Can you find your name?'), ['navn-find']); navnPickEl.hidden = false; return; }
   const one = cfg.pick || cfg.miss;
   // (the place asked: the first letter now and then, else another - never the same place twice in a row)
   let pos = idx[0]; if (one && idx.length > 1) { const free = idx.filter(i => i !== navn.lastPos); pos = Math.random() < .3 && navn.lastPos !== idx[0] ? idx[0] : free[Math.floor(Math.random() * free.length)]; }
@@ -8432,7 +8457,7 @@ function navnPick(b) { const k = navn.task; if (!k || k.t !== navn.token) return
   if (k.one) { b.classList.add('on'); navnLight(at); navnPickEl.querySelectorAll('.navn-l').forEach(x => { if (x !== b) x.disabled = true; }); return navnWin(); }
   b.disabled = true; navnLight(at); if (++k.at >= k.idx.length) navnWin(); }
 function navnWin() { const k = navn.task, t = navn.token; navn.task = null;
-  learnLog('navn', k.cfg.pick ? (k.pos === k.idx[0] ? 'foerste' : 'lyser') : k.cfg.miss ? 'mangler' : k.cfg.model ? 'saml-model' : 'saml', !k.helped); if (!k.helped) adaptRight(NAVN_STEPS[learnLvl()].length - 1);
+  navn.sign.classList.remove('hide'); learnLog('navn', k.cfg.find ? 'fundet' : k.cfg.pick ? (k.pos === k.idx[0] ? 'foerste' : 'lyser') : k.cfg.miss ? 'mangler' : k.cfg.model ? 'saml-model' : 'saml', !k.helped); if (!k.helped) adaptRight(NAVN_STEPS[learnLvl()].length - 1);
   addStars(1); sfx('ding', .14); try { celebrate(); } catch (e) {} if (glbActions[GAME.cheer]) runAnim(GAME.cheer); navn.wave = 2.6;
   setTimeout(() => { if (t !== navn.token || !game.on || game.mode !== 'navn') return; navnSign(); navnLight(-1, true); navnPickEl.innerHTML = '';
     const a = document.createElement('button'); a.className = 'navn-l again'; a.textContent = '▶'; a.setAttribute('aria-label', T('En gang til', 'Once more'));
@@ -8892,7 +8917,7 @@ function showCorner() { const body = document.getElementById('cornerBody'), all 
   if (tg) { abcRow = `<div class="corner-abc">${TOG_ALL.map(l => { const k = tg.k[l]; return `<span class="${k ? (k[1] ? 'free' : 'help') : ''}">${l.toUpperCase()}</span>`; }).join('')}</div><p class="muted">${T('Grøn: fundet uden hjælp. Gul: fundet med hjælp. Grå: ikke øvet endnu.', 'Green: found without help. Yellow: found with help. Grey: not practised yet.')}</p>`; }
   h += sec('🚂 ' + T('Bogstavtoget', 'The letter train'), tg, abcRow,
     T('Find bogstaverne i hverdagen – på mælkekartonen, på skilte og i bøger. Sig gerne lyden, »mmm«, og ikke kun navnet.', 'Spot letters in everyday life – on the milk carton, on signs and in books. Say the sound, “mmm”, not only the name.'));
-  const nv = mine.navn; h += sec('✏️ ' + T('Mit navn', 'My name'), nv, nv ? list(nv, [['stavet', T('Har fået navnet stavet', 'Had the name spelled')], ['foerste', T('Fandt det første bogstav', 'Found the first letter')], ['lyser', T('Fandt et bogstav i navnet', 'Found a letter in the name')], ['mangler', T('Fandt et bogstav, der manglede', 'Found a missing letter')], ['saml-model', T('Samlede navnet med hjælpebogstaver', 'Put the name together with a model')], ['saml', T('Samlede navnet uden hjælpebogstaver', 'Put the name together without a model')], ['skrevet', T('Skrev navnet med fingeren', 'Wrote the name with a finger')]]) : '',
+  const nv = mine.navn; h += sec('✏️ ' + T('Mit navn', 'My name'), nv, nv ? list(nv, [['stavet', T('Har fået navnet stavet', 'Had the name spelled')], ['fundet', T('Fandt sit eget navn blandt andre navne', 'Found their own name among other names')], ['foerste', T('Fandt det første bogstav', 'Found the first letter')], ['lyser', T('Fandt et bogstav i navnet', 'Found a letter in the name')], ['mangler', T('Fandt et bogstav, der manglede', 'Found a missing letter')], ['saml-model', T('Samlede navnet med hjælpebogstaver', 'Put the name together with a model')], ['saml', T('Samlede navnet uden hjælpebogstaver', 'Put the name together without a model')], ['skrevet', T('Skrev navnet med fingeren', 'Wrote the name with a finger')]]) : '',
     T('Skriv barnets navn på en tegning sammen, og lad barnet pege på sit første bogstav.', 'Write your child’s name on a drawing together, and let your child point to the first letter.'));
   tlDay(); h += `<div class="corner-sec"><h3>⏱️ ${T('Tid i dag', 'Time today')}</h3><p>${T(`MiniMig har været brugt i ${Math.round(tl.used / 60)} min. i dag på denne enhed.`, `MiniMig has been used for ${Math.round(tl.used / 60)} min. today on this device.`)} ${tl.limit ? T(`Grænsen er ${tl.limit} min.`, `The limit is ${tl.limit} min.`) : T('Der er ingen tidsgrænse – den kan sættes under Tid.', 'There is no time limit – you can set one under Time.')}</p></div>`;
   if (Object.keys(mine).length) h += `<button class="share-off corner-reset" id="cornerReset">${T('Slet det øvede for', 'Delete the practice for')} ${who}</button>`;
@@ -9175,6 +9200,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; glb && (glb.rotation.y = spinAngle);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.24.0 (365417b)</div>
+<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.24.0 (45398ee)</div>
 </body>
 </html>
