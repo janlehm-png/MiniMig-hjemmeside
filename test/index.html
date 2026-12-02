@@ -8439,14 +8439,25 @@ function ndLetter() { const r = ndCanvas.getBoundingClientRect(), dpr = Math.min
   // (two masks: the letter itself - what should be covered - and the letter made wider, where the finger may go)
   const mk = extra => { const c = document.createElement('canvas'); c.width = nd.W; c.height = nd.H; const x = c.getContext('2d'); x.fillStyle = x.strokeStyle = '#000'; ndGlyph(x, ch, extra); return x.getImageData(0, 0, nd.W, nd.H).data; };
   nd.inner = mk(0); nd.near = mk(nd.fs * .22);
+  // (the core: the letter made thinner from all sides - the middle line of every part, which the finger must go along)
+  { const c = document.createElement('canvas'); c.width = nd.W; c.height = nd.H; const x = c.getContext('2d'); x.fillStyle = x.strokeStyle = '#000'; ndGlyph(x, ch);
+    x.globalCompositeOperation = 'destination-out'; x.lineWidth = nd.fs * .12; x.lineJoin = 'round'; x.strokeText(ch, nd.W / 2, nd.H * .53); nd.core = x.getImageData(0, 0, nd.W, nd.H).data; }
   // (what the finger drew, twice: wide - a stroke along the middle covers the whole letter - and as drawn, to see it stayed near)
   nd.ink = document.createElement('canvas'); nd.ink.width = nd.W; nd.ink.height = nd.H; nd.path = document.createElement('canvas'); nd.path.width = nd.W; nd.path.height = nd.H;
   const ctx = ndCanvas.getContext('2d'); ctx.clearRect(0, 0, nd.W, nd.H); ctx.fillStyle = '#EEE9FB'; ndGlyph(ctx, ch);
   ctx.save(); ctx.setLineDash([nd.fs * .035, nd.fs * .045]); ctx.lineCap = 'round'; ctx.strokeStyle = '#8F86B5'; ctx.lineWidth = Math.max(3, nd.fs * .018); ctx.font = `900 ${nd.fs}px ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.strokeText(ch, nd.W / 2, nd.H * .53); ctx.restore();
   kidSay(navnLetter(nd.chars[i]), ['bogstav-' + nd.chars[i].toLowerCase()]); }
 function ndCheck() { const ink = nd.ink.getContext('2d').getImageData(0, 0, nd.W, nd.H).data, path = nd.path.getContext('2d').getImageData(0, 0, nd.W, nd.H).data; let want = 0, got = 0, drawn = 0, out = 0;
-  for (let p = 3; p < ink.length; p += 4 * 3) { const g = nd.inner[p] > 128; if (g) { want++; if (ink[p] > 128) got++; } if (path[p] > 128) { drawn++; if (nd.near[p] < 128) out++; } }
-  return want && got / want >= .8 && out / Math.max(1, drawn) <= .25; }
+  for (let p = 3; p < ink.length; p += 4 * 3) { if (nd.core[p] > 128) { want++; if (ink[p] > 128) got++; } if (path[p] > 128) { drawn++; if (nd.near[p] < 128) out++; } }
+  if (!want || got / want < .85 || out / Math.max(1, drawn) > .25) return false;
+  // (every part of the letter, the owner 02-12-2026: P and A were done before the middle of the P and the bar of the A was
+  // drawn - most of the letter was enough without them. So the letter's middle line is also cut into small squares, and
+  // every square with a piece of it must be mostly gone over: a bar, a bow or a short line can't be left out)
+  const c = Math.max(4, Math.round(nd.fs * .07));
+  for (let y = 0; y < nd.H; y += c) for (let x = 0; x < nd.W; x += c) { let n = 0, g = 0, h = 0;
+    for (let yy = y; yy < Math.min(y + c, nd.H); yy += 2) for (let xx = x; xx < Math.min(x + c, nd.W); xx += 2) { const p = (yy * nd.W + xx) * 4 + 3; n++; if (nd.core[p] > 128) { g++; if (ink[p] > 128) h++; } }
+    if (g >= n * .08 && h < g * .7) return false; }
+  return true; }
 function ndOpen() { const n = nameInput.value.trim(), chars = [...n], idx = chars.map((c, i) => /\p{L}/u.test(c) ? i : -1).filter(i => i >= 0); if (!idx.length) return;
   soundOut()?.resume(); navn.token++; navnTaskClear(); navnSign(); Object.assign(nd, { chars, idx, at: 0 });
   ndLettersEl.innerHTML = idx.map(i => `<span style="--c:${NAVN_COLS[i % NAVN_COLS.length]}">${chars[i].toUpperCase()}</span>`).join('');
@@ -8457,7 +8468,7 @@ function ndDone() { nd.busy = true; sfx('ding'); const i = nd.idx[nd.at]; kidSay
   learnLog('navn', 'skrevet', true); addStars(1); sfx('ding', .14); try { celebrate(); } catch (e) {} if (glbActions[GAME.cheer]) runAnim(GAME.cheer); navn.wave = 2.6;
   setTimeout(() => { ndClose(); navnLight(-1, true); }, 2200); }
 const ndPoint = e => { const r = ndCanvas.getBoundingClientRect(); return [(e.clientX - r.left) * nd.W / r.width, (e.clientY - r.top) * nd.H / r.height]; };
-function ndLine(a, b) { for (const [ctx, w] of [[ndCanvas.getContext('2d'), .13], [nd.path.getContext('2d'), .13], [nd.ink.getContext('2d'), .3]]) { ctx.strokeStyle = nd.col; ctx.lineWidth = nd.fs * w; ctx.lineCap = ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke(); } }
+function ndLine(a, b) { for (const [ctx, w] of [[ndCanvas.getContext('2d'), .13], [nd.path.getContext('2d'), .13], [nd.ink.getContext('2d'), .22]]) { ctx.strokeStyle = nd.col; ctx.lineWidth = nd.fs * w; ctx.lineCap = ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke(); } }
 ndCanvas.addEventListener('pointerdown', e => { if (nd.busy) return; e.preventDefault(); ndCanvas.setPointerCapture(e.pointerId); nd.last = ndPoint(e); ndLine(nd.last, nd.last); });
 ndCanvas.addEventListener('pointermove', e => { if (!nd.last || nd.busy) return; const p = ndPoint(e); ndLine(nd.last, p); nd.last = p; });
 for (const ev of ['pointerup', 'pointercancel']) ndCanvas.addEventListener(ev, () => { if (!nd.last) return; nd.last = null; if (!nd.busy && ndCheck()) ndDone(); });
@@ -9151,6 +9162,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; glb && (glb.rotation.y = spinAngle);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.23.1 (c72a9d8)</div>
+<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.23.1 (be5cacb)</div>
 </body>
 </html>
