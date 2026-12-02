@@ -178,7 +178,12 @@ function noSave() { if (!saveOk) return; saveOk = false; for (const el of docume
 const Q = new URLSearchParams(location.search), ONLY = (Q.get('kun') || '').split(',').filter(Boolean);
 if (ONLY.length) { const keep = SCRIPT.filter(s => ONLY.some(o => s[1].startsWith(o))); if (keep.length) SCRIPT.splice(0, SCRIPT.length, ...keep); }
 const USED = new Set(SCRIPT.map(s => s[1]));
-async function loadHave() { have = new Set((await keys()).filter(k => k.startsWith(voice + '/')).map(k => k.slice(voice.length + 1)).filter(k => USED.has(k))); }
+// (take again (2-12-2026) - ?stemme=kvinde&kun=klok-pause,navn-saml&om=1 : the pieces in kun are deleted on this device for
+// that voice before the list is shown, so they are white again and can be recorded once more) ----
+const redo = (async () => { const v = Q.get('stemme'); if (!Q.get('om') || !v || !ONLY.length) return; const d = await db;
+  for (const s of SCRIPT) { const k = v + '/' + s[1]; mem.delete(k); if (d) await new Promise(ok => { try { const t = d.transaction('lyd', 'readwrite'); t.objectStore('lyd').delete(k); t.oncomplete = t.onerror = t.onabort = () => ok(); } catch (e) { ok(); } }); }
+  history.replaceState(null, '', location.pathname + '?stemme=' + encodeURIComponent(v) + '&kun=' + encodeURIComponent(ONLY.join(','))); })();
+async function loadHave() { await redo; have = new Set((await keys()).filter(k => k.startsWith(voice + '/')).map(k => k.slice(voice.length + 1)).filter(k => USED.has(k))); }
 
 // ---- 1. who speaks ----
 for (const [id, name, sub, child] of VOICES) { const b = document.createElement('button'); b.dataset.v = id; b.innerHTML = `${name}<small>${sub}</small>`;
