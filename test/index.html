@@ -440,8 +440,9 @@
   .klok-mini[hidden] { display: none; }
   /* (LP-003, rounds with an end - the owner, 02-12-2026: a star for each clock found this round under the big clock, and
      after five a calm pause with the round's stars, ▶ for one more round and ✕ to stop. No words: the child can't read) */
-  .klok-prog { display: flex; gap: 6px; justify-content: center; font-size: clamp(16px, 2.4vw, 24px); line-height: 1; }
+  .klok-prog { order: 1; display: flex; gap: 6px; justify-content: center; font-size: clamp(16px, 2.4vw, 24px); line-height: 1; }
   .klok-prog[hidden] { display: none; }
+  #klokSvg { order: 2; } /* (the round's stars above the clock, between the voices and the clock - the owner, 02-12-2026: under it the little digital clock grew over them) */
   .klok-prog span { filter: grayscale(1); opacity: .3; transition: opacity .3s, transform .3s, filter .3s; }
   .klok-prog span.on { filter: none; opacity: 1; transform: scale(1.15); }
   .klok-pause { position: absolute; inset: 0; z-index: 6; display: flex; align-items: flex-end; justify-content: center; padding-bottom: max(70px, 9vh); box-sizing: border-box; background: rgba(42, 31, 79, .18); } /* (low on the screen, so the cheering figure is seen) */
@@ -649,7 +650,8 @@
   .del { position: absolute; top: -6px; right: -6px; min-width: 34px; height: 34px; border-radius: 999px; border: 2px solid var(--line); background: var(--tile);
     color: var(--ink); font: 700 .95rem/1 system-ui, sans-serif; cursor: pointer; box-shadow: 0 2px 6px rgba(58, 46, 92, .2); }
   .del.armed { background: #E8384F; border-color: #E8384F; color: #fff; padding: 0 10px; }
-  .empty { grid-column: 1 / -1; text-align: center; color: #6B6191; margin: 0; padding: 20px 8px; font: 600 1.05rem/1.4 system-ui, sans-serif; }</style>
+  .empty { grid-column: 1 / -1; text-align: center; color: #6B6191; margin: 0; padding: 20px 8px; font: 600 1.05rem/1.4 system-ui, sans-serif; }
+  .empty-ico { width: 2.4em; height: 2.4em; vertical-align: middle; border-radius: 10px; background: #FFFFFF; box-shadow: 0 2px 6px rgba(43, 33, 83, .18); } /* (the save button's own pictogram in the text - it said ⭐, from before the pictograms; the owner 02-12-2026) */</style>
 <link rel="stylesheet" href="pwa.css"><script src="pwa.js" defer></script>
 </head>
 <body>
@@ -4918,7 +4920,7 @@ function renderGallery() { const l = savedFigs(), el = document.getElementById('
   let now = null, pic = ''; try { if (hairBase && !game.on) { now = figureNow(); pic = l.some(s => sameFig(s.fig, now)) ? '' : thumb(figurePicture('hel', .3)); } } catch (e) {}
   const add = pic ? `<div class="saved add"><button class="load" data-keepnow aria-label="${T('Gem figuren', 'Save the figure')}"><img src="${pic}" alt=""></button><span class="plus">＋</span></div>` : '';
   el.innerHTML = add + (l.length ? l.map((s, i) => `<div class="saved${now && sameFig(s.fig, now) ? ' now' : ''}"><button class="load" data-load="${i}" aria-label="${T('Brug figur', 'Use figure')} ${i + 1}"><img src="${s.pic}" alt=""></button><button class="del" data-del="${i}" aria-label="${T('Slet figur', 'Delete figure')} ${i + 1}">✕</button></div>`).join('')
-    : add ? '' : T('<p class="empty">Ingen figurer endnu.<br>Tryk på ⭐ for at gemme din figur her.</p>', '<p class="empty">No figures yet.<br>Tap ⭐ to save your figure here.</p>')); }
+    : add ? '' : T('<p class="empty">Ingen figurer endnu.<br>Tryk på <img class="empty-ico" src="ikoner/knap-gem.png" alt="Gem"> for at gemme din figur her.</p>', '<p class="empty">No figures yet.<br>Tap <img class="empty-ico" src="ikoner/knap-gem.png" alt="Save"> to save your figure here.</p>')); }
 document.getElementById('figsBtn').addEventListener('click', () => { document.getElementById('figSheet').hidden = false; renderGallery(); });
 document.getElementById('gallery').addEventListener('click', e => { const load = e.target.closest('[data-load]'), del = e.target.closest('[data-del]'), l = savedFigs();
   if (e.target.closest('[data-keepnow]')) { if (!hairBase || game.on) return; if (keepFig('hel', figurePicture('hel', .5))) { toast('⭐ Gemt!'); celebrate(); } renderGallery(); return; }
@@ -8965,6 +8967,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; glb && (glb.rotation.y = spinAngle);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.22.0 (cf72d82)</div>
+<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.22.0 (5d989c9)</div>
 </body>
 </html>
