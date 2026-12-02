@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>MiniMig™ – byg og spil i 3D</title>
-<meta name="minimig-version" content="0.22.0">
+<meta name="minimig-version" content="0.23.0">
 <!-- (the number of this version, shown under the i - see VERSIONER.md - raised for each package and each fix put out) -->
 <!-- (the same icon as version 1 on a home screen, under the name MiniMig 2 - the icons lie in the website's billeder/;
      the user, 03-11-2026, sharing version 2 with testers) -->
@@ -1676,7 +1676,9 @@ function drawEyes(o) {
 // lips, which lie on its measured curve; dimple, inside, tongueIn, teeth3d and the rest as buildSolid reads them)
 const MOUTHS = [['mund-smil', 'Smil', { mid: [-.036, .0685], hw: .27, open: [0, 0], lip: [.02, .06], closed: true, keep: true, solid: true, lipTint: .2, lip3d: [.026, .07], lipH: [.012, .022] }],
 // (all about as big as each other - the user found Grin much the biggest)
-  ['mund-grin', 'Grin', { mid: [-.02, .09], hw: .32, open: [.025, .19], lip: [.024, .03], solid: true, lipTint: .3, lip3d: [.026, .046], lipH: [.02, .034], dimple: .8, inside: true, teeth3d: { n: 8, h: .078, end: .6, ua: .92 }, tongueIn: { w: .2, h: .05, d: .2, y: .04, z: .2 } }],
+  // (the owner, 02-12-2026: opened a little less, the teeth lower all along - still smallest out at the sides - and the tongue
+  // darker and further back in the throat, so it looks more natural)
+  ['mund-grin', 'Grin', { mid: [-.02, .09], hw: .32, open: [.02, .155], lip: [.024, .03], solid: true, lipTint: .3, lip3d: [.026, .046], lipH: [.02, .034], dimple: .8, inside: true, teeth3d: { n: 8, h: .06, end: .5, ua: .92 }, tongueIn: { w: .19, h: .045, d: .18, y: .03, z: .3, dark: .45 } }],
   // (Tunge: a cheeky child's, after the user's two pictures of 06-11-2026 - the mouth closed round the tongue: Smil's own
   // line and lips, the upper lip pushed out over the tongue (pout), the lower lip pressed flat under it, a broad tongue)
   ['mund-tunge', 'Tunge', { mid: [-.036, .0685], hw: .27, open: [0, 0], lip: [.02, .06], closed: true, keep: true, solid: true, lipTint: .2, lip3d: [.026, .07], lipH: [.012, .022], pout: { up: .03, arch: .012, w: .4, flat: .6, wide: .05 }, tongue3d: { w: .12, th: .055, down: .088, out: .08 } }],
@@ -2085,7 +2087,7 @@ function buildSolid(M, o) { M.solid = M.solid || []; const fz = faceHeight(M), a
   holdByHead(M, tg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .3, side: THREE.DoubleSide })); }
   }
   // (a tongue lying inside the mouth)
-  if (o.tongueIn) { const ti = o.tongueIn, g = new THREE.SphereGeometry(1, 24, 14), P = g.attributes.position, col = [], fr = linear(.85, .38, .4), bk = linear(.45, .15, .17); for (let i = 0; i < P.count; i++) { fr.clone().lerp(bk, Math.max(0, Math.min(1, .7 - P.getZ(i)))).toArray(col, i * 3); P.setXYZ(i, M.cx + P.getX(i) * ti.w * ap, M.cy + (mid.bot + ti.y + P.getY(i) * ti.h) * ap, zRef - ti.z * ap + P.getZ(i) * ti.d * ap); } g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
+  if (o.tongueIn) { const ti = o.tongueIn, g = new THREE.SphereGeometry(1, 24, 14), P = g.attributes.position, col = [], fr = linear(.85, .38, .4).multiplyScalar(ti.dark || 1), bk = linear(.45, .15, .17).multiplyScalar(ti.dark || 1); for (let i = 0; i < P.count; i++) { fr.clone().lerp(bk, Math.max(0, Math.min(1, .7 - P.getZ(i)))).toArray(col, i * 3); P.setXYZ(i, M.cx + P.getX(i) * ti.w * ap, M.cy + (mid.bot + ti.y + P.getY(i) * ti.h) * ap, zRef - ti.z * ap + P.getZ(i) * ti.d * ap); } g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
     holdByHead(M, g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .55 })); }
   if (o.tongue3d) {
   // (the tongue: from under the skin, out between the lips, down to a round tip - a groove down its middle)
@@ -8967,6 +8969,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; glb && (glb.rotation.y = spinAngle);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.22.0 (bd29941)</div>
+<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.23.0 (b7dd272)</div>
 </body>
 </html>
