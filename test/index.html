@@ -438,6 +438,22 @@
   /* (the little digital clock in the corner: what the big clock shows, green when it is right) */
   .klok-mini { position: absolute; z-index: 3; right: 72px; bottom: max(14px, env(safe-area-inset-bottom)); background: #1E2A5A; color: #8CF5A8; font: 900 clamp(17px, 2.4vw, 24px)/1 ui-rounded, system-ui, sans-serif; letter-spacing: 1px; padding: 6px 11px; border-radius: 14px; border: 3px solid #FFFFFF; box-shadow: 0 4px 12px rgba(30, 42, 90, .3); transition: background .25s, transform .25s; }
   .klok-mini[hidden] { display: none; }
+  /* (LP-003, rounds with an end - the owner, 02-12-2026: a star for each clock found this round under the big clock, and
+     after five a calm pause with the round's stars, ▶ for one more round and ✕ to stop. No words: the child can't read) */
+  .klok-prog { display: flex; gap: 6px; justify-content: center; font-size: clamp(16px, 2.4vw, 24px); line-height: 1; }
+  .klok-prog[hidden] { display: none; }
+  .klok-prog span { filter: grayscale(1); opacity: .3; transition: opacity .3s, transform .3s, filter .3s; }
+  .klok-prog span.on { filter: none; opacity: 1; transform: scale(1.15); }
+  .klok-pause { position: absolute; inset: 0; z-index: 6; display: flex; align-items: flex-end; justify-content: center; padding-bottom: max(70px, 9vh); box-sizing: border-box; background: rgba(42, 31, 79, .18); } /* (low on the screen, so the cheering figure is seen) */
+  .klok-pause[hidden] { display: none; }
+  .kp-card { background: #FFFFFF; border-radius: 28px; padding: 20px 24px; text-align: center; box-shadow: 0 10px 40px rgba(0, 0, 0, .25); animation: wwIn .5s ease; }
+  .kp-stars { font-size: clamp(30px, 6vw, 44px); letter-spacing: 4px; line-height: 1.2; }
+  .kp-stars span { display: inline-block; animation: jarPop .8s ease both; }
+  .kp-go { display: flex; gap: 22px; justify-content: center; margin-top: 16px; }
+  .kp-go button { width: 84px; height: 84px; border-radius: 50%; border: 4px solid #FFFFFF; font: 900 34px/1 system-ui, sans-serif; color: #FFFFFF; cursor: pointer; box-shadow: 0 6px 16px rgba(0, 0, 0, .2); }
+  .kp-go button:active { transform: scale(.92); }
+  #kpAgain { background: #2FB872; }
+  #kpDone { background: #E8505B; }
   /* (Mit navn: the name on a sign of letter blocks over the name box, beside the figure - above it on a tall screen) */
   .navn { position: absolute; z-index: 3; right: 3%; top: 50%; transform: translateY(-50%); width: min(50vw, 560px); display: flex; flex-direction: column; align-items: center; gap: 12px; background: rgba(255, 255, 255, .9); border-radius: 26px; padding: 16px 14px; box-sizing: border-box; box-shadow: 0 8px 26px rgba(30, 42, 90, .25); }
   .navn[hidden] { display: none; }
@@ -650,11 +666,11 @@
 <!-- (the levels - and in Hop over bolden the three ways to play - chosen without leaving the game: the user, 11-11-2026) -->
 <div class="lvl-pop" id="lvlPop" hidden></div>
 <!-- (a world won: the cup, and the gate to the next world - the user, 18-11-2026) -->
-<div class="world-win" id="worldWin" hidden><div class="ww-card"><div class="ww-cup" aria-hidden="true">🏆</div><h2 id="wwTitle"></h2><p id="wwText"></p><div class="ww-go"><button class="ww-next" id="wwNext"></button><button class="ww-stay" id="wwStay"></button></div></div></div>
+<div class="klok-pause" id="klokPause" hidden><div class="kp-card"><div class="kp-stars" id="kpStars" aria-hidden="true"></div><div class="kp-go"><button id="kpAgain" aria-label="En runde til">▶</button><button id="kpDone" aria-label="Færdig">✕</button></div></div></div><div class="world-win" id="worldWin" hidden><div class="ww-card"><div class="ww-cup" aria-hidden="true">🏆</div><h2 id="wwTitle"></h2><p id="wwText"></p><div class="ww-go"><button class="ww-next" id="wwNext"></button><button class="ww-stay" id="wwStay"></button></div></div></div>
 <div class="tap-hint" id="tapHint" hidden>👆 Tryk for at hoppe</div>
 <!-- (Cypher: the round's four parts chosen one at a time - the user, 15-11-2026) -->
 <div class="cy-pick" id="cyPick" hidden><div class="cy-title" id="cyTitle"></div><div class="cy-opts" id="cyOpts"></div></div>
-<div class="klok" id="klok" hidden><div class="klok-dig"><span id="klokDig">3:00</span><span class="klok-day" id="klokDay"></span><button id="klokSay" aria-label="Sig det igen">🔊</button><span class="klok-voices"><button data-voice="pige" aria-label="Pigestemme"><img src="ikoner/stemme-pige.png" alt=""></button><button data-voice="dreng" aria-label="Drengestemme"><img src="ikoner/stemme-dreng.png" alt=""></button><button data-voice="mand" aria-label="Voksen mandestemme"><img src="ikoner/stemme-mand.png" alt=""></button><button data-voice="kvinde" aria-label="Voksen kvindestemme"><img src="ikoner/stemme-kvinde.png" alt=""></button></span></div><svg id="klokSvg" viewBox="-114 -114 228 228" aria-label="Uret"></svg></div>
+<div class="klok" id="klok" hidden><div class="klok-dig"><span id="klokDig">3:00</span><span class="klok-day" id="klokDay"></span><button id="klokSay" aria-label="Sig det igen">🔊</button><span class="klok-voices"><button data-voice="pige" aria-label="Pigestemme"><img src="ikoner/stemme-pige.png" alt=""></button><button data-voice="dreng" aria-label="Drengestemme"><img src="ikoner/stemme-dreng.png" alt=""></button><button data-voice="mand" aria-label="Voksen mandestemme"><img src="ikoner/stemme-mand.png" alt=""></button><button data-voice="kvinde" aria-label="Voksen kvindestemme"><img src="ikoner/stemme-kvinde.png" alt=""></button></span></div><svg id="klokSvg" viewBox="-114 -114 228 228" aria-label="Uret"></svg><div class="klok-prog" id="klokProg" aria-hidden="true" hidden></div></div>
 <div class="klok-mini" id="klokMini" hidden aria-label="Digitalt ur">12:00</div>
 <div class="navn" id="navnGame" hidden><div class="navn-sign" id="navnSign"></div><div class="navn-voices klok-voices"><button data-voice="pige" aria-label="Pigestemme"><img src="ikoner/stemme-pige.png" alt=""></button><button data-voice="dreng" aria-label="Drengestemme"><img src="ikoner/stemme-dreng.png" alt=""></button><button data-voice="mand" aria-label="Voksen mandestemme"><img src="ikoner/stemme-mand.png" alt=""></button><button data-voice="kvinde" aria-label="Voksen kvindestemme"><img src="ikoner/stemme-kvinde.png" alt=""></button></div></div>
 <div class="abc" id="abcSheet" hidden><div class="abc-top"><button id="abcPlay" aria-label="Sig hele alfabetet">▶</button><b>ABC</b><button id="abcClose" aria-label="Luk">✕</button></div><div class="abc-train" id="abcTrain"></div></div>
@@ -8137,6 +8153,16 @@ const cakePath = (m, r) => { const f = m ? m / 60 : 1; if (f >= 1) return `M0 ${
 const cakeSvg = m => `<svg viewBox="-13 -13 26 26" style="height:1.05em;vertical-align:-.15em"><circle r="12" fill="#FFFFFF" stroke="#1E2A5A" stroke-width="2.5"/><path d="${cakePath(m, 10.5)}" fill="#FF9F1C"/></svg>`;
 const klok = { el: document.getElementById('klok'), svg: document.getElementById('klokSvg'), mini: document.getElementById('klokMini'), t: 12, to: 12, want: 0, last: 0, phase: '', wait: 0, tries: 0, wave: 0, settle: -1, tapped: 0, idle: 0, built: false };
 const klokEasy = () => !!klokCfg().easy;
+// (LP-003 - rounds with an end, the owner 02-12-2026: KLOK_ROUND clocks found - with or without help, never one the clock
+// had to show - and the round ends in a success and a calm pause. false = the old questions without end)
+const KLOK_ROUNDS = true, KLOK_ROUND = 5;
+const klokPauseEl = document.getElementById('klokPause'), klokProgEl = document.getElementById('klokProg');
+function klokProg() { klokProgEl.hidden = !KLOK_ROUNDS; if (!KLOK_ROUNDS) return; klokProgEl.innerHTML = Array.from({ length: KLOK_ROUND }, (_, i) => `<span class="${i < klok.done ? 'on' : ''}">⭐</span>`).join(''); }
+function klokPause() { klok.phase = 'pause'; kidHush(); try { sfx('cheer'); } catch (e) {} try { celebrate(); } catch (e) {} if (glbActions[GAME.cheer]) runAnim(GAME.cheer);
+  document.getElementById('kpStars').innerHTML = Array.from({ length: KLOK_ROUND }, (_, i) => `<span style="animation-delay:${(i * .18).toFixed(2)}s">⭐</span>`).join('');
+  klokPauseEl.hidden = false; setTimeout(() => { if (klok.phase === 'pause' && glbActions.vink) runAnim('vink'); }, 2200); }
+document.getElementById('kpAgain').onclick = () => { soundOut()?.resume(); klokPauseEl.hidden = true; if (!game.on || game.mode !== 'klok') return; klok.done = 0; klokProg(); if (glbActions.staa) runAnim('staa'); klokAsk(); };
+document.getElementById('kpDone').onclick = () => { klokPauseEl.hidden = true; stopGame(); };
 const klokNum = h => ((h - 1) % 12 + 12) % 12 + 1;
 // (a time, in quarters: 12.5 is half past twelve - "halv et" - and so on)
 const klokHM = t => { const q = Math.round(t * 4) / 4; return [klokNum(Math.floor(q)), Math.round((q - Math.floor(q)) * 60) % 60]; };
@@ -8175,13 +8201,13 @@ function freeCamSoon() { freeCamStart(); requestAnimationFrame(() => requestAnim
 function freeCamStart() { if (!game.on) return; const [cx, cy, cz, tx, ty, tz] = MODES[game.mode].cam(wideCam()); camera.clearViewOffset(); camera.position.set(cx, cy, cz); controls.target.set(tx, ty, tz); camera.lookAt(controls.target);
   const fx = holder.position.x; if (Math.abs(tx - fx) > .01) { camera.updateMatrixWorld(); const ndc = new THREE.Vector3(fx, ty, tz).project(camera).x; camera.position.x -= tx - fx; controls.target.x = fx; camera.lookAt(controls.target); const W = 100 * camera.aspect; camera.setViewOffset(W, 100, -ndc * W / 2, 0, W, 100); } controls.enabled = true; controls.maxDistance = game.mode === 'tog' ? 18 : 12; game.freeCam = true; }
 addEventListener('resize', () => { if (game.on && game.freeCam) freeCamStart(); });
-function klokStart() { adaptReset(); klokBuild(); freeCamSoon(); bgNear.hidden = true; /* (only the blurred picture over the whole screen - the sharp one stood out to the left, the figure in the middle; the user 30-11-2026) */ klok.el.hidden = false; klok.mini.hidden = false; klok.el.classList.toggle('easy', klokEasy()); klok.el.classList.toggle('practice', klokPractice()); showVoiceBtns(); Object.assign(klok, { t: 12, to: 12, last: 0, phase: '', tries: 0, wave: 0, settle: -1, drag: false }); klokHands();
+function klokStart() { adaptReset(); klokBuild(); freeCamSoon(); bgNear.hidden = true; /* (only the blurred picture over the whole screen - the sharp one stood out to the left, the figure in the middle; the user 30-11-2026) */ klok.el.hidden = false; klok.mini.hidden = false; klok.el.classList.toggle('easy', klokEasy()); klok.el.classList.toggle('practice', klokPractice()); showVoiceBtns(); Object.assign(klok, { t: 12, to: 12, last: 0, phase: '', tries: 0, wave: 0, settle: -1, drag: false, done: 0 }); klokHands(); klokProg(); klokPauseEl.hidden = true;
   for (const id of ['staa', GAME.cheer]) loadMove(id); loadMove('vink').then(() => { if (game.on && game.mode === 'klok' && klok.phase === 'ask') { runAnim('vink'); klok.wave = 1.8; } });
   // (a welcome first, then the first question - the user, 29-11-2026. Not when only the level was changed: then the game is
   // started again at once, within a moment of stopping)
   const fresh = performance.now() - (klok.stopped || -1e9) > 2500; klokAsk(fresh);
   if (fresh) kidSay(T('Hej! Skal vi prøve at finde ud af, hvad klokken er?', "Hi and welcome! Shall we find out together what time it is?"), ['velkommen-klok'], () => setTimeout(klokAskSay, 300)); }
-function klokStop() { if (klok.el.hidden) return; bgNear.hidden = bgNow === 'bg-sol'; bgShown = ''; klok.stopped = performance.now(); klok.el.hidden = true; klok.mini.hidden = true; klok.phase = ''; klok.drag = false; kidHush(); }
+function klokStop() { if (klok.el.hidden) return; bgNear.hidden = bgNow === 'bg-sol'; bgShown = ''; klok.stopped = performance.now(); klok.el.hidden = true; klok.mini.hidden = true; klok.phase = ''; klok.drag = false; klokPauseEl.hidden = true; kidHush(); }
 function klokAsk(quiet) { const mins = klokCfg().mins; let w, n = 0; klok.el.classList.toggle('easy', klokEasy()); klok.el.classList.toggle('practice', klokPractice());
   if (klokPractice()) { const h0 = Math.floor(Math.round(klok.to * 4) / 4 + 1e-6); klok.to = h0; let m; do m = mins[Math.floor(Math.random() * mins.length)]; while (++n < 20 && m === klokHM(klok.last)[1]); w = h0 + m / 60; }
   else if (klok.again != null && --klok.againIn <= 0 && mins.includes(klokHM(klok.again)[1]) && !klokSame(klok.again, klok.to)) { w = klok.again; klok.again = null; }
@@ -8225,7 +8251,7 @@ function klokShow() { adaptMiss(); const w = klok.want; klok.phase = 'show'; klo
   klok.to += ((w - klok.to) % 12 + 12) % 12; klok.mini.textContent = klokDigital(w); if (klokPractice()) return; const [txt, keys] = klokWords(w); kidSay(txt.charAt(0).toUpperCase() + txt.slice(1) + '.', keys); }
 function klokHelp() { const [h, m] = klokHM(klok.want); if (!klokPractice()) klok.nums[m >= 30 ? klokNum(h) : h]?.classList.add('help'); if (!klokEasy()) klok.qs[m]?.classList.add('help'); }
 function klokRight() { if (!klok.tries) adaptRight(KLOK_STEPS[learnLvl()].length - 1); const [h, m] = klokHM(klok.want); klok.phase = 'right'; klok.wait = 2.6; klok.max = 10; klok.last = klok.want; klok.nums.forEach(x => x?.classList.remove('help')); klok.qs.forEach(x => x?.classList.remove('help'));
-  klok.nums[h]?.classList.add('ok'); klok.mini.classList.add('ros'); sfx('ding'); sfx('ding', .14); addStars(1); runAnim(GAME.cheer); klok.wave = 0;
+  klok.nums[h]?.classList.add('ok'); klok.mini.classList.add('ros'); sfx('ding'); sfx('ding', .14); addStars(1); runAnim(GAME.cheer); klok.wave = 0; if (KLOK_ROUNDS) { klok.done = (klok.done || 0) + 1; klokProg(); }
   const day = m === 0 && KLOK_DAY[h]; document.getElementById('klokDay').textContent = day ? day[0] : ''; const [txt, keys] = klokWords(klok.want);
   // (said a moment after the dings, not under them, and the next question only once it is said - the user, 29-11-2026: a short
   // word after the right answer was hard to hear)
@@ -8244,7 +8270,7 @@ function klokTick(dt) { dt = Math.min(dt, .05);
   if (klok.phase === 'ask' && !klokEasy() && (klok.idle += dt) > 20 && klok.idle - dt <= 20) klokHelp();
   if (klok.phase === 'ask' && !klokEasy() && !klokPractice() && klok.idle > 8 && klok.idle - dt <= 8 && !klokSame(Math.floor(klok.to + 1e-6), Math.floor(klok.want + 1e-6))) klok.nums[klokHM(klok.want)[0]]?.classList.add('help');
   if (klok.wave > 0 && (klok.wave -= dt) <= 0 && klok.phase !== 'right' && glbActions.staa) runAnim('staa');
-  if ((klok.phase === 'right' || klok.phase === 'show') && (klok.wait -= dt) <= 0 && (!kidTalking() || (klok.max -= dt) < 0)) { if (glbActions.staa) runAnim('staa'); klokAsk(); } }
+  if ((klok.phase === 'right' || klok.phase === 'show') && (klok.wait -= dt) <= 0 && (!kidTalking() || (klok.max -= dt) < 0)) { if (KLOK_ROUNDS && klok.phase === 'right' && klok.done >= KLOK_ROUND) { klokPause(); return; } if (glbActions.staa) runAnim('staa'); klokAsk(); } }
 // ---- Mit navn (Ø18, the user 29-11-2026: the name said aloud was a great success with Viola - its own place in the
 // app, and the good things from Lær klokken in it too). The name box from the wardrobe moved in beside the figure, with
 // the name above it on a big sign of letter blocks. The speaker spells it: one block lights up after the other as its
@@ -8939,6 +8965,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; glb && (glb.rotation.y = spinAngle);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.22.0 (747ae35)</div>
+<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.22.0 (cf72d82)</div>
 </body>
 </html>
