@@ -465,6 +465,9 @@
   @media (max-aspect-ratio: 21/20) { .navn { right: auto; left: 50%; top: 62px; transform: translateX(-50%); width: min(92vw, 560px); } }
   .navn-sign { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; min-height: 64px; align-items: center; font: 900 34px/1 ui-rounded, system-ui, sans-serif; color: #9A93B8; }
   .navn .navn-sign .navn-l, .navn .navn-pick .navn-l { width: clamp(42px, 6.4vw, 64px); height: clamp(48px, 7.4vw, 74px); padding: 0; border-radius: 14px; border: 3px solid #1E2A5A; background: #FFFFFF; color: var(--c); font: 900 clamp(28px, 4.6vw, 46px)/1 ui-rounded, system-ui, sans-serif; box-shadow: 0 4px 0 #1E2A5A; transition: background .2s, color .2s; }
+  /* (a long name - up to 14 letters, the owner 02-12-2026 - on one line: the blocks smaller, --k set by navnSign) */
+  .navn .navn-sign { gap: calc(6px * var(--k, 1)); flex-wrap: nowrap; }
+  .navn .navn-sign .navn-l { width: calc(clamp(42px, 6.4vw, 64px) * var(--k, 1)); height: calc(clamp(48px, 7.4vw, 74px) * var(--k, 1)); font-size: calc(clamp(28px, 4.6vw, 46px) * var(--k, 1)); border-radius: calc(14px * var(--k, 1)); flex: none; }
   .navn .navn-sign .navn-l.on, .navn .navn-pick .navn-l.on { background: var(--c); color: #FFFFFF; }
   /* (Mit navn's levels: the letters to choose among under the sign, the empty places in the sign while the name is put
      together - with the name faintly shown as a model, or without it - and the green ▶ for once more) */
@@ -844,7 +847,7 @@
   <!-- (opened right under the group of the tab tapped - see placeBox) -->
   <div class="box" id="optBox" hidden>
     <div class="choices" id="styles" hidden></div><div class="choices" id="styles2" hidden></div><div class="choices" id="styles3" hidden></div>
-    <div class="namebox" id="nameBox" hidden><div class="namerow"><input id="nameInput" name="mm-troeje-tekst" type="text" maxlength="10" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" data-1p-ignore data-lpignore="true" placeholder="Skriv dit navn" aria-label="Navn på trøjen"><button id="sayBtn" aria-label="Sig navnet">🔊</button><button id="doneBtn" aria-label="Færdig">✓</button></div>
+    <div class="namebox" id="nameBox" hidden><div class="namerow"><input id="nameInput" name="mm-troeje-tekst" type="text" maxlength="14" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" data-1p-ignore data-lpignore="true" placeholder="Skriv dit navn" aria-label="Navn på trøjen"><button id="sayBtn" aria-label="Sig navnet">🔊</button><button id="doneBtn" aria-label="Færdig">✓</button></div>
       <div class="namerow"><button id="recBtn" class="rec-btn">🎤 <span>Indtal selv</span></button><button id="recDel" class="rec-del" aria-label="Slet din egen stemme" hidden>🗑</button></div>
       <p class="rec-note" id="recNote"></p>
       <div class="badges" id="badges"></div></div>
@@ -4600,7 +4603,7 @@ function clothColour(part, mesh) { const c = new THREE.Color(); if (!part) retur
   return c.setStyle(START[part], THREE.SRGBColorSpace); }
 const lightCloth = (part, mesh) => { const c = clothColour(part, mesh); return .2126 * c.r + .7152 * c.g + .0722 * c.b > .223; };
 function chestName() { if (!hairBase) return;
-  const name = nameNow.trim().slice(0, 10), badge = (BADGES.find(b => b[0] === badgeNow) || ['', ''])[1];
+  const name = nameNow.trim().slice(0, 14), badge = (BADGES.find(b => b[0] === badgeNow) || ['', ''])[1];
   const { H } = hairBase.whole, K = clothMarks(), dress = isSkirt(GARMENTS.dress.shown) ? null : GARMENTS.dress.meshes[GARMENTS.dress.shown], shirt = GARMENTS.shirt.meshes[GARMENTS.shirt.shown];
   // (on a dress lower down: the dresses have no shoulders, and the badge sat on their top edge)
   const light = lightCloth(dress ? 'dress' : shirt ? 'shirt' : '', dress || shirt);
@@ -4610,7 +4613,7 @@ function chestName() { if (!hairBase) return;
   if (badge) { g.font = `${name ? 90 : 150}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; g.fillText(badge, mx, name ? my - 72 : my); }
   if (name) { let size = 120; const font = s => `700 ${s}px ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif`; g.font = font(size);
     // (a long name kept to the chest's front: wider, its first letters went round the side out of sight)
-    while (g.measureText(name).width > 390 && size > 40) g.font = font(--size);
+    while (g.measureText(name).width > 390 && size > 30) g.font = font(--size); /* (up to 14 letters, the owner 02-12-2026) */
     g.shadowColor = light ? 'rgba(255,255,255,.35)' : 'rgba(0,0,0,.25)'; g.shadowOffsetY = 4; g.shadowBlur = 6;
     g.fillStyle = light ? '#2B2153' : '#FFFFFF'; g.fillText(name, mx, badge ? my + 48 : my); } }));
   footballPrints(); }
@@ -8403,6 +8406,7 @@ const navn = { el: document.getElementById('navnGame'), sign: document.getElemen
 function kidSayWait(text, keys) { return new Promise(res => { let ok = false; const end = () => { if (!ok) { ok = true; res(); } }; setTimeout(end, Math.max(900, text.length * 170)); kidSay(text, keys, end); }); }
 const navnLetter = ch => { const l = ch.toLowerCase(); return LANG === 'en' ? l.toUpperCase() : NAVN_LETTERS[l] || l; };
 function navnSign() { const n = nameInput.value.trim(); navn.sign.innerHTML = ''; document.getElementById('navnWrite').hidden = !/\p{L}/u.test(n); navn.sign.classList.toggle('empty', !n);
+  navn.sign.style.setProperty('--k', Math.min(1, 7 / Math.max(1, [...n].length)).toFixed(3));
   if (!n) { navn.sign.textContent = '✏️ ?'; return; }
   [...n].forEach((ch, i) => { const b = document.createElement('button'); b.className = 'navn-l'; b.textContent = ch.toUpperCase(); b.style.setProperty('--c', NAVN_COLS[i % NAVN_COLS.length]); b.setAttribute('aria-label', ch);
     // (a tap on a block: the letter's name and then its sound - »æs … sss« - where the voice has the sounds recorded; LP-003,
@@ -8881,7 +8885,7 @@ function askWho(then) { if (players.list.length < 2) { if (!playerNow().pic && !
 document.getElementById('whoList').addEventListener('click', e => { const b = e.target.closest('[data-who]'); if (!b) return; document.getElementById('whoSheet').hidden = true; setPlayer(b.dataset.who); whoThen?.(); whoThen = null; });
 // (the grown-ups' list: a name to write, 📷 a new picture from the figure on the screen, 🗑 delete - asked twice)
 function showPlayers() { document.getElementById('playerList').innerHTML = players.list.map(q => `<div class="player-row" data-id="${q.id}">${playerFace(q)}
-    <div style="flex:1;min-width:0"><input value="${esc(q.name)}" maxlength="12" placeholder="${tr('Navn')}" aria-label="${tr('Navn')}" autocomplete="off" data-1p-ignore data-lpignore="true"><small>💰 ${krTxt(krOf(q.score))}</small></div>
+    <div style="flex:1;min-width:0"><input value="${esc(q.name)}" maxlength="14" placeholder="${tr('Navn')}" aria-label="${tr('Navn')}" autocomplete="off" data-1p-ignore data-lpignore="true"><small>💰 ${krTxt(krOf(q.score))}</small></div>
     <button class="pic-p" aria-label="${tr('Gem figuren på skærmen som barnets MiniMig')}">📷</button>${players.list.length > 1 ? `<button class="del-p" aria-label="${tr('Slet spiller')}">🗑</button>` : ''}</div>`).join('');
   document.getElementById('playerSheet').hidden = false; }
 // (Til voksne: the website's dialog, if its pwa.js is on the page - not when the game runs on its own)
@@ -9350,6 +9354,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; glb && (glb.rotation.y = spinAngle);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.24.0 (7ad4cb0)</div>
+<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.24.0 (e975ba8)</div>
 </body>
 </html>
