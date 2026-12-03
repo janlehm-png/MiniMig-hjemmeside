@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>MiniMig™ – byg og spil i 3D</title>
-<meta name="minimig-version" content="0.24.0">
+<meta name="minimig-version" content="0.25.0">
 <!-- (the number of this version, shown under the i - see VERSIONER.md - raised for each package and each fix put out) -->
 <!-- (the same icon as version 1 on a home screen, under the name MiniMig 2 - the icons lie in the website's billeder/;
      the user, 03-11-2026, sharing version 2 with testers) -->
@@ -110,6 +110,8 @@
   :is(.panel, .navn) #sayBtn { width: 46px; height: 46px; padding: 0; border-radius: 50%; font-size: 22px; line-height: 1; }
   :is(.panel, .navn) #doneBtn { width: 46px; height: 46px; padding: 0; border-radius: 50%; font: 900 26px/1 system-ui, sans-serif; background: #2FA84F; border-color: #2FA84F; color: #FFFFFF; }
   .navn #doneBtn { width: 62px; height: 62px; font-size: 34px; }
+  /* (the test 03-12-2026, iPhone: the name row - box, 🔊 and ✓ - was wider than the panel; the box gives way) */
+  .navn .namebox, .navn .namerow { max-width: 100%; } .navn #nameInput { width: auto; flex: 0 1 260px; min-width: 0; }
   #nameInput { font: 700 20px/1 system-ui, sans-serif; color: var(--ink); text-align: center; width: min(260px, 80vw); padding: 10px 14px; border: 2px solid var(--line); border-radius: 16px; background: var(--tile); }
   #nameInput:focus { outline: none; border-color: var(--accent); }
   .badges { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
@@ -149,6 +151,10 @@
   /* (on a phone the choices in Cypher and Dansestudie cover the bottom corner: the music buttons go under the stars) */
   @media (max-width: 600px) { .stage.playing.cypher .music-btn, .stage.playing.dsroom .music-btn, .stage.playing.dsshow .music-btn { top: 56px; bottom: auto; } }
   .stage.playing .music-btn { top: auto; bottom: 10px; } /* (the stars sit top left in the game) */
+  /* (the test 03-12-2026, iPhone: on a small screen the panels of the learning games, and Dansestudie's choices in landscape,
+     covered the beat button in the bottom corner - the music buttons go under the stars there too) */
+  @media (max-width: 600px), (max-height: 500px) { .stage.playing:has(.tog:not([hidden])) .music-btn,
+    .stage.playing.dsroom .music-btn, .stage.playing.dsshow .music-btn { top: 56px; bottom: auto; } }
   .info-btn[hidden], .info-pop[hidden], .stage.playing .info-btn, .stage.playing .info-pop { display: none; }
   /* (on a computer the mouse shows it can zoom the figure - the wheel - and grabs it while turning it) */
   @media (hover: hover) and (pointer: fine) { #scene { cursor: grab; } #scene:active { cursor: grabbing; } .stage.playing #scene { cursor: pointer; } }
@@ -455,12 +461,23 @@
   .kp-go button:active { transform: scale(.92); }
   #kpAgain { background: #2FB872; }
   #kpDone { background: #E8505B; }
+  /* (Skateparken åbner kl. 10 - LP-003 spil 3, the owner 02-12-2026: the skateboard in the pause goes to the skate park) */
+  #kpSkate { background: #FFFFFF; border-color: #FF9F1C; padding: 8px; animation: togHelp 1.2s ease-in-out infinite; }
+  #kpSkate[hidden] { display: none; }
+  #kpSkate img { width: 100%; height: 100%; object-fit: contain; }
   /* (Mit navn: the name on a sign of letter blocks over the name box, beside the figure - above it on a tall screen) */
   .navn { position: absolute; z-index: 3; right: 3%; top: 50%; transform: translateY(-50%); width: min(50vw, 560px); display: flex; flex-direction: column; align-items: center; gap: 12px; background: rgba(255, 255, 255, .9); border-radius: 26px; padding: 16px 14px; box-sizing: border-box; box-shadow: 0 8px 26px rgba(30, 42, 90, .25); }
   .navn[hidden] { display: none; }
   @media (max-aspect-ratio: 21/20) { .navn { right: auto; left: 50%; top: 62px; transform: translateX(-50%); width: min(92vw, 560px); } }
+  /* (the test 03-12-2026, iPhone turned: the panel was taller than the screen and lay over ✕ and the snail - now it stays
+     under them and scrolls, if it must) */
+  @media (max-height: 500px) and (min-aspect-ratio: 21/20) { .navn { top: 60px; bottom: 8px; transform: none; overflow-y: auto; justify-content: flex-start; gap: 8px; padding: 10px 12px; }
+    .navn .navn-sign { min-height: 44px; } .navn .navn-write { width: 50px; height: 50px; } }
   .navn-sign { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; min-height: 64px; align-items: center; font: 900 34px/1 ui-rounded, system-ui, sans-serif; color: #9A93B8; }
   .navn .navn-sign .navn-l, .navn .navn-pick .navn-l { width: clamp(42px, 6.4vw, 64px); height: clamp(48px, 7.4vw, 74px); padding: 0; border-radius: 14px; border: 3px solid #1E2A5A; background: #FFFFFF; color: var(--c); font: 900 clamp(28px, 4.6vw, 46px)/1 ui-rounded, system-ui, sans-serif; box-shadow: 0 4px 0 #1E2A5A; transition: background .2s, color .2s; }
+  /* (a long name - up to 14 letters, the owner 02-12-2026 - on one line: the blocks smaller, --k set by navnSign) */
+  .navn .navn-sign { gap: calc(6px * var(--k, 1)); flex-wrap: nowrap; max-width: 100%; box-sizing: border-box; }
+  .navn .navn-sign .navn-l { width: calc(clamp(42px, 6.4vw, 64px) * var(--k, 1)); height: calc(clamp(48px, 7.4vw, 74px) * var(--k, 1)); font-size: calc(clamp(28px, 4.6vw, 46px) * var(--k, 1)); border-radius: calc(14px * var(--k, 1)); flex: none; }
   .navn .navn-sign .navn-l.on, .navn .navn-pick .navn-l.on { background: var(--c); color: #FFFFFF; }
   /* (Mit navn's levels: the letters to choose among under the sign, the empty places in the sign while the name is put
      together - with the name faintly shown as a model, or without it - and the green ▶ for once more) */
@@ -481,6 +498,14 @@
   .nd-go button { width: 64px; height: 64px; border-radius: 50%; border: 4px solid #FFFFFF; font: 900 28px/1 system-ui, sans-serif; color: #FFFFFF; cursor: pointer; box-shadow: 0 6px 16px rgba(0, 0, 0, .2); }
   #ndAgain { background: #3B82F6; }
   #ndClose { background: #E8505B; }
+  /* (Find dit navn - LP-003 name step 1, the owner 02-12-2026: the child's own name among two, then three name cards) */
+  .navn .navn-card { font: 900 clamp(24px, 5.6vw, 38px)/1 ui-rounded, system-ui, sans-serif; letter-spacing: 2px; padding: 12px 18px; border-radius: 18px; border: 3px solid #1E2A5A; background: #FFFFFF; box-shadow: 0 4px 0 #1E2A5A; cursor: pointer; }
+  .navn .navn-card span { color: var(--c); }
+  .navn .navn-card.no { animation: togNo .4s ease; }
+  .navn .navn-card.help { animation: togHelp 1s ease-in-out infinite; box-shadow: 0 0 0 6px #FFC233, 0 4px 0 #1E2A5A; }
+  .navn .navn-card.on { background: #FFE9A8; }
+  .navn .navn-card:disabled { opacity: .25; }
+  .navn .navn-sign.hide { visibility: hidden; }
   .navn-pick { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
   .navn-pick[hidden] { display: none; }
   .navn .navn-pick .navn-l:disabled { opacity: .25; }
@@ -514,6 +539,65 @@
   /* (ABC-toget: the long train of 29 wagons, A to Å, over the game) */
   .tog .tog-abc { width: 62px; height: 62px; padding: 0; border-radius: 16px; border: 2px solid #1E2A5A; background: #FFFFFF; color: #1E2A5A; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
   .tog .tog-abc b { font: 900 19px/1 ui-rounded, system-ui, sans-serif; letter-spacing: -.5px; } .tog .tog-abc small { font: 700 12px/1 system-ui, sans-serif; margin-top: 3px; opacity: .7; }
+  /* (Tæl og hop - LP-003, the owner 02-12-2026: the things to count, the die, the number cards and the answers) */
+  .tog.tal { flex-direction: row; }
+  .tal .tal-main { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .tal #talSay { width: 62px; height: 62px; padding: 0; border-radius: 50%; font-size: 30px; line-height: 1; background: #FFC233; border: 2px solid #1E2A5A; cursor: pointer; }
+  .tal-things { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; max-width: min(86vw, 560px); min-height: 64px; }
+  .tal .tal-t { width: clamp(44px, 6.4vw, 60px); height: clamp(44px, 6.4vw, 60px); padding: 0; border-radius: 50%; border: none; background: radial-gradient(circle at 34% 30%, #FFFFFF 0 7%, var(--c) 32%); box-shadow: inset 0 -5px 0 rgba(0, 0, 0, .14), 0 4px 0 rgba(30, 42, 90, .3); color: #FFFFFF; font: 900 clamp(22px, 3.4vw, 30px)/1 ui-rounded, system-ui, sans-serif; text-shadow: 0 2px 0 rgba(30, 42, 90, .45); cursor: pointer; transition: transform .2s; display: inline-grid; place-items: center; }
+  .tal .tal-t.on { transform: scale(.92); box-shadow: 0 0 0 4px #FFC233, 0 4px 0 rgba(30, 42, 90, .3); }
+  .tal .tal-t.new { animation: navnPop .6s ease; }
+  .tal .tal-group { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px; width: clamp(120px, 20vw, 190px); min-height: 90px; border-radius: 18px; border: 3px solid #1E2A5A; background: #FFFFFF; box-shadow: 0 5px 0 #1E2A5A; justify-content: center; align-content: center; cursor: pointer; transition: opacity .3s, transform .3s; }
+  .tal .tal-group .tal-t { width: 36px; height: 36px; pointer-events: none; }
+  .tal .tal-group.no { animation: togNo .4s ease; }
+  .tal .tal-group.yes { background: #FFE9A8; transform: scale(1.06); }
+  .tal .tal-group.gone, .tal .tal-group:disabled { opacity: .3; }
+  .tal .tal-die { width: 92px; height: 92px; padding: 10px; box-sizing: border-box; border-radius: 18px; border: 3px solid #1E2A5A; background: #FFFFFF; box-shadow: 0 5px 0 #1E2A5A; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); }
+  .tal .tal-die i { width: 72%; aspect-ratio: 1; border-radius: 50%; background: #1E2A5A; place-self: center; }
+  .tal .tal-card { width: 78px; height: 90px; border-radius: 18px; border: 3px solid #1E2A5A; background: #FFFFFF; color: #1E2A5A; font: 900 60px/1 ui-rounded, system-ui, sans-serif; display: grid; place-items: center; box-shadow: 0 5px 0 #1E2A5A; }
+  .tal .tal-card.q { color: #B9B2D6; border-style: dashed; box-shadow: none; animation: togHelp 1.6s ease-in-out infinite; }
+  .tal .tal-card.yes { background: #FFC233; animation: navnPop .5s ease; }
+  .tal .tal-card.tom { width: 150px; border-radius: 50%; border-style: dashed; box-shadow: none; }
+  .tal .tal-opts { min-height: clamp(84px, 11vw, 112px); }
+  .tal .tog-l { width: clamp(70px, 10vw, 96px); height: clamp(84px, 11vw, 112px); font-size: clamp(46px, 7vw, 70px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+  .tal .tog-l.pips { font-size: clamp(38px, 5.6vw, 54px); }
+  .tal .tal-pips { display: flex; flex-wrap: wrap; gap: 3px; width: 78%; justify-content: center; }
+  .tal .tal-pips i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+  /* (Ordfabrikken - LP-003, the owner 02-12-2026: the word's blocks above, the letters to choose under them) */
+  .tog.ord { flex-direction: row; }
+  .ord .tal-main { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .ord #ordSay { width: 62px; height: 62px; padding: 0; border-radius: 50%; font-size: 30px; line-height: 1; background: #FFC233; border: 2px solid #1E2A5A; cursor: pointer; }
+  .ord-word { display: flex; gap: 8px; justify-content: center; min-height: 70px; }
+  .ord .ord-b { width: clamp(50px, 6.6vw, 70px); height: clamp(58px, 7.8vw, 82px); padding: 0; border-radius: 14px; border: 3px solid #1E2A5A; background: #FFFFFF; color: var(--c); font: 900 clamp(34px, 5vw, 54px)/1 ui-rounded, system-ui, sans-serif; box-shadow: 0 4px 0 #1E2A5A; cursor: pointer; transition: background .2s, color .2s; }
+  .ord .ord-b.on { background: var(--c); color: #FFFFFF; }
+  .ord .ord-b.slot { background: #F3F1FA; color: transparent; border-style: dashed; box-shadow: none; }
+  .ord .ord-b.slot.model { color: rgba(30, 42, 90, .22); }
+  .ord .ord-b.ask { animation: togHelp 1s ease-in-out infinite; box-shadow: 0 0 0 5px #FFC233, 0 4px 0 #1E2A5A; }
+  .ord .ord-b.no { animation: togNo .4s ease; }
+  .ord .ord-b.pop { animation: navnPop .5s ease; }
+  .ord .tal-opts { min-height: clamp(84px, 11vw, 112px); }
+  .ord .tog-l { width: clamp(66px, 9vw, 90px); height: clamp(80px, 10.6vw, 106px); font-size: clamp(44px, 6.6vw, 66px); }
+  .ord .tog-l.used { display: none; }
+  /* (Min dag - LP-003 spil 2, the owner 02-12-2026: the day's picture cards put in order, the sky changing with the day) */
+  .dag .tal-main { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .dag #dagSay { width: 62px; height: 62px; padding: 0; border-radius: 50%; font-size: 30px; line-height: 1; background: #FFC233; border: 2px solid #1E2A5A; cursor: pointer; }
+  .dag-slots, .dag-cards { display: flex; gap: 10px; justify-content: center; }
+  .dag-cards { min-height: clamp(66px, 8.6vw, 98px); }
+  .dag .dag-slot { width: clamp(62px, 8.2vw, 94px); aspect-ratio: 1; box-sizing: border-box; border: 3px dashed #B9B2D6; border-radius: 16px; background: #F3F1FA; display: grid; place-items: center; transition: box-shadow .3s, background .3s; }
+  .dag .dag-slot small { font-size: clamp(22px, 3vw, 32px); opacity: .55; }
+  .dag .dag-slot img, .dag .dag-card img { width: 92%; height: 92%; object-fit: contain; display: block; }
+  .dag .dag-slot.on { border: 3px solid #1E2A5A; background: #FFFFFF; animation: navnPop .5s ease; }
+  .dag .dag-slot.ask { box-shadow: 0 0 0 4px #FFC233; }
+  .dag .dag-slot.play { box-shadow: 0 0 0 6px #FFC233; transform: scale(1.08); }
+  .dag .dag-card { width: clamp(62px, 8.2vw, 94px); aspect-ratio: 1; padding: 2px; box-sizing: border-box; border: 3px solid #1E2A5A; border-radius: 16px; background: #FFFFFF; box-shadow: 0 4px 0 #1E2A5A; cursor: pointer; display: grid; place-items: center; }
+  .dag .dag-card.no { animation: togNo .4s ease; }
+  .dag .dag-card.help { animation: togHelp 1s ease-in-out infinite; box-shadow: 0 0 0 6px #FFC233, 0 4px 0 #1E2A5A; }
+  .dag .dag-card.gone { display: none; }
+  /* (the sky over the whole picture: morning light, day, the evening's orange and the night) */
+  .dag-sky { position: absolute; inset: 0; z-index: 2; pointer-events: none; background: transparent; transition: background 1.4s ease; }
+  .dag-sky.morgen { background: rgba(255, 196, 140, .2); }
+  .dag-sky.aften { background: rgba(255, 120, 60, .26); }
+  .dag-sky.nat { background: rgba(14, 22, 70, .66); }
   .tog .tog-abc.pop { animation: navnPop .5s ease; background: #FFC233; }
   .abc { position: absolute; z-index: 7; inset: max(12px, 3vh) max(12px, 3vw); display: flex; flex-direction: column; background: rgba(255, 255, 255, .96); border-radius: 26px; box-shadow: 0 10px 30px rgba(30, 42, 90, .25); padding: 12px; box-sizing: border-box; }
   .abc[hidden] { display: none; }
@@ -726,15 +810,22 @@
 <!-- (the levels - and in Hop over bolden the three ways to play - chosen without leaving the game: the user, 11-11-2026) -->
 <div class="lvl-pop" id="lvlPop" hidden></div>
 <!-- (a world won: the cup, and the gate to the next world - the user, 18-11-2026) -->
-<div class="navn-draw" id="navnDraw" hidden><div class="nd-card"><div class="nd-letters" id="ndLetters" aria-hidden="true"></div><canvas id="ndCanvas" aria-label="Skriv bogstavet med fingeren"></canvas><div class="nd-go"><button id="ndAgain" aria-label="Forfra">↺</button><button id="ndClose" aria-label="Luk">✕</button></div></div></div><div class="klok-pause" id="klokPause" hidden><div class="kp-card"><div class="kp-stars" id="kpStars" aria-hidden="true"></div><div class="kp-go"><button id="kpAgain" aria-label="En runde til">▶</button><button id="kpDone" aria-label="Færdig">✕</button></div></div></div><div class="world-win" id="worldWin" hidden><div class="ww-card"><div class="ww-cup" aria-hidden="true">🏆</div><h2 id="wwTitle"></h2><p id="wwText"></p><div class="ww-go"><button class="ww-next" id="wwNext"></button><button class="ww-stay" id="wwStay"></button></div></div></div>
+<div class="navn-draw" id="navnDraw" hidden><div class="nd-card"><div class="nd-letters" id="ndLetters" aria-hidden="true"></div><canvas id="ndCanvas" aria-label="Skriv bogstavet med fingeren"></canvas><div class="nd-go"><button id="ndAgain" aria-label="Forfra">↺</button><button id="ndClose" aria-label="Luk">✕</button></div></div></div><div class="klok-pause" id="klokPause" hidden><div class="kp-card"><div class="kp-stars" id="kpStars" aria-hidden="true"></div><div class="kp-go"><button id="kpSkate" aria-label="Skateparken" hidden><img src="ikoner/spil-skate.png" alt=""></button><button id="kpAgain" aria-label="En runde til">▶</button><button id="kpDone" aria-label="Færdig">✕</button></div></div></div><div class="world-win" id="worldWin" hidden><div class="ww-card"><div class="ww-cup" aria-hidden="true">🏆</div><h2 id="wwTitle"></h2><p id="wwText"></p><div class="ww-go"><button class="ww-next" id="wwNext"></button><button class="ww-stay" id="wwStay"></button></div></div></div>
 <div class="tap-hint" id="tapHint" hidden>👆 Tryk for at hoppe</div>
 <!-- (Cypher: the round's four parts chosen one at a time - the user, 15-11-2026) -->
 <div class="cy-pick" id="cyPick" hidden><div class="cy-title" id="cyTitle"></div><div class="cy-opts" id="cyOpts"></div></div>
-<div class="klok" id="klok" hidden><div class="klok-dig"><span id="klokDig">3:00</span><span class="klok-day" id="klokDay"></span><button id="klokSay" aria-label="Sig det igen">🔊</button><span class="klok-voices"><button data-voice="pige" aria-label="Pigestemme"><img src="ikoner/stemme-pige.png" alt=""></button><button data-voice="dreng" aria-label="Drengestemme"><img src="ikoner/stemme-dreng.png" alt=""></button><button data-voice="mand" aria-label="Voksen mandestemme"><img src="ikoner/stemme-mand.png" alt=""></button><button data-voice="kvinde" aria-label="Voksen kvindestemme"><img src="ikoner/stemme-kvinde.png" alt=""></button></span></div><svg id="klokSvg" viewBox="-114 -114 228 228" aria-label="Uret"></svg><div class="klok-prog" id="klokProg" aria-hidden="true" hidden></div></div>
+<div class="klok" id="klok" hidden><div class="klok-dig"><span id="klokDig">3:00</span><span class="klok-day" id="klokDay"></span><button id="klokSay" aria-label="Sig det igen">🔊</button><span class="klok-voices"><button data-voice="mand" aria-label="Voksen mandestemme"><img src="ikoner/stemme-mand.png" alt=""></button><button data-voice="kvinde" aria-label="Voksen kvindestemme"><img src="ikoner/stemme-kvinde.png" alt=""></button></span></div><svg id="klokSvg" viewBox="-114 -114 228 228" aria-label="Uret"></svg><div class="klok-prog" id="klokProg" aria-hidden="true" hidden></div></div>
 <div class="klok-mini" id="klokMini" hidden aria-label="Digitalt ur">12:00</div>
-<div class="navn" id="navnGame" hidden><div class="navn-sign" id="navnSign"></div><div class="navn-pick" id="navnPick" hidden></div><button class="navn-write" id="navnWrite" aria-label="Skriv med fingeren" hidden><img src="ikoner/knap-skriv.png" alt=""></button><div class="navn-voices klok-voices"><button data-voice="pige" aria-label="Pigestemme"><img src="ikoner/stemme-pige.png" alt=""></button><button data-voice="dreng" aria-label="Drengestemme"><img src="ikoner/stemme-dreng.png" alt=""></button><button data-voice="mand" aria-label="Voksen mandestemme"><img src="ikoner/stemme-mand.png" alt=""></button><button data-voice="kvinde" aria-label="Voksen kvindestemme"><img src="ikoner/stemme-kvinde.png" alt=""></button></div></div>
+<div class="navn" id="navnGame" hidden><div class="navn-sign" id="navnSign"></div><div class="navn-pick" id="navnPick" hidden></div><button class="navn-write" id="navnWrite" aria-label="Skriv med fingeren" hidden><img src="ikoner/knap-skriv.png" alt=""></button><div class="navn-voices klok-voices"><button data-voice="mand" aria-label="Voksen mandestemme"><img src="ikoner/stemme-mand.png" alt=""></button><button data-voice="kvinde" aria-label="Voksen kvindestemme"><img src="ikoner/stemme-kvinde.png" alt=""></button></div></div>
 <div class="abc" id="abcSheet" hidden><div class="abc-top"><button id="abcPlay" aria-label="Sig hele alfabetet">▶</button><b>ABC</b><button id="abcClose" aria-label="Luk">✕</button></div><div class="abc-train" id="abcTrain"></div></div>
-<div class="tog" id="togGame" hidden><div class="tog-top"><button id="togSay" aria-label="Hør lyden igen">🔊</button><button id="togAbc" class="tog-abc" aria-label="ABC-toget"><b>ABC</b><small id="togAbcN">0/29</small></button><span class="tog-voices klok-voices"><button data-voice="pige" aria-label="Pigestemme"><img src="ikoner/stemme-pige.png" alt=""></button><button data-voice="dreng" aria-label="Drengestemme"><img src="ikoner/stemme-dreng.png" alt=""></button><button data-voice="mand" aria-label="Voksen mandestemme"><img src="ikoner/stemme-mand.png" alt=""></button><button data-voice="kvinde" aria-label="Voksen kvindestemme"><img src="ikoner/stemme-kvinde.png" alt=""></button></span></div><div class="tog-opts" id="togOpts"></div></div>
+<div class="tog" id="togGame" hidden><div class="tog-top"><button id="togSay" aria-label="Hør lyden igen">🔊</button><button id="togAbc" class="tog-abc" aria-label="ABC-toget"><b>ABC</b><small id="togAbcN">0/29</small></button><span class="tog-voices klok-voices"><button data-voice="mand" aria-label="Voksen mandestemme"><img src="ikoner/stemme-mand.png" alt=""></button><button data-voice="kvinde" aria-label="Voksen kvindestemme"><img src="ikoner/stemme-kvinde.png" alt=""></button></span></div><div class="tog-opts" id="togOpts"></div></div>
+<!-- (Tæl og hop - LP-003, the owner 02-12-2026: the things to count above, the answers under them) -->
+<div class="tog tal" id="talGame" hidden><div class="tog-top"><button id="talSay" aria-label="Hør spørgsmålet igen">🔊</button><span class="tog-voices klok-voices"><button data-voice="mand" aria-label="Voksen mandestemme"><img src="ikoner/stemme-mand.png" alt=""></button><button data-voice="kvinde" aria-label="Voksen kvindestemme"><img src="ikoner/stemme-kvinde.png" alt=""></button></span></div><div class="tal-main"><div class="tal-things" id="talThings"></div><div class="tog-opts tal-opts" id="talOpts"></div></div></div>
+<!-- (Ordfabrikken - LP-003, the owner 02-12-2026: the word's blocks above, the letters under them) -->
+<div class="tog ord" id="ordGame" hidden><div class="tog-top"><button id="ordSay" aria-label="Hør ordet igen">🔊</button><span class="tog-voices klok-voices"><button data-voice="mand" aria-label="Voksen mandestemme"><img src="ikoner/stemme-mand.png" alt=""></button><button data-voice="kvinde" aria-label="Voksen kvindestemme"><img src="ikoner/stemme-kvinde.png" alt=""></button></span></div><div class="tal-main"><div class="ord-word" id="ordWord"></div><div class="tog-opts tal-opts" id="ordOpts"></div></div></div>
+<!-- (Min dag - LP-003 spil 2, the owner 02-12-2026: the day's places above, the picture cards under them) -->
+<div class="dag-sky" id="dagSky" hidden></div>
+<div class="tog dag" id="dagGame" hidden><div class="tog-top"><button id="dagSay" aria-label="Hør spørgsmålet igen">🔊</button><span class="tog-voices klok-voices"><button data-voice="mand" aria-label="Voksen mandestemme"><img src="ikoner/stemme-mand.png" alt=""></button><button data-voice="kvinde" aria-label="Voksen kvindestemme"><img src="ikoner/stemme-kvinde.png" alt=""></button></span></div><div class="tal-main"><div class="dag-slots" id="dagSlots"></div><div class="dag-cards" id="dagCards"></div></div></div>
 <!-- (Dansestudie: the row of dances, the styles, the dances of the style chosen, and the button that shows the dance on the stage) -->
 <div class="cy-pick ds-pick" id="dsPick" hidden><div class="ds-top"><div class="md-row ds-row" id="dsRow"></div><button class="ds-go" id="dsGo">▶ Vis dansen!</button></div><div class="ds-styles" id="dsStyles"></div><div class="cy-opts ds-opts" id="dsOpts"></div></div>
 <!-- (Straffespark: which foot kicks, chosen by the child - the user, 12-11-2026: the left button the left foot) -->
@@ -812,11 +903,17 @@
     <button data-game="klok"><img src="ikoner/spil-klok.png" alt=""><span>Lær klokken</span></button>
     <!-- (Bogstavtoget - LP-003, the user 1-12-2026: the letters and their sounds) -->
     <button data-game="tog"><img src="ikoner/spil-tog.png" alt=""><span>Bogstav&shy;toget</span></button>
+    <!-- (Tæl og hop - LP-003, the owner 02-12-2026: the numbers 0 to 10, counting and hopping) -->
+    <button data-game="tal"><img src="ikoner/spil-tal.png" alt=""><span>Tæl og hop</span></button>
+    <!-- (Ordfabrikken - LP-003, the owner 02-12-2026: short words spelled, letter by letter) -->
+    <button data-game="ord"><img src="ikoner/spil-ord.png" alt=""><span>Ord&shy;fabrikken</span></button>
+    <!-- (Min dag - LP-003 spil 2, the owner 02-12-2026: morning, day and evening - before, now and after) -->
+    <button data-game="dag"><img src="ikoner/spil-dag.png" alt=""><span>Min dag</span></button>
   </div>
   <!-- (opened right under the group of the tab tapped - see placeBox) -->
   <div class="box" id="optBox" hidden>
     <div class="choices" id="styles" hidden></div><div class="choices" id="styles2" hidden></div><div class="choices" id="styles3" hidden></div>
-    <div class="namebox" id="nameBox" hidden><div class="namerow"><input id="nameInput" name="mm-troeje-tekst" type="text" maxlength="10" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" data-1p-ignore data-lpignore="true" placeholder="Skriv dit navn" aria-label="Navn på trøjen"><button id="sayBtn" aria-label="Sig navnet">🔊</button><button id="doneBtn" aria-label="Færdig">✓</button></div>
+    <div class="namebox" id="nameBox" hidden><div class="namerow"><input id="nameInput" name="mm-troeje-tekst" type="text" maxlength="14" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" data-1p-ignore data-lpignore="true" placeholder="Skriv dit navn" aria-label="Navn på trøjen"><button id="sayBtn" aria-label="Sig navnet">🔊</button><button id="doneBtn" aria-label="Færdig">✓</button></div>
       <div class="namerow"><button id="recBtn" class="rec-btn">🎤 <span>Indtal selv</span></button><button id="recDel" class="rec-del" aria-label="Slet din egen stemme" hidden>🗑</button></div>
       <p class="rec-note" id="recNote"></p>
       <div class="badges" id="badges"></div></div>
@@ -1051,7 +1148,7 @@ const EN = {
   'Strømpebukser': 'Tights', 'Nederdel': 'Skirt', 'Prinsessenederdel': 'Princess skirt', 'Ingen kjole': 'No dress', 'Ingen dragt': 'No suit', 'Badedragt': 'Swimsuit', 'Badebukser': 'Swim trunks', 'Sommerkjole': 'Summer dress', 'Prinsessekjole': 'Princess dress', 'Havfruekjole': 'Mermaid dress', 'Ingen strømper': 'No socks', 'Ankelstrømper': 'Ankle socks', 'Almindelige strømper': 'Regular socks', 'Fodboldstrømper': 'Soccer socks', 'Knæstrømper': 'Knee socks',
   'Bare fødder': 'Bare feet', 'Sneakers': 'Sneakers', 'Fodboldstøvler': 'Soccer cleats', 'Gummistøvler': 'Rain boots', 'Balletsko': 'Ballet shoes', 'Højhælede': 'High heels',
   'Nissehue': 'Santa hat', 'Rensdyrgevir': 'Reindeer antlers', 'Julemønster': 'Christmas pattern', 'Julemønster med rensdyr': 'Christmas pattern with reindeer', 'Juleaften': 'Christmas Eve',
-  'Ingen hat': 'No hat', 'Kasket': 'Cap', 'Krone': 'Crown', 'Kaninører': 'Bunny ears', 'Sløjfe': 'Bow', 'Ingen briller': 'No glasses', 'Svømmebriller': 'Swim goggles', 'Snorkel': 'Snorkel', 'Rumdragt': 'Space suit', 'Rumhjelm': 'Space helmet', 'Rumstøvler': 'Space boots', 'Sne': 'Snow', 'Skihop': 'Ski jump', 'Dansestudie': 'Dance studio', '▶ Vis dansen!': '▶ Show the dance!', '🎵 Sæt din dans sammen': '🎵 Put your dance together', 'Sjov': 'Fun', 'Kyllingedans': 'Chicken dance', 'Ned i gulvet': 'Down to the floor', 'Hurtigt ned': 'Quick drop', 'Håndstand-spin': 'Handstand spin', 'Op på hænder': 'Up on the hands', 'Bevægelser': 'Moves', 'Danse': 'Dances', '🎵 Vælg fire trin til din runde': '🎵 Pick four moves for your round', '👆 Tryk for at køre – og tryk igen ved kanten for at hoppe!': '👆 Tap to go – and tap again at the edge to jump!', 'Skidragt': 'Ski suit', 'Vintertøj': 'Winter clothes', 'Vinterhue': 'Winter hat', 'Halstørklæde': 'Scarf', 'Intet halstørklæde': 'No scarf', 'Vanter': 'Mittens', 'Flyverdragt': 'Snowsuit', 'Skihjelm': 'Ski helmet', 'Skibriller': 'Ski goggles', 'Skihandsker': 'Ski gloves', 'Skistøvler': 'Ski boots', 'Jetpack': 'Jetpack', 'Ingen jetpack': 'No jetpack', 'Rumrejse': 'Space trip', 'Rumrejse': 'Space trip', '👆 Tryk – så flyver du derhen. To hurtige tryk giver fart 🚀': '👆 Tap – and you fly there. Two quick taps give a boost 🚀', 'Skaterhjelm': 'Skate helmet', 'Knæbeskyttere': 'Knee pads', 'Albuebeskyttere': 'Elbow pads', 'Handsker': 'Gloves', 'Ingen knæbeskyttere': 'No knee pads', 'Ingen albuebeskyttere': 'No elbow pads', 'Ingen handsker': 'No gloves', 'Ansigt': 'Face', 'Tøj': 'Clothes', 'Mere': 'More', 'Svømning': 'Swimming', 'Start': 'Start', 'Ingen svømmebriller': 'No goggles', 'Runde': 'Round', 'Solbriller': 'Sunglasses', 'Hjerte': 'Heart',
+  'Ingen hat': 'No hat', 'Kasket': 'Cap', 'Krone': 'Crown', 'Kaninører': 'Bunny ears', 'Sløjfe': 'Bow', 'Ingen briller': 'No glasses', 'Svømmebriller': 'Swim goggles', 'Snorkel': 'Snorkel', 'Rumdragt': 'Space suit', 'Rumhjelm': 'Space helmet', 'Rumstøvler': 'Space boots', 'Sne': 'Snow', 'Skihop': 'Ski jump', 'Dansestudie': 'Dance studio', '▶ Vis dansen!': '▶ Show the dance!', '🎵 Sæt din dans sammen': '🎵 Put your dance together', 'Sjov': 'Fun', 'Kyllingedans': 'Chicken dance', 'Ned i gulvet': 'Down to the floor', 'Hurtigt ned': 'Quick drop', 'Håndstand-spin': 'Handstand spin', 'Op på hænder': 'Up on the hands', 'Bevægelser': 'Moves', 'Danse': 'Dances', '🎵 Vælg fire trin til din runde': '🎵 Pick four moves for your round', '👆 Tryk for at køre – og tryk igen ved kanten for at hoppe!': '👆 Tap to go – and tap again at the edge to jump!', 'Skidragt': 'Ski suit', 'Vintertøj': 'Winter clothes', 'Vinterhue': 'Winter hat', 'Halstørklæde': 'Scarf', 'Intet halstørklæde': 'No scarf', 'Vanter': 'Gloves', 'Luffer': 'Mittens', 'Vinterstøvler': 'Winter boots', 'Flyverdragt': 'Snowsuit', 'Skihjelm': 'Ski helmet', 'Skibriller': 'Ski goggles', 'Skihandsker': 'Ski gloves', 'Skistøvler': 'Ski boots', 'Jetpack': 'Jetpack', 'Ingen jetpack': 'No jetpack', 'Rumrejse': 'Space trip', 'Rumrejse': 'Space trip', '👆 Tryk – så flyver du derhen. To hurtige tryk giver fart 🚀': '👆 Tap – and you fly there. Two quick taps give a boost 🚀', 'Skaterhjelm': 'Skate helmet', 'Knæbeskyttere': 'Knee pads', 'Albuebeskyttere': 'Elbow pads', 'Handsker': 'Gloves', 'Ingen knæbeskyttere': 'No knee pads', 'Ingen albuebeskyttere': 'No elbow pads', 'Ingen handsker': 'No gloves', 'Ansigt': 'Face', 'Tøj': 'Clothes', 'Mere': 'More', 'Svømning': 'Swimming', 'Start': 'Start', 'Ingen svømmebriller': 'No goggles', 'Runde': 'Round', 'Solbriller': 'Sunglasses', 'Hjerte': 'Heart',
   // (things, pets, backgrounds)
   'Ballon': 'Balloon', 'Bamse': 'Teddy bear', 'Dinosaur': 'Dinosaur', 'Enhjørning': 'Unicorn', 'Dukke': 'Doll', 'Legetøjsbil': 'Toy car', 'Tryllestav': 'Magic wand', 'Is': 'Ice cream', 'Blomst': 'Flower', 'Bold': 'Ball', 'Fodbold': 'Soccer ball', 'Hulahopring': 'Hula hoop',
   'Intet dyr': 'No pet', 'Kat': 'Cat', 'Hund': 'Dog', 'Kanin': 'Rabbit', 'Halsbånd': 'Collar', 'Madskål': 'Food bowl', 'Legebold': 'Play ball',
@@ -2798,6 +2895,10 @@ async function loadHair(name, list = hairTexs, colourPart = 'hair', extra = {}) 
   // caught the light in white smears)
   if (lensCount) mat = [mat, new THREE.MeshStandardMaterial({ color: opts.dark ? 0x1A1F33 : 0xCFE3FF, transparent: true, opacity: opts.dark ? .72 : .22, roughness: .6, metalness: 0, side: THREE.DoubleSide, depthWrite: false })];
   const hair = new THREE.SkinnedMesh(g, mat);
+  // (the braids' points kept as they are made, to be moved out over a thick suit - see braidsOverSuit)
+  if (bend) { const idx = []; for (let i = 0; i < n; i++) if (bend.part[i] > .01) idx.push(i);
+    hair.userData.braid = { idx: Uint32Array.from(idx), w: Float32Array.from(idx, i => bend.part[i]), base: Float32Array.from(idx.flatMap(i => [pos.getX(i), pos.getY(i), pos.getZ(i)])),
+      dir: new THREE.Vector3(0, 0, 1).applyMatrix3(new THREE.Matrix3().setFromMatrix4(hairBase.chestBack)), push: 0 }; }
   hair.castShadow = true; hair.name = name; hair.frustumCulled = false;
   const body = hairBase.body; hair.position.copy(body.position); hair.quaternion.copy(body.quaternion); hair.scale.copy(body.scale);
   // (flat: as on the ballet shoes, the colour nearly the same all over - the bunny ears' lighter insides came out a second shade)
@@ -2809,7 +2910,7 @@ var styleLists = () => ({ head: [HEADS, headNow, setHead], hair: [HAIRS, hairNow
   ...Object.fromEntries(Object.entries(GARMENTS).map(([part, G]) => [part, [G.items.filter(i => !i[2]?.winter), G.now, n => setGarment(part, n)]])),
   // (Vintertøj - Viola, Ø12: the snowsuit, the winter hat, the scarf and the mittens in one row, each on or off by itself)
   // (and the snow boots too - the user, 01-12-2026: also under Vintertøj, not only under Udstyr › Sne)
-  vinter: (() => { const items = Object.values(GARMENTS).flatMap(G => G.items.filter(i => i[2]?.winter || i[0] === 'sko-ski').map(i => [i[0], i[1]])); return [items, items.map(i => i[0]).filter(n => GARMENTS[gearPart(n)].now === n), n => { const part = gearPart(n); winterNow = { hat: 'vhue', neck: 'vhals', gloves: 'vvanter', shoe: 'shoe' }[part] || 'suit'; setGarment(part, GARMENTS[part].now === n ? '' : n); showSwatches(); }]; })(),
+  vinter: (() => { const items = Object.values(GARMENTS).flatMap(G => G.items.filter(i => i[2]?.winter).map(i => [i[0], i[1]])); return [items, items.map(i => i[0]).filter(n => GARMENTS[gearPart(n)].now === n), n => { const part = gearPart(n); winterNow = { hat: 'vhue', neck: 'vhals', gloves: 'vvanter', shoe: 'shoe' }[part] || 'suit'; setGarment(part, GARMENTS[part].now === n ? '' : n); showSwatches(); }]; })(),
   // (Udstyr - the user, 11-11-2026: suits and gear in one tab. The suits above, the goggles and snorkel in a row under
   // them - taken out of Briller; what is chosen here is what the figure puts on by itself for the game, see dressFor)
   glasses: [GARMENTS.glasses.items.filter(i => !i[2]?.goggles), GARMENTS.glasses.now, n => setGarment('glasses', n)],
@@ -3031,7 +3132,10 @@ const GARMENTS = {
     ['sko-hoej', 'Højhælede', { made: true, top: .03, out: .0055, heel: true }],
     // (space boots - the user, 13-11-2026: the suit's feet looked like socks. Thick, up over the ankles, a dark sole and a
     // band round the top; in the shoes' colour)
-    ['sko-rum', 'Rumstøvler', { made: true, top: .17, out: .03, boot: true, stripe: [.008, .036], game: 'space' }], ['sko-ski', 'Skistøvler', { made: true, top: .13, out: .015, rim: .006, boot: true, stripe: [.008, .03], game: 'snow' }]], texs: [] },
+    ['sko-rum', 'Rumstøvler', { made: true, top: .17, out: .03, boot: true, stripe: [.008, .036], game: 'space' }], ['sko-ski', 'Skistøvler', { made: true, top: .13, out: .015, rim: .006, boot: true, stripe: [.008, .03], game: 'snow' }],
+    // (winter boots for the snowsuit - the owner, 3-12-2026: the ski boots were too high, the sole most of all; still boots,
+    // lower in the leg and on a thin sole)
+    ['sko-vinter', 'Vinterstøvler', { made: true, top: .16, out: .025, pinch: .003, rim: .004, boot: true, sole: .022, winter: true }]], texs: [] },
   // (hats were made on a bald head: on top of hair they are raised - lift, in eyes' distances - or, a cap, made wider)
   hat: { items: [['', 'Ingen hat'], ['hat-kasket', 'Kasket', { grow: 1.12, lift: .1, cap: true }], ['hat-krone', 'Krone', { grow: 1.05, rest: .12 }], ['hat-kanin', 'Kaninører', { grow: 1.12, lift: .3, wrap: .03, ears: .45, thin: .35, scalp: true, flat: .3 }],
     ['hat-sloejfe', 'Sløjfe', { grow: 1.05, lift: .35, move: .02, size: .75 }],
@@ -3054,7 +3158,9 @@ const GARMENTS = {
   gloves: { items: [['', 'Ingen handsker'], ['handsker-skate', 'Handsker', { made: true, glove: true, cloth: 'smooth', game: 'skate' }], ['handsker-ski', 'Skihandsker', { made: true, glove: true, cloth: 'smooth', game: 'snow' }],
     // (mittens - Viola, Ø12: the gloves a little thicker, with a longer cuff. Smooth cloth: the knitted one - the socks' -
     // took a new colour far too light, pink for red)
-    ['handsker-vanter', 'Vanter', { made: true, glove: true, mitten: true, cloth: 'smooth', winter: true }]], texs: [] },
+    ['handsker-vanter', 'Vanter', { made: true, glove: true, mitten: true, cloth: 'smooth', winter: true }],
+    // (and mittens - the owner, 3-12-2026: both gloves and mittens; the four fingers together in one, the thumb by itself)
+    ['handsker-luffer', 'Luffer', { made: true, glove: true, mitten: true, luffe: true, cloth: 'smooth', winter: true }]], texs: [] },
   // (a scarf round the neck, its two ends hanging down in front - Viola, Ø12. Made here, see makeScarf)
   neck: { items: [['', 'Intet halstørklæde'], ['vinter-halstoerklaede', 'Halstørklæde', { scarf: true, winter: true }]], texs: [] },
   // (on the back: the jetpack for the space game, a model from Meshy - see makePack)
@@ -3133,7 +3239,7 @@ async function setGarment(part, name) { const G = GARMENTS[part], ask = ++dressi
   const shirt = !!(GARMENTS.dress.now && !isSkirt(GARMENTS.dress.now) || GARMENTS.shirt.now || GARMENTS.suit.now), pants = !!(GARMENTS.dress.now || GARMENTS.pants.now || GARMENTS.suit.now);
   if (tex && (!!tex.covered[PARTS.shirt] !== shirt || !!tex.covered[PARTS.pants] !== pants)) { tex.covered = { [PARTS.shirt]: shirt, [PARTS.pants]: pants }; redrawBody(); }
   for (const g of Object.values(GARMENTS)) for (const [n, m] of Object.entries(g.meshes)) if (m) m.visible = n === g.shown;
-  wearUnder(); hideBody(); layer(); tuckIn(); hatHair(); chestName(); try { paintAllPatterns(); } catch (e) { console.warn(e); } if (part === 'shirt' || part === 'pants' || part === 'shoe') showPatterns(false); }
+  wearUnder(); hideBody(); layer(); tuckIn(); hatHair(); chestName(); try { paintAllPatterns(); } catch (e) { console.warn(e); } if (part === 'shirt' || part === 'pants' || part === 'shoe' || part === 'suit') showPatterns(false); }
 // (trousers tucked into tall boots: long trousers over the rubber boots - the boots' blue came out through the trouser
 // legs, they being wider, the user said 18-11-2026. Below a little under the boots' top the trouser legs are left out, as
 // trousers tucked into wellies are; the boots, wider, hide their end. Only for tall boots - their top over .15 of the
@@ -3421,17 +3527,24 @@ async function makeBeanie(name) { if (!hairBase?.whole) return null; const { a, 
 const SCARF_MATS = [];
 async function makeScarf(name) { if (!hairBase?.whole) return null; let geo, map; try { ({ geo, map } = await readProp('vinter-halstoerklaede.glb')); } catch (e) { return makeScarfKnit(name); }
   const { H } = hairBase.whole, K = clothMarks(), bones = hairBase.body.skeleton.bones, neckB = bones.findIndex(b => /Neck$/.test(b.name)), chestB = bones.findIndex(b => /Spine2$/.test(b.name));
-  const S0 = Object.assign({ wid: .14, top: .025, tilt: .3, turn: 0, z: 0, ring: .38, suitWid: .045, suitTop: .012, suitZ: .012 }, window.__scarf2), src = geo, mat = new THREE.MeshStandardMaterial({ map, roughness: .95, metalness: 0 }); mat.userData.orig = map; SCARF_MATS.push(mat);
+  // (closer round the neck - the owner, 3-12-2026: it hung high and loose like a necklace, and the braids went through it;
+// round the neck itself the braids lie over it)
+  const S0 = Object.assign({ wid: .112, top: .04, tilt: .2, turn: 0, z: -.008, ring: .38, suitWid: .002, suitTop: .016, suitZ: .006, suitEnd: .016, puffWid: .004, puffTop: .02, puffZ: .008, puffEnd: .024 }, window.__scarf2), src = geo, mat = new THREE.MeshStandardMaterial({ map, roughness: .95, metalness: 0 }); mat.userData.orig = map; SCARF_MATS.push(mat);
   const hex = picked.vhals || START.vhals; if (hex) mat.map = repaintRed(map, hex);
-  // (over the snowsuit, a little wider and higher and out from it - or the thick suit hid all but the knot)
-  const build = big => { const S = big ? { ...S0, wid: S0.wid + S0.suitWid, top: S0.top + S0.suitTop, z: S0.z + S0.suitZ } : S0; let geo = src.clone(); if (S.turn) geo.rotateY(S.turn); if (S.tilt) geo.rotateX(S.tilt);
+  // (over the snowsuit, a little wider and higher and out from it - or the thick suit hid all but the knot; over the ski
+// suit and the space suit too - the owner, 3-12-2026: on the ski suit it looked like a knot only)
+  const build = big => { const S = big === 2 ? { ...S0, wid: S0.wid + S0.puffWid, top: S0.top + S0.puffTop, z: S0.z + S0.puffZ, end: S0.puffEnd } : big ? { ...S0, wid: S0.wid + S0.suitWid, top: S0.top + S0.suitTop, z: S0.z + S0.suitZ, end: S0.suitEnd } : S0; let geo = src.clone(); if (S.turn) geo.rotateY(S.turn); if (S.tilt) geo.rotateX(S.tilt);
   geo.computeBoundingBox(); let b = geo.boundingBox; const k = S.wid * H / (b.max.x - b.min.x); geo.scale(k, k, k); geo.computeBoundingBox(); b = geo.boundingBox;
   // (the ring: the points in the top part of the model; its middle put over the neck's)
   const P = geo.attributes.position, top = b.max.y - (b.max.y - b.min.y) * S.ring, rb = new THREE.Box3(), v = new THREE.Vector3();
   for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); if (v.y > top) rb.expandByPoint(v); }
   const c = rb.getCenter(new THREE.Vector3()); geo.translate(K.mid - c.x, K.neckY + S.top * H - rb.max.y, K.nz + S.z * H - c.z);
-  const ringY = K.neckY + S.top * H - (rb.max.y - top); return gearMesh([{ geo, uv: true, w: p => p.y > ringY ? [[chestB, .6], [neckB, .4]] : [[chestB, 1]] }], mat); };
-  const m = build(false), w = build(true); w.parent?.remove(w); m.userData.geos = [m.geometry, w.geometry]; m.name = name; return m; }
+  const ringY = K.neckY + S.top * H - (rb.max.y - top);
+  // (over a suit: the ring close round the neck above its collar, the ends brought out over its front - the owner,
+  // 3-12-2026: closer to the neck, and the braids beside it)
+  if (S.end) { for (let i = 0; i < P.count; i++) { const d = ringY - P.getY(i); if (d > 0) P.setZ(i, P.getZ(i) + S.end * H * Math.min(1, d / (.025 * H))); } P.needsUpdate = true; }
+  return gearMesh([{ geo, uv: true, w: p => p.y > ringY ? [[chestB, .6], [neckB, .4]] : [[chestB, 1]] }], mat); };
+  const m = build(0), w = build(1), p = build(2); w.parent?.remove(w); p.parent?.remove(p); m.userData.geos = [m.geometry, w.geometry, p.geometry]; m.name = name; return m; }
 async function makeScarfKnit(name) { if (!hairBase?.whole) return null; const { pts, H } = hairBase.whole, K = clothMarks(), bones = hairBase.body.skeleton.bones, V = (x, y, z) => new THREE.Vector3(x, y, z);
   const neckB = bones.findIndex(b => /Neck$/.test(b.name)), chestB = bones.findIndex(b => /Spine2$/.test(b.name)), map = knitTexture('vhals', [[.5, .56], [.64, .7]]), mat = knitMat(map);
   const S = Object.assign({ y: -.018, tr: .012, th: .021, len: [.2, .16], w: .05, gap: .3, cap: 1.35 }, window.__scarf), yc = K.neckY + S.y * H, seg = 48, NS = 14, far = new Float32Array(seg).fill(0);
@@ -3456,8 +3569,16 @@ async function makeScarfKnit(name) { if (!hairBase?.whole) return null; const { 
 // head moves, so it swings and settles - moved by its own offset, on top of the skinning: bindMode detached, its
 // bind matrix the hat's. The reindeer antlers' bells ring when the head moves quickly - a dance, a jump, a turn)
 const dangle = { p: null, v: new THREE.Vector3() }, bells = { last: null, wait: 0, fast: false };
-function gearTick(dt) { if (typeof GARMENTS === 'undefined' || !hairBase?.whole) return; const G = GARMENTS.hat, hat = G.meshes[G.shown]; dt = Math.min(dt, .05);
-  { const NK = GARMENTS.neck, sc = NK?.meshes[NK.shown]; if (sc?.userData.geos) { const big = !!GARMENTS.suit.items.find(i => i[0] === GARMENTS.suit.now)?.[2]?.puffy, g = sc.userData.geos[big ? 1 : 0]; if (sc.geometry !== g) sc.geometry = g; } }
+// (braids over a thick suit - the owner, 3-12-2026: they are laid on the body, so in the ski suit, the space suit and the
+// snowsuit they went into the suit, and through the scarf over it. Moved forward the suit's thickness and a little more,
+// fading in from under the ear as the braid itself does)
+function braidsOverSuit() { const hair = hairNow && hairMeshes[hairNow], B = hair?.userData.braid; if (!B || !hairBase?.whole || typeof GARMENTS === 'undefined') return;
+  const so = GARMENTS.suit.items.find(i => i[0] === GARMENTS.suit.now)?.[2], amt = (so?.space ? (so.puffy ? .045 : .025) : 0) * hairBase.whole.H; if (B.push === amt) return; B.push = amt;
+  const P = hair.geometry.attributes.position, O = hair.userData.orig; // (and in the copy a hat puts back - see hatHair)
+  for (let j = 0; j < B.idx.length; j++) { const f = B.w[j] * amt, i = B.idx[j], x = B.base[j * 3] + B.dir.x * f, y = B.base[j * 3 + 1] + B.dir.y * f, z = B.base[j * 3 + 2] + B.dir.z * f; P.setXYZ(i, x, y, z); if (O) O.set([x, y, z], i * 3); }
+  P.needsUpdate = true; hair.geometry.computeBoundingSphere(); }
+function gearTick(dt) { if (typeof GARMENTS === 'undefined' || !hairBase?.whole) return; braidsOverSuit(); const G = GARMENTS.hat, hat = G.meshes[G.shown]; dt = Math.min(dt, .05);
+  { const NK = GARMENTS.neck, sc = NK?.meshes[NK.shown]; if (sc?.userData.geos) { const so = GARMENTS.suit.items.find(i => i[0] === GARMENTS.suit.now)?.[2], g = sc.userData.geos[so?.puffy ? 2 : so?.space ? 1 : 0]; if (sc.geometry !== g) sc.geometry = g; } }
   if (!hat || !hat.visible || !hat.parent) { dangle.p = null; bells.last = null; return; } const ud = hat.userData;
   if (ud.bobble) { hat.updateWorldMatrix(true, false); const w = new THREE.Vector3();
     // (the first time: the skinned bobble made into a plain ball on the hat - its points where they are now, round their
@@ -3701,10 +3822,10 @@ function clothMarks() { if (hairBase.marks) return hairBase.marks;
 // (a moon boot's sole: a flat slab under each foot, one colour, its sides straight up and down and its top and bottom
 // level, a little wider than the boot all round - shaped after the foot's own outline; on the foot bone, so it stays
 // flat. The figure stands that much higher with the boots on - see bootLift)
-const BOOT_SOLE = .05, bootLift = () => typeof GARMENTS !== 'undefined' && hairBase?.whole && GARMENTS.shoe.items.find(i => i[0] === GARMENTS.shoe.shown)?.[2]?.boot ? BOOT_SOLE * hairBase.whole.H : 0;
+const BOOT_SOLE = .05, bootLift = () => { if (typeof GARMENTS === 'undefined' || !hairBase?.whole) return 0; const o = GARMENTS.shoe.items.find(i => i[0] === GARMENTS.shoe.shown)?.[2]; return o?.boot ? (o.sole ?? BOOT_SOLE) * hairBase.whole.H : 0; };
 function bootSoles(cloth, opts) { const { pts, H } = hairBase.whole, K = clothMarks(), body = hairBase.body, bones = body.skeleton.bones, at = hairBase.at, bsi = body.geometry.attributes.skinIndex, bsw = body.geometry.attributes.skinWeight;
   const armSet = new Set(bones.flatMap((b, j) => /Arm|Hand/.test(b.name) ? [j] : [])), isArm = j => { let a = 0; for (let c = 0; c < 4; c++) if (armSet.has(bsi.getComponent(j, c))) a += bsw.getComponent(j, c); return a > .5; };
-  const parts = [], NB = 48, topY = .016 * H, botY = -BOOT_SOLE * H, bev = .007 * H;
+  const parts = [], NB = 48, topY = .016 * H, botY = -(opts.sole ?? BOOT_SOLE) * H, bev = Math.min(.007, (opts.sole ?? BOOT_SOLE) / 4) * H;
   for (const sx of [-1, 1]) { const foot = bones.findIndex((b, j) => /Foot$/.test(b.name) && Math.sign(at[j].x - K.mid) === sx); if (foot < 0) continue; const near = []; let cx = 0, cz = 0;
     for (let j = 0; j < pts.length / 6; j++) if (pts[j * 6 + 1] < .06 * H && Math.sign(pts[j * 6] - K.mid) === sx && !isArm(j)) { near.push(pts[j * 6], pts[j * 6 + 2]); cx += pts[j * 6]; cz += pts[j * 6 + 2]; }
     if (near.length < 40) continue; cx /= near.length / 2; cz /= near.length / 2; const R = new Float32Array(NB);
@@ -3763,7 +3884,7 @@ function makeCloth(name, part, opts) {
   // in the contrast colour that far below the top, [from, to])
   // (moon boots: as thick all the way, round the foot, the ankle and the leg - out every way, where the socks only go out
   // sideways; their sole a flat slab of its own under them, see bootSoles)
-  if (socks) { const top = opts.top * H; edges = [{ f: p => p[1] - top, bare: .008 * H }]; out = opts.boot ? p => (opts.out - .014 * clamp((p[1] - top + .05 * H) / (.04 * H))) * H : () => (opts.out || .0035) * H; if (opts.boot) level = -Infinity; } // (a boot's top drawn in closer round the leg - the user, 14-11-2026)
+  if (socks) { const top = opts.top * H; edges = [{ f: p => p[1] - top, bare: .008 * H }]; out = opts.boot ? p => (opts.out - (opts.pinch ?? .014) * clamp((p[1] - top + .05 * H) / (.04 * H))) * H : () => (opts.out || .0035) * H; if (opts.boot) level = -Infinity; } // (a boot's top drawn in closer round the leg - the user, 14-11-2026. pinch: how much - the winter boots only a little, so they go on over the snowsuit's legs to the middle of the shin, the owner 03-12-2026)
   // (a space suit: all of the body below the neck, a good way out from it - thick and soft)
   else if (opts.space) { edges = [{ f: p => p[1] - K.neckY - .012 * H, bare: .006 * H }, { f: p => .085 * H - p[1], bare: .008 * H }]; // (down to the ankles: the boots go on over its ends - its feet came out through them)
     out = () => .011 * H; level = -Infinity;
@@ -3780,7 +3901,7 @@ function makeCloth(name, part, opts) {
     if (opts.puffy) edges[1] = { f: p => .048 * H - p[1], fold: .012 * H, bare: .008 * H }; }
   // (gloves: the hands and a little of the wrist, close on the skin, their end turned up as a cuff)
   // (mittens: further up the wrist, a deeper cuff and thicker - knitted)
-  else if (opts.glove) { const cuff = K.wristX - (opts.mitten ? .05 : .03) * H; edges = [{ f: p => cuff - side(p), fold: (opts.mitten ? .024 : .016) * H, bare: .008 * H }]; out = () => (opts.mitten ? .0075 : .0045) * H; level = -Infinity; swimArm = -Infinity; }
+  else if (opts.glove) { const cuff = K.wristX - (opts.mitten ? .05 : .03) * H; edges = [{ f: p => cuff - side(p), fold: (opts.mitten ? .01 : .016) * H, bare: .008 * H }]; out = opts.mitten ? p => (.0042 + .0033 * clamp((side(p) - K.wristX + .008 * H) / (.008 * H)) ** 2) * H : () => .0045 * H; level = -Infinity; swimArm = -Infinity; } // (the mittens thinner up the wrist - the owner, 3-12-2026: they came out through the snowsuit's close ribbed cuff in red jags; now under it)
   else if (pants) { const hem = opts.hem * H;
     // (briefs: the leg openings on the slant, from the crotch up over the hips)
     // (under: in the middle that much further down, in under the crotch - the user, 04-11-2026)
@@ -3892,6 +4013,10 @@ function makeCloth(name, part, opts) {
   let T = tuckIn && new Float32Array(m * 3); const want = new Float32Array(m), dir = new Float32Array(m * 3), nb = Array.from({ length: m }, () => new Set());
   for (let t = 0; t < tri.length; t += 3) for (let k = 0; k < 3; k++) { const a = tri[t + k], b = tri[t + (k + 1) % 3]; nb[a].add(b); nb[b].add(a); }
   const nbs = nb.map(s => [...s]), tmp = new Float32Array(m * 3);
+  // (corners at the very same place sewn together: the body is in pieces - its shorts' hem a seam - and evened out each on
+  // its own side, the suits showed a jagged line round the thighs there; the owner, 3-12-2026)
+  const twins = []; if (opts.space || opts.swim) { const grp = new Map(); list.forEach((c, i) => { const k = c.p.map(v => Math.round(v * 2e4)).join(','), g = grp.get(k); if (g) g.push(i); else grp.set(k, [i]); });
+    for (const g of grp.values()) if (g.length > 1) { const u = [...new Set(g.flatMap(i => nbs[i]))].filter(j => !g.includes(j)); g.forEach(i => { nbs[i] = u; }); twins.push(g); } }
   list.forEach((c, i) => { n.fromArray(c.n).normalize(); dir.set([n.x, n.y, n.z], i * 3); });
   for (let it = 0; it < 30; it++) { for (let i = 0; i < m; i++) { let x = dir[i * 3], y = dir[i * 3 + 1], z = dir[i * 3 + 2]; for (const j of nbs[i]) { x += dir[j * 3]; y += dir[j * 3 + 1]; z += dir[j * 3 + 2]; }
       if (list[i].p[1] < level) y = 0; const l = Math.hypot(x, y, z) || 1; tmp[i * 3] = x / l; tmp[i * 3 + 1] = y / l; tmp[i * 3 + 2] = z / l; } dir.set(tmp); }
@@ -3902,6 +4027,29 @@ function makeCloth(name, part, opts) {
     // line just above a top's ribbed hem)
     { const b = Math.min(1, Math.max(0, (level + .01 * H - c.p[1]) / (.02 * H))); w.y += (c.p[1] - w.y) * b * b * (3 - 2 * b); } wp.set([w.x, w.y, w.z], i * 3);
     if (tuckIn) { w.addScaledVector(n, tuckIn(c.p)).applyMatrix4(inv); T.set([w.x, w.y, w.z], i * 3); } });
+  // (luffer - mittens: the four fingers in one, the thumb by itself - the owner, 3-12-2026. Each corner on those fingers
+  // moved out to the edge of the bundle they make together - cut across in thin slices along the hand, each slice's
+  // outline a rounded box round all of them there - the corners between the fingers a little inside it, hidden)
+  if (opts.luffe) { const bones = hairBase.body.skeleton.bones, at = hairBase.at, fing = new Set(bones.flatMap((b, j) => /(Index|Middle|Ring|Pinky)\d/.test(b.name) ? [j] : [])), thumb = new Set(bones.flatMap((b, j) => /Thumb\d/.test(b.name) ? [j] : []));
+    const wt = (c, S) => { let a = 0; for (const [b, v] of Object.entries(c.w)) if (S.has(+b)) a += v; return a; }, V = (x, y, z) => new THREE.Vector3(x, y, z);
+    for (const hn of ['Left', 'Right']) { const bi = re => bones.findIndex(b => re.test(b.name)), hand = bi(new RegExp(hn + 'Hand$')), m1 = bi(new RegExp(hn + 'HandMiddle1$')), m3 = bi(new RegExp(hn + 'HandMiddle3$')), i1 = bi(new RegExp(hn + 'HandIndex1$')), p1 = bi(new RegExp(hn + 'HandPinky1$'));
+      if ([hand, m1, m3, i1, p1].some(j => j < 0)) continue; const sx = Math.sign(at[hand].x - K.mid) || 1;
+      // (the hand's own frame: along the middle finger, across from the index finger to the little one, and through the hand)
+      const o = at[m1].clone(), ax = at[m3].clone().sub(at[m1]).normalize(), ac = at[p1].clone().sub(at[i1]); ac.addScaledVector(ax, -ac.dot(ax)).normalize(); const th3 = V().crossVectors(ax, ac).normalize();
+      const idx = []; list.forEach((c, i) => { if (Math.sign(c.p[0] - K.mid) === sx && wt(c, fing) > .25 && wt(c, thumb) < .25) idx.push(i); }); if (idx.length < 20) continue;
+      const q = V(), co = i => { q.fromArray(wp, i * 3).sub(o); return [q.dot(ax), q.dot(ac), q.dot(th3)]; }, C = idx.map(co);
+      const sl = .005 * H, t0 = Math.min(...C.map(c => c[0])), nb = Math.ceil((Math.max(...C.map(c => c[0])) - t0) / sl) + 1, bin = c => Math.min(nb - 1, Math.floor((c[0] - t0) / sl));
+      const box = Array.from({ length: nb }, () => [Infinity, -Infinity, Infinity, -Infinity]);
+      for (const c of C) { const B = box[bin(c)]; B[0] = Math.min(B[0], c[1]); B[1] = Math.max(B[1], c[1]); B[2] = Math.min(B[2], c[2]); B[3] = Math.max(B[3], c[2]); }
+      for (let k = 0; k < nb; k++) if (!isFinite(box[k][0])) box[k] = (box[k - 1] || box[k + 1]).slice();
+      const sm = box.map((B, k) => B.map((v, e) => { let t = 0, n = 0; for (let d = -1; d <= 1; d++) { const b = box[k + d]; if (b) { t += b[e]; n++; } } return t / n; }));
+      idx.forEach((i, j) => { const c = C[j], [u0, u1, v0, v1] = sm[bin(c)], cu = (u0 + u1) / 2, cv = (v0 + v1) / 2, au = (u1 - u0) / 2 + .0015 * H, av = (v1 - v0) / 2 + .0015 * H;
+        const du = (c[1] - cu) / au, dv = (c[2] - cv) / av, r0 = Math.hypot(du, dv), a = Math.atan2(dv, du), e = 2 / 2.6, k = 1 - .06 * Math.max(0, 1 - r0);
+        const nu = cu + au * k * Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** e, nv = cv + av * k * Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** e, f = Math.min(1, Math.max(0, (wt(list[i], fing) - .25) / .35));
+        const np = o.clone().addScaledVector(ax, c[0]).addScaledVector(ac, nu).addScaledVector(th3, nv); for (let e2 = 0; e2 < 3; e2++) wp[i * 3 + e2] += (np.getComponent(e2) - wp[i * 3 + e2]) * f;
+        { const nn = V().addScaledVector(ac, Math.cos(a) / au).addScaledVector(th3, Math.sin(a) / av).normalize(), od = V().fromArray(dir, i * 3); od.lerp(nn, f).normalize(); dir.set(od.toArray(), i * 3); } // (lit as the bag, not the fingers)
+        // (and the whole bag bent as one, with the middle finger - each finger on its own pulled it apart into four again)
+        const w2 = {}; for (const [b, v] of Object.entries(list[i].w)) { const nm = bones[+b].name, mid = /(Index|Ring|Pinky)(\d)/.test(nm) ? bones.findIndex(x => x.name === nm.replace(/(Index|Ring|Pinky)(\d)/, 'Middle$2')) : +b, jj = mid < 0 ? +b : mid; w2[jj] = (w2[jj] || 0) + v; } list[i].w = w2; }); } }
   // (trouser legs: laid round each leg by a table of how far out the leg comes, at each height and all the way round it,
   // from its middle - the table smoothed up and down, every bump letting off only slowly below and above it, so the
   // cloth goes smoothly over the edge of the underpants modelled on the figure, a step on the thighs before. Smoothing
@@ -3935,15 +4083,54 @@ function makeCloth(name, part, opts) {
   // (a swimsuit evened out from the hips down, away from its edges, and only ever outwards: the shorts the figure was
   // modelled in left a step at their top, a line round the hips and the bottom darker - the user, 11-11-2026)
   // (the snowsuit too - the user, 01-12-2026: the step where the shorts end showed on its legs)
-  if (opts.swim || opts.puffy) { const k = Float32Array.from(list, c => (c.p[1] < hipY + .1 * H && edges.every(e => -e.f(c.p) > .012 * H)) ? 1 : 0), orig = wp.slice(), t2 = new Float32Array(m * 3);
-    for (let it = 0; it < (opts.puffy ? 70 : 24); it++) { t2.set(wp); for (let i = 0; i < m; i++) { if (!k[i] || nbs[i].length < 3) continue; let x = 0, y = 0, z = 0; for (const j of nbs[i]) { x += t2[j * 3]; y += t2[j * 3 + 1]; z += t2[j * 3 + 2]; } const q = nbs[i].length;
+  // (and the ski suit and the space suit as well - the owner, 03-12-2026: the shorts' hem showed on them as a ring round the thighs)
+  if (opts.swim || opts.space) { const k = Float32Array.from(list, c => (c.p[1] < hipY + .1 * H && edges.every(e => -e.f(c.p) > .012 * H)) ? 1 : 0), orig = wp.slice(), t2 = new Float32Array(m * 3);
+    for (let it = 0; it < (opts.space ? 70 : 24); it++) { t2.set(wp); for (let i = 0; i < m; i++) { if (!k[i] || nbs[i].length < 3) continue; let x = 0, y = 0, z = 0; for (const j of nbs[i]) { x += t2[j * 3]; y += t2[j * 3 + 1]; z += t2[j * 3 + 2]; } const q = nbs[i].length;
       for (const [e, v] of [x, y, z].entries()) wp[i * 3 + e] += (v / q - wp[i * 3 + e]) * .5;
-      const d = (wp[i * 3] - orig[i * 3]) * dir[i * 3] + (wp[i * 3 + 1] - orig[i * 3 + 1]) * dir[i * 3 + 1] + (wp[i * 3 + 2] - orig[i * 3 + 2]) * dir[i * 3 + 2], lim = opts.puffy ? -.01 * H : 0; if (d < lim) for (let e = 0; e < 3; e++) wp[i * 3 + e] -= (d - lim) * dir[i * 3 + e]; } } } // (the snowsuit a little inwards too - the user, 01-12-2026: the shorts' step still stood out; it is thick enough)
+      const d = (wp[i * 3] - orig[i * 3]) * dir[i * 3] + (wp[i * 3 + 1] - orig[i * 3 + 1]) * dir[i * 3 + 1] + (wp[i * 3 + 2] - orig[i * 3 + 2]) * dir[i * 3 + 2], lim = opts.puffy ? -.01 * H : opts.space ? -.006 * H : 0; if (d < lim) for (let e = 0; e < 3; e++) wp[i * 3 + e] -= (d - lim) * dir[i * 3 + e]; } } } // (the snowsuit a little inwards too - the user, 01-12-2026: the shorts' step still stood out; it is thick enough)
+  // (the suits' legs made anew, as even tubes from the crotch down to the ankles - the body has its shorts in its own shape,
+  // thicker than the leg, and a suit made out from it looked like shorts over tights: thicker round the thighs, stepping in
+  // where the shorts end - the owner, 3-12-2026, twice. Round each leg's own line - hip joint, knee, ankle - in twelve
+  // sectors: the leg's outline at the knee, the same up to the crotch, only a little wider there, going over to
+  // the suit as it was at the top; the snowsuit's puffs put back on it. After the evening out above: that drew the shorts' hem in again, a ring)
+  const legN = new Map(), yQ = new Float32Array(m).fill(NaN); if (opts.space) { const bones = hairBase.body.skeleton.bones, at = hairBase.at, sl = .015 * H, NS = 12, cl = v => Math.min(1, Math.max(0, v)), ss = t => t * t * (3 - 2 * t);
+    const armW = c => { let a = 0; for (const [b, v] of Object.entries(c.w)) if (arms.has(+b)) a += v; return a; };
+    for (const hn of ['Left', 'Right']) { const bi = re => bones.findIndex(b => re.test(b.name)), kn = bi(new RegExp(hn + 'Leg$')), up = bi(new RegExp(hn + 'UpLeg$')), ft = bi(new RegExp(hn + 'Foot$'));
+      if ([kn, up, ft].some(j => j < 0 || !at[j])) continue;
+      const Kp = at[kn], Up = at[up], Fp = at[ft], sx = Math.sign(Kp.x - K.mid) || 1, y1 = Kp.y, y0 = crotch, yA = .085 * H + sl;
+      const ctr = y => { const [a, b] = y > Kp.y ? [Kp, Up] : [Fp, Kp], t = (y - a.y) / (b.y - a.y); return [a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t]; };
+      const idx = []; list.forEach((c, i) => { if (Math.sign(c.p[0] - K.mid) === sx && c.p[1] > .085 * H && c.p[1] < y0 + 2 * sl && armW(c) < .5) idx.push(i); }); if (idx.length < 50) continue;
+      const pol = idx.map(i => { const y = list[i].p[1], [cx, cz] = ctr(y), dx = wp[i * 3] - cx, dz = wp[i * 3 + 2] - cz; return [y, cx, cz, Math.hypot(dx, dz), (Math.atan2(dz, dx) / (2 * Math.PI) + 1) % 1 * NS]; });
+      // (the outline at the knee: each sector's mean distance there, evened out round the leg)
+      const rs = new Float64Array(NS), ns = new Float64Array(NS); pol.forEach(([y, , , r, a]) => { if (Math.abs(y - y1) < 1.5 * sl) { const k = Math.floor(a) % NS; rs[k] += r; ns[k]++; } });
+      let rk = Array.from(rs, (r, k) => ns[k] ? r / ns[k] : 0); const mean = rk.filter(Boolean).reduce((a, b) => a + b, 0) / Math.max(1, rk.filter(Boolean).length); rk = rk.map(r => r || mean);
+      for (let it = 0; it < 2; it++) rk = rk.map((r, k) => (rk[(k + NS - 1) % NS] + 2 * r + rk[(k + 1) % NS]) / 4);
+      const rAt = a => { const a0 = Math.floor(a - .5 + NS) % NS, t = a - .5 - Math.floor(a - .5); return rk[a0] * (1 - t) + rk[(a0 + 1) % NS] * t; };
+      // (put on the tube, then evened out with their neighbours and put back on it, again and again: the shorts' turned-up
+      // hem, a band of very many small corners folded on each other, opens out evenly that way and leaves no line)
+      const gOf = y => ss(cl((y0 + 2 * sl - y) / (6 * sl))) * ss(cl((y - .085 * H) / sl)), off = new Float32Array(idx.length), G = new Float32Array(idx.length), R0 = new Float32Array(idx.length);
+      idx.forEach((i, j) => { off[j] = wp[i * 3 + 1] - list[i].p[1]; G[j] = gOf(list[i].p[1]); R0[j] = pol[j][3]; });
+      { const mo = off.reduce((x, v) => x + v, 0) / off.length; off.fill(mo); } // (one height for all of them, so the puffs' seams lie level)
+      const onTube = (i, j) => { const yB = wp[i * 3 + 1] - off[j], [cx, cz] = ctr(yB), dx = wp[i * 3] - cx, dz = wp[i * 3 + 2] - cz, r = Math.hypot(dx, dz); if (r < 1e-6 || !G[j]) return;
+        const a = (Math.atan2(dz, dx) / (2 * Math.PI) + 1) % 1 * NS, wide = 1 + .16 * ss(cl((yB - y1) / (y0 - y1))), q = opts.puffy ? .004 * (Math.sin(Math.PI * yB / (.05 * H)) ** 2 - .5) * H : 0; // (the puffs round, as the shade drawn on them)
+        const h = yB < y1 ? ss(cl((yB - yA) / (y1 - yA))) : 1, want = R0[j] + (rAt(a) * wide + q - R0[j]) * h, rr = r + (want - r) * G[j];
+        wp[i * 3] = cx + dx / r * rr; wp[i * 3 + 2] = cz + dz / r * rr; };
+      idx.forEach(onTube); const t3 = new Float32Array(idx.length * 3);
+      for (let it = 0; it < 40; it++) { idx.forEach((i, j) => { const nb = nbs[i]; t3[j * 3] = wp[i * 3]; t3[j * 3 + 1] = wp[i * 3 + 1]; t3[j * 3 + 2] = wp[i * 3 + 2]; if (G[j] < .05 || nb.length < 3) return;
+          let x = 0, y = 0, z = 0; for (const k of nb) { x += wp[k * 3]; y += wp[k * 3 + 1]; z += wp[k * 3 + 2]; } const q = nb.length, f = .5 * G[j];
+          t3[j * 3] += (x / q - wp[i * 3]) * f; t3[j * 3 + 1] += (y / q - wp[i * 3 + 1]) * f; t3[j * 3 + 2] += (z / q - wp[i * 3 + 2]) * f; });
+        idx.forEach((i, j) => { wp[i * 3] = t3[j * 3]; wp[i * 3 + 1] = t3[j * 3 + 1]; wp[i * 3 + 2] = t3[j * 3 + 2]; onTube(i, j); }); }
+      idx.forEach((i, j) => { if (G[j]) { legN.set(i, G[j]); yQ[i] = wp[i * 3 + 1] - off[j]; } }); } // (yQ: the height its puff's shade is drawn at - where it now is)
+  }
+  // (the suits' legs lit as they now lie, see above - lit as the body under them, the old step still showed as a lighter band)
+  if (legN.size) { const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.BufferAttribute(wp, 3)); g2.setIndex(tri); g2.computeVertexNormals(); const nn = g2.attributes.normal, a = new THREE.Vector3(), b = new THREE.Vector3();
+    for (const T of twins) { if (!legN.has(T[0])) continue; b.set(0, 0, 0); for (const i of T) b.add(a.fromBufferAttribute(nn, i)); b.normalize(); for (const i of T) nn.setXYZ(i, b.x, b.y, b.z); }
+    legN.forEach((g, i) => { a.fromArray(dir, i * 3); b.fromBufferAttribute(nn, i); if (b.lengthSq() < .5) return; a.lerp(b, g).normalize(); dir.set([a.x, a.y, a.z], i * 3); }); }
   list.forEach((c, i) => { n.fromArray(dir, i * 3); w.fromArray(wp, i * 3); U.set([(w.x + w.z) * 3, w.y * 3], i * 2);
     // (shades: a pocket, and the trimmed edges)
     const rim = hood && opts.hood ? hood(c.p) : 0, shade = (pocket && opts.pocket && !opts.relief && pocket(c.p) ? .8 : 1) * (rim > 0 && rim < .1 ? .92 : 1) * (opts.hood && (b => b > HOOD_A0 && -edges[1].f(c.p) < hoodGap(b, H) - .002 * H)(Math.abs(Math.atan2(c.p[0] - K.mid, c.p[2] - K.nz))) ? .68 : 1) /* (the hood's inside: inside the rim only, ending where it ends - out past it, over the shoulders, it was too dark; the user, 11-11-2026) */ *(edges.some(e => e.trim && -e.f(c.p) < .018 * H) ? .55 : 1) * (c.fold !== undefined ? 1.45 : 1); C.set([shade, shade, shade], i * 3); // (the fold a lighter shade of the cloth)
     // (a space suit's darker rings: round the neck and round the ankles)
-    if (opts.space) { const y = c.p[1], k = (y > K.neckY - .012 * H ? .5 : 1) * (opts.puffy ? (side(c.p) > K.shoulderX && K.wristX - .006 * H - side(c.p) < .025 * H ? .86 + .08 * cuffRib(c.p) : .8 + .2 * Math.sqrt(quilt(c.p))) : 1) * (opts.puffy && Math.abs(c.p[0] - K.mid) < .004 * H && c.p[2] > K.cz && y > hipY && y < K.neckY - .02 * H ? .7 : 1); C.set([k, k, k], i * 3); } // (and the snowsuit's zip down the front, a darker line)
+    if (opts.space) { const y = c.p[1], k = (y > K.neckY - .012 * H ? .5 : 1) * (opts.puffy ? (side(c.p) > K.shoulderX && K.wristX - .006 * H - side(c.p) < .025 * H ? .86 + .08 * cuffRib(c.p) : .8 + .2 * Math.sqrt(quilt(isNaN(yQ[i]) ? c.p : [c.p[0], yQ[i], c.p[2]]))) : 1) * (opts.puffy && Math.abs(c.p[0] - K.mid) < .004 * H && c.p[2] > K.cz && y > hipY && y < K.neckY - .02 * H ? .7 : 1); C.set([k, k, k], i * 3); } // (and the snowsuit's zip down the front, a darker line)
     // (socks: their picture once from the floor (0) to their top (1), so the stripe lies level round the leg)
     if (socks) U[i * 2 + 1] = c.p[1] / (opts.top * H);
     w.applyMatrix4(inv); P.set([w.x, w.y, w.z], i * 3); n.transformDirection(inv); N.set([n.x, n.y, n.z], i * 3);
@@ -4572,7 +4759,7 @@ function clothColour(part, mesh) { const c = new THREE.Color(); if (!part) retur
   return c.setStyle(START[part], THREE.SRGBColorSpace); }
 const lightCloth = (part, mesh) => { const c = clothColour(part, mesh); return .2126 * c.r + .7152 * c.g + .0722 * c.b > .223; };
 function chestName() { if (!hairBase) return;
-  const name = nameNow.trim().slice(0, 10), badge = (BADGES.find(b => b[0] === badgeNow) || ['', ''])[1];
+  const name = nameNow.trim().slice(0, 14), badge = (BADGES.find(b => b[0] === badgeNow) || ['', ''])[1];
   const { H } = hairBase.whole, K = clothMarks(), dress = isSkirt(GARMENTS.dress.shown) ? null : GARMENTS.dress.meshes[GARMENTS.dress.shown], shirt = GARMENTS.shirt.meshes[GARMENTS.shirt.shown];
   // (on a dress lower down: the dresses have no shoulders, and the badge sat on their top edge)
   const light = lightCloth(dress ? 'dress' : shirt ? 'shirt' : '', dress || shirt);
@@ -4582,7 +4769,7 @@ function chestName() { if (!hairBase) return;
   if (badge) { g.font = `${name ? 90 : 150}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; g.fillText(badge, mx, name ? my - 72 : my); }
   if (name) { let size = 120; const font = s => `700 ${s}px ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif`; g.font = font(size);
     // (a long name kept to the chest's front: wider, its first letters went round the side out of sight)
-    while (g.measureText(name).width > 390 && size > 40) g.font = font(--size);
+    while (g.measureText(name).width > 390 && size > 30) g.font = font(--size); /* (up to 14 letters, the owner 02-12-2026) */
     g.shadowColor = light ? 'rgba(255,255,255,.35)' : 'rgba(0,0,0,.25)'; g.shadowOffsetY = 4; g.shadowBlur = 6;
     g.fillStyle = light ? '#2B2153' : '#FFFFFF'; g.fillText(name, mx, badge ? my + 48 : my); } }));
   footballPrints(); }
@@ -4622,11 +4809,14 @@ function footballPrints() { if (!hairBase) return; const { H } = hairBase.whole,
 var PATTERNS = {
   shirt: [['', 'Ensfarvet'], ['striber', 'Striber'], ['kontrast', 'Kontrastærmer'], ['baand', 'Bånd'], ['lodret', 'Lodrette striber'], ['jul', 'Julemønster'], ['julr', 'Julemønster med rensdyr']],
   pants: [['', 'Ensfarvet'], ['sidestriber', 'Sidestriber'], ['knae', 'Knælapper'], ['opslag', 'Opslag']],
-  shoe: [['', 'Ensfarvet'], ['stribe', 'Stribe'], ['taa', 'Tåkappe'], ['hael', 'Hælkappe']] };
+  shoe: [['', 'Ensfarvet'], ['stribe', 'Stribe'], ['taa', 'Tåkappe'], ['hael', 'Hælkappe']],
+  // (the snowsuit too - the owner, 3-12-2026: the stripes, across and up and down, and the rest as on the tops and trousers;
+// the ski suit and the space suit as well, the same day)
+  suit: [['', 'Ensfarvet'], ['striber', 'Striber'], ['lodret', 'Lodrette striber'], ['kontrast', 'Kontrastærmer'], ['baand', 'Bånd'], ['sidestriber', 'Sidestriber'], ['knae', 'Knælapper']] };
 var PAT_ID = { striber: 1, kontrast: 2, baand: 3, lodret: 4, jul: 5, julr: 6, sidestriber: 11, knae: 12, opslag: 13, stribe: 21, taa: 22, hael: 23 };
 var patternNow = {}; // (var, all three: asked for before this line runs, they are just not there yet)
 // (which garments take a pattern: the tops, the trousers but the briefs, and the sneakers - football boots too)
-const patOk = (part, name) => !!name && (part === 'shoe' ? ['sko-sneakers', 'sko-fodbold'].includes(name) : part === 'pants' ? name !== 'bukser-trusser' : part === 'shirt');
+const patOk = (part, name) => !!name && (part === 'suit' ? ['dragt-flyver', 'dragt-ski', 'dragt-rum'].includes(name) : part === 'shoe' ? ['sko-sneakers', 'sko-fodbold'].includes(name) : part === 'pants' ? name !== 'bukser-trusser' : part === 'shirt');
 const PAT_GLSL = `
 uniform float mmPat; uniform vec3 mmCol2; uniform vec3 mmBase; uniform float mmNeck; uniform float mmCrotch; uniform float mmHem; uniform vec4 mmKnee;
 varying vec3 vMmRest; varying vec3 vMmNor; varying float vMmArm; varying float vMmLeg; varying float vMmFoot;
@@ -4705,7 +4895,7 @@ function patMaterial(mesh, hem) { const mats = [].concat(mesh.material).filter(B
   mat.onBeforeCompile = (sh, r) => { if (prev && prev !== THREE.Material.prototype.onBeforeCompile) prev.call(mat, sh, r); Object.assign(sh.uniforms, U);
     sh.vertexShader = 'attribute vec3 mmRest;\nattribute vec3 mmNor;\nattribute float mmArm;\nattribute float mmLeg;\nattribute float mmFoot;\nvarying float vMmLeg;\nvarying float vMmFoot;\nvarying vec3 vMmRest;\nvarying vec3 vMmNor;\nvarying float vMmArm;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvMmRest = mmRest; vMmNor = mmNor; vMmArm = mmArm; vMmLeg = mmLeg; vMmFoot = mmFoot;');
     sh.fragmentShader = PAT_GLSL + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nif (mmPat > .5) { float mmM = clamp(mmMask(), 0., 1.); vec3 mmL = vec3(.2126, .7152, .0722); float mmK = clamp(dot(diffuseColor.rgb, mmL) / max(dot(mmBase, mmL), .02), .75, 1.4); diffuseColor.rgb = mix(diffuseColor.rgb, mmCol2 * mmK, mmM); }'); };
-  mat.customProgramCacheKey = () => 'mm-pattern'; mat.needsUpdate = true; mat.userData.pat = U; } return U; }
+  const pk = mat.customProgramCacheKey !== THREE.Material.prototype.customProgramCacheKey ? mat.customProgramCacheKey.call(mat) : ''; mat.customProgramCacheKey = () => 'mm-pattern' + (pk ? '+' + pk : ''); mat.needsUpdate = true; mat.userData.pat = U; } return U; }
 // (the pattern on what is worn now - or off: a garment with none, or one that takes none)
 function paintPatterns(part) { if (!PATTERNS || !hairBase?.whole || !PATTERNS[part] || typeof GARMENTS === 'undefined') return; const G = GARMENTS[part], { H } = hairBase.whole, K = clothMarks();
   for (const [n, top] of Object.entries(G.meshes)) for (const m of (() => { const l = []; if (top?.isSkinnedMesh) return [top]; top?.traverse?.(o => { if (o.isSkinnedMesh && o.material) l.push(o); }); return l; })()) { const id = n === G.shown && patOk(part, n) ? PAT_ID[patternNow[part]] || 0 : 0;
@@ -4783,26 +4973,42 @@ const letterKeys = l => VOICE_SOUNDS[voiceKind] ? ['bogstav-' + l, 'lyd-' + l] :
 let ttsOpen = false;
 function ttsUnlock() { if (ttsOpen || !window.speechSynthesis) return; ttsOpen = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.lang = 'da-DK'; speechSynthesis.speak(u); } catch (e) {} }
 for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, ttsUnlock, { capture: true, passive: true });
+// (clipMiss: a line not recorded yet is asked for once only - the test 03-12-2026)
+const clipMiss = new Set();
 const clipUrl = k => `lyd/stemme-${voiceKind}/${k.replace(/æ/g, 'ae').replace(/ø/g, 'oe').replace(/å/g, 'aa')}.wav`, clipBufs = new Map();
-let voiceKind = (() => { try { return localStorage.getItem(VOICE_KIND_KEY) || 'pige'; } catch (e) { return 'pige'; } })(), clipsOn = null;
+// (one grown-up voice for the whole game - the owner 03-12-2026: the girl's and the boy's voice were never recorded, only
+// the device's own, and one clear voice is best for learning the sounds. The girl's and boy's buttons are gone; a choice of
+// either kept on a device becomes the woman's voice)
+let voiceKind = (() => { try { const k = localStorage.getItem(VOICE_KIND_KEY); return k === 'mand' ? 'mand' : 'kvinde'; } catch (e) { return 'kvinde'; } })(), clipsOn = null;
 function setVoiceKind(k) { voiceKind = k; try { localStorage.setItem(VOICE_KIND_KEY, k); } catch (e) {} }
 const kidTalking = () => !!clipsOn || !!window.speechSynthesis?.speaking;
-function kidHush() { try { speechSynthesis.cancel(); } catch (e) {} if (clipsOn) { clipsOn.forEach(s => { try { s.stop(); } catch (e) {} }); clipsOn = null; } }
-async function kidClips(keys, done, gain = 1) { const ctx = soundOut(); await ctx.resume(); let out = ctx.destination; if (gain !== 1) { out = ctx.createGain(); out.gain.value = gain; out.connect(ctx.destination); }
-  const bufs = await Promise.all(keys.map(k => { const u = clipUrl(k); if (!clipBufs.has(u)) { const p = fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.arrayBuffer(); }).then(ab => new Promise((ok, bad) => { const q = ctx.decodeAudioData(ab, ok, bad); if (q?.then) q.then(ok, bad); }));
+// (sayGen: each hush starts a new say - a clip still loading from an older one is not played when it arrives; the test
+// 03-12-2026: it could play over the new one, or after the game had closed)
+let sayGen = 0;
+function kidHush() { sayGen++; try { speechSynthesis.cancel(); } catch (e) {} if (clipsOn) { clipsOn.forEach(s => { try { s.stop(); } catch (e) {} }); clipsOn = null; } }
+async function kidClips(keys, done, gain = 1) { const gen = sayGen, ctx = soundOut(); await ctx.resume(); let out = ctx.destination; if (gain !== 1) { out = ctx.createGain(); out.gain.value = gain; out.connect(ctx.destination); }
+  const bufs = await Promise.all(keys.map(k => { const u = clipUrl(k); if (clipMiss.has(u)) return Promise.reject(new Error(u)); if (!clipBufs.has(u)) { const p = fetch(u).then(r => { if (!r.ok) { if (r.status === 404) clipMiss.add(u); throw new Error(u); } return r.arrayBuffer(); }).then(ab => new Promise((ok, bad) => { const q = ctx.decodeAudioData(ab, ok, bad); if (q?.then) q.then(ok, bad); }));
     clipBufs.set(u, p); p.catch(() => clipBufs.delete(u)); } return clipBufs.get(u); }));
-  let at = ctx.currentTime + .05; const list = clipsOn = bufs.map(b => { const s = ctx.createBufferSource(); s.buffer = b; s.connect(out); s.start(at); at += b.duration + .06; return s; });
+  if (gen !== sayGen) { done?.(); return; } let at = ctx.currentTime + .05; const list = clipsOn = bufs.map(b => { const s = ctx.createBufferSource(); s.buffer = b; s.connect(out); s.start(at); at += b.duration + .06; return s; });
   list[list.length - 1].onended = () => { if (clipsOn === list) clipsOn = null; done?.(); }; }
-function kidSay(text, keys, done) { if (!sound.voice) { if (done) setTimeout(done, 500); return; } kidHush();
+// (done at most once, and at the latest some seconds after - the test 03-12-2026: a device voice that never says it has
+// finished left a game waiting for good)
+function kidSay(text, keys, done) { if (done) { const d = done; let fired = false; const tm = setTimeout(() => once(), 4000 + String(text || '').length * 120); const once = () => { if (fired) return; fired = true; clearTimeout(tm); d(); }; done = once; }
+  if (!sound.voice) { if (done) setTimeout(done, 500); return; } kidHush();
   if (keys?.length && LANG !== 'en' && VOICE_CLIPS[voiceKind]) { kidClips(keys, done).catch(() => { clipsOn = null; kidSpeak(text, done); }); return; } kidSpeak(text, done); }
-function kidSpeak(text, done) { if (!window.speechSynthesis) { done?.(); return; } const man = voiceKind === 'mand', boy = voiceKind === 'dreng' || man;
+// (a Danish word in «» - in English the words to spell are still Danish (HUS, MUS), so said with a Danish voice, not an
+// English one; the test 03-12-2026)
+function kidSpeak(text, done) { if (!window.speechSynthesis) { done?.(); return; } text = String(text ?? '');
+  const parts = LANG === 'en' ? text.split(/[«»]/).map((p, i) => [p, i % 2 ? 'da' : 'en']).filter(p => /\p{L}|\d/u.test(p[0])) : [[text.replace(/[«»]/g, ''), 'da']];
+  if (!parts.length) { done?.(); return; } parts.forEach(([p, lang], i) => kidSpeakOne(p, lang, i === parts.length - 1 ? done : null)); }
+function kidSpeakOne(text, lang, done) { const man = voiceKind === 'mand', boy = voiceKind === 'dreng' || man;
   // (English as near a child's as a device can: none has a child's voice, so an American woman's voice - the lightest there
   // are - raised far up, the user 04-11-2026)
-  const light = /samantha|zira|jenny|aria|ava|allison|susan|nicky|shelley|flo|sandy|google us english/i, all = speechSynthesis.getVoices().filter(v => v.localService), da = all.filter(v => (LANG === 'en' ? /^en/i : /^da/i).test(v.lang)), us = da.filter(v => /^en[-_]US/i.test(v.lang));
+  const light = /samantha|zira|jenny|aria|ava|allison|susan|nicky|shelley|flo|sandy|google us english/i, all = speechSynthesis.getVoices().filter(v => v.localService), da = all.filter(v => (lang === 'en' ? /^en/i : /^da/i).test(v.lang)), us = da.filter(v => /^en[-_]US/i.test(v.lang));
   const better = l => l.find(v => /premium|enhanced|forbedret|neural|natural/i.test(v.name)), male = /magnus|mads|jeppe|jens|daniel|aaron|alex|fred|tom|guy|david|mark/i;
-  const v = boy ? better(da.filter(v => male.test(v.name))) || da.find(v => male.test(v.name)) || (LANG === 'en' ? us.find(v => light.test(v.name)) : better(da)) || us[0] || da[0]
-    : LANG === 'en' ? us.find(v => light.test(v.name)) || da.find(v => light.test(v.name)) || us[0] || da[0] : better(da) || da[0];
-  const u = new SpeechSynthesisUtterance(text); u.lang = T('da-DK', 'en-US'); if (v) u.voice = v; u.rate = T(.92, 1); u.pitch = man ? 1 : voiceKind === 'kvinde' ? 1.05 : boy ? (v && male.test(v.name) ? 1.5 : 1.15) : T(1.4, 1.8); if (done) u.onend = u.onerror = () => done(); speechSynthesis.speak(u); }
+  const v = boy ? better(da.filter(v => male.test(v.name))) || da.find(v => male.test(v.name)) || (lang === 'en' ? us.find(v => light.test(v.name)) : better(da)) || us[0] || da[0]
+    : lang === 'en' ? us.find(v => light.test(v.name)) || da.find(v => light.test(v.name)) || us[0] || da[0] : better(da) || da[0];
+  const u = new SpeechSynthesisUtterance(text); u.lang = lang === 'en' ? 'en-US' : 'da-DK'; if (v) u.voice = v; u.rate = lang === 'en' ? 1 : .92; u.pitch = man ? 1 : voiceKind === 'kvinde' ? 1.05 : boy ? (v && male.test(v.name) ? 1.5 : 1.15) : lang === 'en' ? 1.8 : 1.4; if (done) u.onend = u.onerror = () => done(); speechSynthesis.speak(u); }
 // (recording one's own voice: a tap on the microphone, up to four seconds, a tap again stops it; kept in this browser
 // only, for the name written)
 const recBtn = document.getElementById('recBtn'), recDel = document.getElementById('recDel'), recNote = document.getElementById('recNote'); let recorder = null;
@@ -4858,7 +5064,10 @@ const unpaint = list => { for (const t of list) { const im = t.ctx.createImageDa
 function unpick(part) { delete picked[part]; if (part === 'socks' || part === 'shoe') { paintSocks(); paintHeels(); } if (part === 'item') paintItem(); if (part === 'hair') unpaint(hairTexs); if (GARMENTS[part]) unpaint(GARMENTS[part].texs); if (part === 'suit') unpaint(gearTexs);
   if (tex && PARTS[part]) { delete tex.colours[PARTS[part]]; if (part === 'hair' && !picked.brows) delete tex.colours[PARTS.brows]; if (part === 'brows' && picked.hair) tex.colours[PARTS.brows] = tex.colours[PARTS.hair]; } }
 let dressingUp = 0;
-async function wearFigure(f) { const ask = ++dressingUp; f = basisFigure(f); fetchFigure(f);
+// (wearBusy: a figure being put on - a game waits for it; the test 03-12-2026: a game started meanwhile got half of each
+// figure's clothes, and the old figure's back afterwards)
+let wearBusy = 0, wearAt = 0;
+async function wearFigure(f) { const ask = wearBusy = ++dressingUp; wearAt = performance.now(); f = basisFigure(f); fetchFigure(f);
   if (patternNow) { for (const k of Object.keys(patternNow)) delete patternNow[k]; Object.assign(patternNow, f.pattern || {}); }
   // (the colours: the brows before the hair, which they follow when they have none of their own)
   for (const [part] of CHOICES) if (part !== 'hair') { if (f.picked[part]) { picked[part] = f.picked[part]; recolour(part, f.picked[part]); } else unpick(part); }
@@ -4871,7 +5080,7 @@ async function wearFigure(f) { const ask = ++dressingUp; f = basisFigure(f); fet
   // kept the dress on before, as only a top or trousers put on took it off; the user, 03-11-2026)
   if (!f.wear.dress) { GARMENTS.dress.now = ''; GARMENTS.dress.before = null; } if (!f.wear.suit) { GARMENTS.suit.now = ''; GARMENTS.suit.before = null; }
   for (const p of ['shirt', 'pants', 'socks', 'shoe', 'hat', 'glasses', 'dress', 'suit', 'knee', 'elbow', 'gloves', 'neck', 'back']) { if (p === 'dress' && !f.wear.dress || p === 'suit' && !f.wear.suit) continue; await setGarment(p, f.wear[p] || ''); if (ask !== dressingUp) return; }
-  chestName(); renderStyles(); }
+  chestName(); renderStyles(); if (wearBusy === ask) wearBusy = 0; }
 // (a picture of the figure as it stands now: the whole of it on the app's sun, or a profile picture - the head and
 // shoulders, square. Made with a camera of its own in front of it, so wherever it has been turned it is seen from the front)
 function figurePicture(kind, size = 1) {
@@ -5781,12 +5990,18 @@ const MODES = {
   // (the figure in the middle of its background picture on a wide screen too - the user, 29-11-2026: it stood out to the side)
   // (Bogstavtoget: the figure to the left, the train on its rails behind it - see togWorldBuild)
   tog: { get x() { return camera.aspect > 1.05 ? -2 : -1.6; }, face: .45, cheer: .45, cam: w => camera.aspect > 1.05 ? [.5, 1.4, 7.2, .5, .62, -.6] : [.5, 2.3, 16, .5, .45, -.6] },
+  // (Tæl og hop: the number stones 0 to 10 right across, the figure hopping along them - see talWorldBuild)
+  // (Ordfabrikken: the figure to the left, the thing the word names on its stand beside it - see ordWorldBuild)
+  // (Min dag: the figure to the left, as in Bogstavtoget - the sky over it changing with the day)
+  dag: { get x() { return camera.aspect > 1.05 ? -1.2 : 0; }, face: .3, cheer: .3, cam: w => camera.aspect > 1.05 ? [0, 1.3, 6, 0, .75, 0] : [0, 2.2, 9.5, 0, 1.6, 0] },
+  ord: { get x() { return camera.aspect > 1.05 ? -1.6 : -1.1; }, face: .5, cheer: .5, cam: w => camera.aspect > 1.05 ? [.4, 1.4, 6.6, .4, .62, -.4] : [.2, 2.2, 13, .2, .3, -.4] },
+  tal: { get x() { return talX(0); }, get face() { return tal.face; }, cheer: 0, cam: w => camera.aspect > 1.05 ? [0, 3.6, 13.5, 0, .45, 0] : [0, 5, 24, 0, .5, 0] },
   klok: { x: 0, face: .2, cheer: .2, cam: w => camera.aspect > 1.05 ? [0, 1.15, 5.6, 0, .95, 0] : [0, 2.2, 8.4, 0, 2.1, 0] } };
 // (the games with a world of their own instead of the background picture)
 const OWN_WORLD = ['island', 'sea', 'hide', 'pk', 'space', 'skihop', 'cypher', 'studio'];
 // (the games that show nothing of the background chosen for the figure: those, and the skateboard game - the user,
 // 11-11-2026: a background changed showed in the skateboard game too, which made no sense)
-const NO_BG = [...OWN_WORLD, 'skate', 'snow', 'side', 'back', 'front', 'klok', 'navn', 'tog'];
+const NO_BG = [...OWN_WORLD, 'skate', 'snow', 'side', 'back', 'front', 'klok', 'navn', 'tog', 'tal', 'ord', 'dag'];
 const game = { on: false, mode: 'side', level: 'niveau-let', stars: 0, balls: [], pool: [], jumpT: -1, busy: 0, cheer: 0, next: 0, hint: 0, saved: null, again: false };
 const levelNow = () => LEVELS.find(l => l[0] === game.level)[2];
 // (a beach ball: segments in four bright colours and white, a white cap at each end - drawn once for all four balls)
@@ -5812,7 +6027,7 @@ function goldBall() { if (!goldMat) { const cv = document.createElement('canvas'
 function startDive() { const a = glbActions[GAME.dive]; if (!a) return false; game.dive = true; game.hint = 0; runAnim(GAME.dive, true); a.time = GAME.diveFrom; sfx('boing'); sfx('boing', .12); return true; }
 function setLevel(id) { game.level = id; renderStyles(); stopGame(true); startGame(game.mode); }
 const hud = document.getElementById('hud'), starsEl = document.getElementById('stars'), hintEl = document.getElementById('tapHint');
-function startGame(mode = game.mode) { if (game.on || !glb) return; if (!game.again && dressAsk(mode)) return; game.mode = mode; const M = MODES[mode]; game.on = true; Object.assign(game, { freeCam: false, stars: 0, jumpT: -1, busy: 0, cheer: 0, cheerWait: false, rotY: M.face, next: 1.5, hint: 4, record: false, counted: false });
+function startGame(mode = game.mode) { if (game.on || !glb) return; if (wearBusy && performance.now() - wearAt < 6000) { setTimeout(() => { if (!game.on) startGame(mode); }, 250); return; } if (!game.again && dressAsk(mode)) return; game.mode = mode; const M = MODES[mode]; game.on = true; game.session = (game.session || 0) + 1; Object.assign(game, { freeCam: false, stars: 0, jumpT: -1, busy: 0, cheer: 0, cheerWait: false, rotY: M.face, next: 1.5, hint: 4, record: false, counted: false });
   // (on a computer the browser's own bars go too, where it lets them - not on an iPad, where that is not to be relied on:
   // there the game is opened from its icon on the home screen)
   if (matchMedia('(hover: hover) and (pointer: fine)').matches && !navigator.maxTouchPoints) try { document.documentElement.requestFullscreen?.()?.catch?.(() => {}); } catch (e) {}
@@ -5826,20 +6041,20 @@ function startGame(mode = game.mode) { if (game.on || !glb) return; if (!game.ag
   if (bgNow === 'bg-sol' && !NO_BG.includes(mode)) setBg('bg-fodboldbane');
   // (five balls made once and used again)
   // (a ball chosen under Ting - Bold or Fodbold - is the game's ball, not one in the hand as well)
-  if (onBoard(mode)) skateStart(mode === 'snow'); else if (mode === 'island') islandStart(); else if (mode === 'sea') seaStart(); else if (mode === 'space') spaceStart(); else if (mode === 'hide') hideStart(); else if (mode === 'pk') pkStart(); else if (mode === 'skihop') sjStart(); else if (mode === 'cypher') cyStart(); else if (mode === 'studio') dsStart(); else if (mode === 'klok') klokStart(); else if (mode === 'navn') navnStart(); else if (mode === 'tog') togStart(); else {
+  if (onBoard(mode)) skateStart(mode === 'snow'); else if (mode === 'island') islandStart(); else if (mode === 'sea') seaStart(); else if (mode === 'space') spaceStart(); else if (mode === 'hide') hideStart(); else if (mode === 'pk') pkStart(); else if (mode === 'skihop') sjStart(); else if (mode === 'cypher') cyStart(); else if (mode === 'studio') dsStart(); else if (mode === 'klok') klokStart(); else if (mode === 'navn') navnStart(); else if (mode === 'tog') togStart(); else if (mode === 'tal') talStart(); else if (mode === 'ord') ordStart(); else if (mode === 'dag') dagStart(); else {
     useGameBall(BALL_ITEMS.includes(itemNow) ? itemNow : ''); hopWorldStart(mode);
     game.bigPool ??= [goldBall(), goldBall()]; Object.assign(game, { dive: false, sinceBig: 0 });
-    const run = levelNow().run; Promise.all([run, GAME.jump, GAME.trip, GAME.cheer, GAME.dive].map(loadMove)).then(() => { if (game.on) runAnim(run); }); }
+    const run = levelNow().run; { const ss = game.session; Promise.all([run, GAME.jump, GAME.trip, GAME.cheer, GAME.dive].map(loadMove)).then(() => { if (game.on && game.session === ss) runAnim(run); }); } }
   hintEl.textContent = tr(onBoard(mode) ? '👈 Tryk i siden for at svinge 👉' : mode === 'island' ? '👆 Tryk eller træk – så går du derhen' : mode === 'space' ? '👆 Tryk – så flyver du derhen. To hurtige tryk giver fart 🚀' : mode === 'sea' ? '👆 Tryk eller træk – så svømmer du derhen' : mode === 'hide' ? '🔍 Hvor er jeg? Tryk på busken' : mode === 'skihop' ? '👆 Tryk for at køre – og tryk igen ved kanten for at hoppe!' : mode === 'cypher' ? '🎵 Vælg fire trin til din runde' : mode === 'studio' ? '🎵 Sæt din dans sammen' : mode === 'klok' ? '👆 Tryk på tallet på uret' : mode === 'navn' ? '🔊 Tryk – så staver vi dit navn' : mode === 'tog' ? '🔊 Lyt – og tryk på bogstavet' : mode === 'pk' ? '👆 Tryk i målet, hvor bolden skal hen' : '👆 Tryk for at hoppe');
   if (hpp.on) hintEl.textContent = T('👆 Tryk, når du når kanten – så hopper du højere!', '👆 Tap as you reach the edge – and jump higher!');
   // (a hand showing how - Trine, 23-11-2026: Ebba, 5, cannot read, and could not tell how some games were played: tap in the
   // sides to steer, tap, or drag. Gone at the first tap or after a few seconds)
   // (the same way in the three games where the figure is led about - Skattejagt, Svømmeverden, Rumrejse: tap where it is to go,
   // or hold the finger down and drag it along - Trine, 23-11-2026: Ebba dragged in one game and tapped in another)
-  showHand(onBoard(mode) ? (hpp.on ? 'tap' : 'sides') : ['island', 'sea', 'space'].includes(mode) ? 'drag' : ['cypher', 'studio', 'klok', 'navn', 'tog'].includes(mode) ? '' : mode === 'pk' ? 'goal' : 'tap');
+  showHand(onBoard(mode) ? (hpp.on ? 'tap' : 'sides') : ['island', 'sea', 'space'].includes(mode) ? 'drag' : ['cypher', 'studio', 'klok', 'navn', 'tog', 'tal', 'ord', 'dag'].includes(mode) ? '' : mode === 'pk' ? 'goal' : 'tap');
   // (in Rumrejse, after the drag: two quick taps give the rocket's boost - shown the same way, the user 24-11-2026)
-  if (mode === 'space') setTimeout(() => { if (game.on && game.mode === 'space') showHand('double', 4800); }, 5400);
-  hud.hidden = false; hintEl.hidden = !KID_WORDS || mode === 'cypher' || mode === 'studio' || mode === 'klok' || mode === 'navn' || mode === 'tog'; /* (without words: no 'Tryk for at hoppe' under the hand - the hand shows it, Jan's A55-test 24-11-2026) */ try { showLvl(); showJar(); } catch (e) {} document.querySelector('.top').hidden = true; document.getElementById('stage').classList.add('playing'); showStars(); showRecord();
+  if (mode === 'space') { const ss = game.session; setTimeout(() => { if (game.on && game.mode === 'space' && game.session === ss) showHand('double', 4800); }, 5400); }
+  hud.hidden = false; hintEl.hidden = !KID_WORDS || mode === 'cypher' || mode === 'studio' || mode === 'klok' || mode === 'navn' || mode === 'tog' || mode === 'tal' || mode === 'ord' || mode === 'dag'; /* (without words: no 'Tryk for at hoppe' under the hand - the hand shows it, Jan's A55-test 24-11-2026) */ try { showLvl(); showJar(); } catch (e) {} document.querySelector('.top').hidden = true; document.getElementById('stage').classList.add('playing'); showStars(); showRecord();
   if (MODES[mode].from) game.hopWay = mode; // (the way last chosen in Hop over bolden)
   document.querySelectorAll('[data-game]').forEach(b => b.classList.toggle('on', b.dataset.game === mode || b.dataset.game === 'hop' && !!MODES[mode].from)); prepScene(); }
 // (again: only stopped to start once more - at another level or in another way - the figure's own setting not put back)
@@ -5862,7 +6077,7 @@ function figureHand() { try { if (localStorage.getItem(TURNED_KEY)) return; } ca
   showHand('rotate', 4200); setTimeout(() => { let t = ''; try { t = localStorage.getItem(TURNED_KEY); } catch (e) {} if (!game.on && !t && handEl.classList.contains('rotate')) showHand('pinch', 4200); }, 4300); }
 controls.addEventListener('start', () => { try { localStorage.setItem(TURNED_KEY, '1'); } catch (e) {} if (!game.on && !handEl.hidden) handEl.hidden = true; });
 function stopGame(again) { if (!game.on) return; handEl.hidden = true; game.on = false; document.getElementById('whoBadge').style.display = ''; game.paused = false; document.getElementById('worldWin').hidden = true; for (const b of [...gamePool(), ...(game.bigPool || [])]) b.group.visible = false; game.dive = false; game.balls = []; confetti.length = 0; // (each game's own tidying by itself: one that failed left the rest undone - the figure stood in the game's view, out to the side, and could not be turned; the user 29-11-2026)
-  for (const f of [unprepScene, skateStop, hopWorldStop, hideStop, islandStop, seaStop, spaceStop, pkStop, sjStop, cyStop, dsStop, klokStop, navnStop, togStop]) try { f(); } catch (e) { console.error(e); }
+  for (const f of [unprepScene, skateStop, hopWorldStop, hideStop, islandStop, seaStop, spaceStop, pkStop, sjStop, cyStop, dsStop, klokStop, navnStop, togStop, talStop, ordStop, dagStop]) try { f(); } catch (e) { console.error(e); }
   // (the sound shut down when nothing plays: on an iPad an open sound channel could go on sounding after the game)
   if (!again) { skc.want = false; try { game.audio?.suspend(); } catch (e) {} setItem(game.held ?? itemNow); game.held = undefined; }
   camera.clearViewOffset(); if (again) { game.again = true; return; } holder.position.x = 0; wearBack(game.wore); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
@@ -5883,7 +6098,7 @@ function jump() { if (!game.audio) try { game.audio = new (window.AudioContext |
 // cheering, the user said - and the next comes only once it runs again)
 function startCheer() { game.cheerWait = false; game.cheer = 2.2; runAnim(GAME.cheer); for (const b of game.balls) b.group.visible = false; game.balls = []; }
 function showStars(pop) { starsEl.textContent = '⭐ ' + game.stars; if (pop) { starsEl.classList.remove('pop'); void starsEl.offsetWidth; starsEl.classList.add('pop'); } }
-function gameTick(dt) { confettiTick(dt); if (!game.on || !glb) return; const r = GAME.r, M = MODES[game.mode], L = levelNow();
+function gameTick(dt) { dt = Math.min(dt, .05); /* (the test 03-12-2026: after a pause, Hop let every ball pass at once - free stars) */ confettiTick(dt); if (!game.on || !glb) return; const r = GAME.r, M = MODES[game.mode], L = levelNow();
   // (the figure facing the balls - turned to look out at the one playing when it cheers, and back, smoothly)
   // (on the skateboard, pushing off: facing down the road, the board under it pointing the same way)
   // (on the island the figure is turned by islandTick, the way it walks)
@@ -5906,6 +6121,9 @@ function gameTick(dt) { confettiTick(dt); if (!game.on || !glb) return; const r 
   if (game.mode === 'klok') { klokTick(dt); return; }
   if (game.mode === 'navn') { navnTick(dt); return; }
   if (game.mode === 'tog') { togTick(dt); return; }
+  if (game.mode === 'tal') { talTick(dt); return; }
+  if (game.mode === 'ord') { ordTick(dt); return; }
+  if (game.mode === 'dag') { dagTick(dt); return; }
   // (the jump: up and down in a smooth arc over the ball, the run again when it lands)
   // (the fifth star mostly comes in the air: the cheer then waits for the landing - before, the landing put the run back
   // in the middle of the cheer, the figure running on the spot facing out, no balls, as if waiting for a tap)
@@ -6246,8 +6464,11 @@ if (SKATE_V11 && (TEST_SITE || window.MINIMIG_HALFPIPE === true)) WORLDS.skate.p
 const worldAlways = (mode, i) => SKATE_V11 && mode === 'skate' && ['skatepark', 'halfpipe'].includes(WORLDS.skate[i]?.[0]);
 const JAR = 250, JAR_GAIN = { 'niveau-meget-let': 1, 'niveau-let': 1, 'niveau-mellem': 1, 'niveau-svaer': 1, 'niveau-meget-svaer': 1 };
 // (each child's own: the world played now, how full each jar is, how many are open, and those won - kept with the stars)
-function worldsOf(mode) { score.worlds ??= {}; const w = score.worlds[mode] ??= { now: 0, jar: [], open: 1, won: [] }; w.jar ??= []; w.won ??= []; return w; }
 const worldOk = (mode, i) => i < 2 || free('verden-' + (i + 1));
+// (a world won opens the next one as soon as it may be played - the test 03-12-2026: a jar filled in Basis, Hele MiniMig
+// bought afterwards, and Strandpromenaden stayed shut for good, the jar before it already full)
+function worldsOf(mode) { score.worlds ??= {}; const w = score.worlds[mode] ??= { now: 0, jar: [], open: 1, won: [] }; w.jar ??= []; w.won ??= [];
+  const L = WORLDS[mode]; if (L) for (const i of w.won) if (i + 1 < L.length && worldOk(mode, i + 1)) w.open = Math.max(w.open || 1, i + 2); return w; }
 function worldNow(mode) { if (!WORLDS[mode]) return 0; const w = worldsOf(mode); if (worldAlways(mode, w.now)) return w.now; return Math.max(0, Math.min(w.now || 0, w.open - 1, WORLDS[mode].length - 1)); }
 function showJar() { const el = document.getElementById('hudJar'); if (!el) return; const L = WORLDS[game.mode]; el.hidden = !L || !game.on; if (el.hidden) return;
   const i = worldNow(game.mode), v = worldsOf(game.mode).jar[i] || 0; el.style.setProperty('--f', Math.min(1, v / JAR).toFixed(3)); el.title = T(`Stjernekrukken i ${L[i][1]}`, `The star jar in ${L[i][2]}`); }
@@ -6684,8 +6905,8 @@ function skateStart(snow) { if (!snow && hpOn()) { skateBuild(); hpStart(); retu
   // (4), is made so too: so in a push the figure faces down the road, its left foot on the board, the right pushing,
   // and turns across the board when it rides off - at the start, and after hitting a thing)
   // (the animals crossing - only this world's, and a moment after the start, so the ride is not held up while they come)
-  setTimeout(() => { if (game.on && onBoard(game.mode) && !hpp.on) for (const k of Object.keys(SK_PETS)) if ((k === 'dyr-snehare') === !!sk.snow) skateThing(k); }, 1500); skChalStart(snow);
-  sk.push = false; sk.poseW = 1; Promise.all(['staa', SKATE.push].map(loadMove)).then(() => { if (game.on) { runAnim('staa'); startPush(); } }); }
+  { const ss = game.session; setTimeout(() => { if (game.on && game.session === ss && onBoard(game.mode) && !hpp.on) for (const k of Object.keys(SK_PETS)) if ((k === 'dyr-snehare') === !!sk.snow) skateThing(k); }, 1500); } skChalStart(snow);
+  sk.push = false; sk.poseW = 1; { const ss = game.session; Promise.all(['staa', SKATE.push].map(loadMove)).then(() => { if (game.on && game.session === ss) { runAnim('staa'); startPush(); } }); } }
 function startPush() { const a = glbActions[SKATE.push]; if (!a || !game.on || !onBoard(game.mode) || sk.snow || hpp.on) return; sk.push = true; sk.needPush = false; runAnim(SKATE.push, true); }
 function skateStop() { hpStop(); skc.on = false; chalEl.hidden = true; if (!sk.rig?.parent) return; skWorldStop(); if (sk.board) { sk.board.rotation.set(0, 0, 0); sk.board.position.y = 0; } holder.add(glb); holder.remove(sk.rig); sk.road.parent?.remove(sk.road); for (const it of sk.live) it.group.visible = false; sk.live = []; for (const b of sk.bits) b.mesh.visible = false; }
 // ---- Stjerne-challenge and tricks (the user, 22-11-2026: the first part of »Skate Adventure« brought forward to the
@@ -7212,7 +7433,7 @@ function islandStart() { islandBuild(); scene.add(il.world); holder.add(il.rig);
   Object.assign(il, { face: 0, target: null, walking: false }); game.rotY = 0; il.snap = true; floor.visible = false;
   disc.visible = false; for (const el of [bgNear, bgFar, bgNear2]) el.hidden = true; stage.classList.add('island'); ilShadow(true);
   // (the walk: Mixamo's walking if fetched, figur-gaa.json - else the calm run, slowed a little)
-  loadMove('staa').then(() => { if (game.on) runAnim('staa'); }); loadMove('gaa').then(a => { il.walk = a ? 'gaa' : 'loeb-b'; if (!a) loadMove('loeb-b'); });
+  { const ss = game.session; loadMove('staa').then(() => { if (game.on && game.session === ss) runAnim('staa'); }); } loadMove('gaa').then(a => { il.walk = a ? 'gaa' : 'loeb-b'; if (!a) loadMove('loeb-b'); });
   // (Mixamo's own, fetched by the user 03-11-2026: bending down for a shell, lifting the lid, looking about when it
   // stands a while - each one left out if it is not there)
   for (const id of [GAME.cheer, ...Object.values(IL_MOVES)]) loadMove(id); Object.assign(il, { phase: '', idle: 0, burst: false });
@@ -8214,7 +8435,7 @@ const KLOK_DAY = { 7: ['☀️', 'Så står vi op!', 'Time to get up!'], 12: ['�
 // difficulty follows the child, as the framework asks: three right in a row without help and the next task is a step
 // harder; the answer shown and it goes a step back. The level is never shown as a mark or a rank - only the same pictures
 // as before, and the grown-up can always choose it ----
-const LEARN_GAMES = ['klok', 'tog', 'navn'], LEARN_LEVELS = [['niveau-meget-let', 'Let'], ['niveau-mellem', 'Mellem'], ['niveau-meget-svaer', 'Svær']];
+const LEARN_GAMES = ['klok', 'tog', 'navn', 'tal', 'ord', 'dag'], LEARN_LEVELS = [['niveau-meget-let', 'Let'], ['niveau-mellem', 'Mellem'], ['niveau-meget-svaer', 'Svær']];
 const learnLvl = () => ({ 'niveau-meget-let': 0, 'niveau-let': 0, 'niveau-mellem': 1, 'niveau-svaer': 2, 'niveau-meget-svaer': 2 })[game.level] ?? 0;
 const adapt = { step: 0, streak: 0 };
 function adaptReset() { adapt.step = 0; adapt.streak = 0; }
@@ -8238,11 +8459,17 @@ const klokPauseEl = document.getElementById('klokPause'), klokProgEl = document.
 function klokProg() { klokProgEl.hidden = !KLOK_ROUNDS; if (!KLOK_ROUNDS) return; klokProgEl.innerHTML = Array.from({ length: KLOK_ROUND }, (_, i) => `<span class="${i < klok.done ? 'on' : ''}">⭐</span>`).join(''); }
 function klokPause() { klok.phase = 'pause'; kidHush(); try { sfx('cheer'); } catch (e) {} try { celebrate(); } catch (e) {} if (glbActions[GAME.cheer]) runAnim(GAME.cheer);
   document.getElementById('kpStars').innerHTML = Array.from({ length: KLOK_ROUND }, (_, i) => `<span style="animation-delay:${(i * .18).toFixed(2)}s">⭐</span>`).join('');
+  document.getElementById('kpSkate').hidden = !klok.skateOpen;
   klokPauseEl.hidden = false; setTimeout(() => { if (klok.phase === 'pause' && glbActions.vink) runAnim('vink'); }, 2200);
   // (the pause said aloud too - the child can't read the card: the recorded line klok-pause, else the device's voice)
-  setTimeout(() => { if (klok.phase === 'pause') kidSay(T('Flot! Du fandt fem klokkeslæt. Vil du prøve en runde til?', 'Well done! You found five times. Shall we do one more round?'), ['klok-pause']); }, 1200); }
-document.getElementById('kpAgain').onclick = () => { soundOut()?.resume(); klokPauseEl.hidden = true; if (!game.on || game.mode !== 'klok') return; klok.done = 0; klokProg(); if (glbActions.staa) runAnim('staa'); klokAsk(); };
+  setTimeout(() => { if (klok.phase !== 'pause') return; if (klok.skateOpen) kidSay(T('Flot! Nu er klokken ti, og skateparken er åben. Skal vi ud og skate?', 'Well done! It’s ten o’clock and the skate park is open. Shall we go skating?'), ['klok-pause-skate']);
+    else kidSay(T('Flot! Du fandt fem klokkeslæt. Vil du prøve en runde til?', 'Well done! You found five times. Shall we do one more round?'), ['klok-pause']); }, 1200); }
+document.getElementById('kpAgain').onclick = () => { soundOut()?.resume(); klokPauseEl.hidden = true; if (!game.on || game.mode !== 'klok') return; klok.done = 0; klok.skateOpen = false; klokProg(); if (glbActions.staa) runAnim('staa'); klokAsk(); };
 document.getElementById('kpDone').onclick = () => { klokPauseEl.hidden = true; stopGame(); };
+// (the skateboard: out of Lær klokken and into the skateboard game, in the skate park)
+document.getElementById('kpSkate').onclick = () => { soundOut()?.resume(); klokPauseEl.hidden = true; klok.skateOpen = false; stopGame();
+  const i = (WORLDS.skate || []).findIndex(w => w[0] === 'skatepark'); if (i >= 0) { worldsOf('skate').now = i; saveScore(); }
+  game.again = false; setTimeout(() => document.querySelector('[data-game="skate"]')?.click(), 60); };
 const klokNum = h => ((h - 1) % 12 + 12) % 12 + 1;
 // (a time, in quarters: 12.5 is half past twelve - "halv et" - and so on)
 const klokHM = t => { const q = Math.round(t * 4) / 4; return [klokNum(Math.floor(q)), Math.round((q - Math.floor(q)) * 60) % 60]; };
@@ -8279,9 +8506,9 @@ function freeCamSoon() { freeCamStart(); requestAnimationFrame(() => requestAnim
 // zoomed, and the pinch seemed not to work. So the camera is set where the game wants it, the figure's place on the
 // screen is noted, and then the camera is moved to look at the figure, the picture pushed sideways to keep it there)
 function freeCamStart() { if (!game.on) return; const [cx, cy, cz, tx, ty, tz] = MODES[game.mode].cam(wideCam()); camera.clearViewOffset(); camera.position.set(cx, cy, cz); controls.target.set(tx, ty, tz); camera.lookAt(controls.target);
-  const fx = holder.position.x; if (Math.abs(tx - fx) > .01) { camera.updateMatrixWorld(); const ndc = new THREE.Vector3(fx, ty, tz).project(camera).x; camera.position.x -= tx - fx; controls.target.x = fx; camera.lookAt(controls.target); const W = 100 * camera.aspect; camera.setViewOffset(W, 100, -ndc * W / 2, 0, W, 100); } controls.enabled = true; controls.maxDistance = game.mode === 'tog' ? 18 : 12; game.freeCam = true; }
+  const fx = holder.position.x; if (Math.abs(tx - fx) > .01) { camera.updateMatrixWorld(); const ndc = new THREE.Vector3(fx, ty, tz).project(camera).x; camera.position.x -= tx - fx; controls.target.x = fx; camera.lookAt(controls.target); const W = 100 * camera.aspect; camera.setViewOffset(W, 100, -ndc * W / 2, 0, W, 100); } controls.enabled = true; controls.maxDistance = game.mode === 'tog' ? 18 : game.mode === 'tal' ? 40 : 12; game.freeCam = true; }
 addEventListener('resize', () => { if (game.on && game.freeCam) freeCamStart(); });
-function klokStart() { adaptReset(); klokBuild(); freeCamSoon(); bgNear.hidden = true; /* (only the blurred picture over the whole screen - the sharp one stood out to the left, the figure in the middle; the user 30-11-2026) */ klok.el.hidden = false; klok.mini.hidden = false; klok.el.classList.toggle('easy', klokEasy()); klok.el.classList.toggle('practice', klokPractice()); showVoiceBtns(); Object.assign(klok, { t: 12, to: 12, last: 0, phase: '', tries: 0, wave: 0, settle: -1, drag: false, done: 0 }); klokHands(); klokProg(); klokPauseEl.hidden = true;
+function klokStart() { adaptReset(); klokBuild(); freeCamSoon(); bgNear.hidden = true; /* (only the blurred picture over the whole screen - the sharp one stood out to the left, the figure in the middle; the user 30-11-2026) */ klok.el.hidden = false; klok.mini.hidden = false; klok.el.classList.toggle('easy', klokEasy()); klok.el.classList.toggle('practice', klokPractice()); showVoiceBtns(); Object.assign(klok, { t: 12, to: 12, last: 0, phase: '', tries: 0, wave: 0, settle: -1, drag: false, done: 0, story: '', skateOpen: false }); klokHands(); klokProg(); klokPauseEl.hidden = true;
   for (const id of ['staa', GAME.cheer]) loadMove(id); loadMove('vink').then(() => { if (game.on && game.mode === 'klok' && klok.phase === 'ask') { runAnim('vink'); klok.wave = 1.8; } });
   // (a welcome first, then the first question - the user, 29-11-2026. Not when only the level was changed: then the game is
   // started again at once, within a moment of stopping)
@@ -8292,13 +8519,16 @@ function klokAsk(quiet) { const mins = klokCfg().mins; let w, n = 0; klok.el.cla
   if (klokPractice()) { const h0 = Math.floor(Math.round(klok.to * 4) / 4 + 1e-6); klok.to = h0; let m; do m = mins[Math.floor(Math.random() * mins.length)]; while (++n < 20 && m === klokHM(klok.last)[1]); w = h0 + m / 60; }
   else if (klok.again != null && --klok.againIn <= 0 && mins.includes(klokHM(klok.again)[1]) && !klokSame(klok.again, klok.to)) { w = klok.again; klok.again = null; }
   else do { const h = 1 + Math.floor(Math.random() * 12), m = mins[n < 6 ? Math.floor(Math.random() * mins.length) : 0]; w = h + m / 60; n++; } while (n < 40 && (klokSame(w, klok.last) || klokSame(w, klok.to)));
+  // (Skateparken åbner kl. 10 - LP-003 spil 3, the owner 02-12-2026: the time means something. The last clock of a round is
+  // the skate park opening at ten; found, the pause offers the skateboard and the figure goes skating in the park)
+  klok.story = KLOK_ROUNDS && !klokPractice() && (klok.done || 0) === KLOK_ROUND - 1 ? 'skate' : ''; if (klok.story) w = 10;
   const wm = klokHM(w)[1];
   Object.assign(klok, { want: w, phase: 'ask', tries: 0, idle: 0, settle: -1 }); klok.nums.forEach(x => x?.classList.remove('ok', 'no', 'help')); klok.qs.forEach(x => x?.classList.remove('help'));
   // (the short hand alone at the easiest level - LP-003, clock step 4, 30-11-2026: the hour hand is learned first, the long
   // red hand comes at the next levels)
   klok.min.style.display = klokEasy() ? 'none' : '';
-  klok.mini.classList.remove('ros'); if (klokPractice()) document.getElementById('klokDig').innerHTML = cakeSvg(wm); else document.getElementById('klokDig').textContent = klokDigital(w); document.getElementById('klokDay').textContent = ''; if (!quiet) klokAskSay(); }
-function klokAskSay() { if (klok.phase !== 'ask') return; if (klokPractice()) { const m = klokHM(klok.want)[1]; kidSay(T(...KLOK_CAKE[m]), ['ovelse-' + m]); return; } const [txt, keys] = klokWords(klok.want);
+  klok.mini.classList.remove('ros'); if (klokPractice()) document.getElementById('klokDig').innerHTML = cakeSvg(wm); else document.getElementById('klokDig').textContent = klokDigital(w); document.getElementById('klokDay').textContent = klok.story ? '🛹' : ''; if (!quiet) klokAskSay(); }
+function klokAskSay() { if (klok.phase !== 'ask') return; if (klok.story === 'skate') { kidSay(T('Skateparken åbner klokken ti. Kan du stille uret til ti?', 'The skate park opens at ten o’clock. Can you set the clock to ten?'), ['klok-skate']); return; } if (klokPractice()) { const m = klokHM(klok.want)[1]; kidSay(T(...KLOK_CAKE[m]), ['ovelse-' + m]); return; } const [txt, keys] = klokWords(klok.want);
   // (only the time - "Klokken tre", "Halv fire" - not "Kan du finde …" first; the user, 29-11-2026)
   kidSay(txt.charAt(0).toUpperCase() + txt.slice(1) + '.', keys); }
 // (the hands always go forwards, as time does - quickly, so a long way round is not long to wait for)
@@ -8332,7 +8562,7 @@ function klokShow() { adaptMiss(); const w = klok.want; klok.phase = 'show'; klo
 function klokHelp() { const [h, m] = klokHM(klok.want); if (!klokPractice()) klok.nums[m >= 30 ? klokNum(h) : h]?.classList.add('help'); if (!klokEasy()) klok.qs[m]?.classList.add('help'); }
 function klokRight() { if (!klok.tries) adaptRight(KLOK_STEPS[learnLvl()].length - 1); const [h, m] = klokHM(klok.want); learnLog('klok', ({ 0: 'hele', 30: 'halv', 15: 'kvart-over', 45: 'kvart-i' })[m] || 'hele', !klok.tries); klok.phase = 'right'; klok.wait = 2.6; klok.max = 10; klok.last = klok.want; klok.nums.forEach(x => x?.classList.remove('help')); klok.qs.forEach(x => x?.classList.remove('help'));
   klok.nums[h]?.classList.add('ok'); klok.mini.classList.add('ros'); sfx('ding'); sfx('ding', .14); addStars(1); runAnim(GAME.cheer); klok.wave = 0; if (KLOK_ROUNDS) { klok.done = (klok.done || 0) + 1; klokProg(); }
-  const day = m === 0 && KLOK_DAY[h]; document.getElementById('klokDay').textContent = day ? day[0] : ''; const [txt, keys] = klokWords(klok.want);
+  const day = m === 0 && KLOK_DAY[h]; document.getElementById('klokDay').textContent = klok.story ? '🛹' : day ? day[0] : ''; if (klok.story === 'skate') klok.skateOpen = true; const [txt, keys] = klokWords(klok.want);
   // (said a moment after the dings, not under them, and the next question only once it is said - the user, 29-11-2026: a short
   // word after the right answer was hard to hear)
   // (only "Ja, flot!" and straight on to the next - the user, 29-11-2026: not "Ja, flot! Den er …" as well; the time stays
@@ -8363,23 +8593,28 @@ const navn = { el: document.getElementById('navnGame'), sign: document.getElemen
 function kidSayWait(text, keys) { return new Promise(res => { let ok = false; const end = () => { if (!ok) { ok = true; res(); } }; setTimeout(end, Math.max(900, text.length * 170)); kidSay(text, keys, end); }); }
 const navnLetter = ch => { const l = ch.toLowerCase(); return LANG === 'en' ? l.toUpperCase() : NAVN_LETTERS[l] || l; };
 function navnSign() { const n = nameInput.value.trim(); navn.sign.innerHTML = ''; document.getElementById('navnWrite').hidden = !/\p{L}/u.test(n); navn.sign.classList.toggle('empty', !n);
+  navn.sign.style.setProperty('--k', Math.min(1, 7 / Math.max(1, [...n].length)).toFixed(3));
   if (!n) { navn.sign.textContent = '✏️ ?'; return; }
   [...n].forEach((ch, i) => { const b = document.createElement('button'); b.className = 'navn-l'; b.textContent = ch.toUpperCase(); b.style.setProperty('--c', NAVN_COLS[i % NAVN_COLS.length]); b.setAttribute('aria-label', ch);
     // (a tap on a block: the letter's name and then its sound - »æs … sss« - where the voice has the sounds recorded; LP-003,
     // Mit navn med lyde, 1-12-2026: the name and the sound learned together. The spelling itself says the names only)
-    if (/\p{L}/u.test(ch)) b.onclick = () => { soundOut()?.resume(); navn.token++; navnLight(i); const l = ch.toLowerCase(), snd = VOICE_SOUNDS[voiceKind] && /^[a-zæøå]$/.test(l);
-      kidSay(navnLetter(ch), snd ? ['bogstav-' + l, 'lyd-' + l] : ['bogstav-' + l]); }; navn.sign.append(b); }); }
+    if (/\p{L}/u.test(ch)) b.onclick = () => { soundOut()?.resume(); navn.cut = (navn.cut || 0) + 1; navnLight(i); const l = ch.toLowerCase(), snd = VOICE_SOUNDS[voiceKind] && /^[a-zæøå]$/.test(l);
+      kidSay(navnLetter(ch), snd ? ['bogstav-' + l, 'lyd-' + l] : ['bogstav-' + l]); }; navn.sign.append(b); }); navnFit(); }
+// (the test 03-12-2026, iPhone: a long name ran out of the panel - the blocks shrink until the name fits the width)
+function navnFit() { const el = navn.sign, w = el.clientWidth, a = el.firstElementChild, z = el.lastElementChild; if (!w || !a || a === z) return;
+  const used = z.getBoundingClientRect().right - a.getBoundingClientRect().left; if (used <= w + 1) return; el.style.setProperty('--k', (parseFloat(el.style.getPropertyValue('--k')) * w / used * .96).toFixed(3)); }
 function navnLight(i, all) { navn.sign.querySelectorAll('.navn-l').forEach((b, k) => { b.classList.toggle('on', all || k === i); if (k === i) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); } }); }
-async function navnSpell(quick) { const n = nameInput.value.trim(), t = ++navn.token; soundOut()?.resume();
+async function navnSpell(quick) { const n = nameInput.value.trim(), t = ++navn.token, cut = navn.cut || 0; soundOut()?.resume();
+  // (a tap on a letter of the sign stops only the spelling - the test 03-12-2026: it took the task and the ▶ away with it)
   if (!n) { showRec('Skriv dit navn først ✏️'); nameInput.classList.remove('nudge'); void nameInput.offsetWidth; nameInput.classList.add('nudge'); kidSay(T('Skriv dit navn, så staver vi det sammen!', "Write your name, and we'll spell it together!")); return; }
   navnSign(); const chars = [...n]; if (navnCfg().miss || (navnCfg().build && !navnCfg().model)) quick = true;
-  for (let i = 0; i < chars.length && !quick; i++) { if (!/\p{L}/u.test(chars[i])) continue; navnLight(i); await kidSayWait(navnLetter(chars[i]), ['bogstav-' + chars[i].toLowerCase()]); if (t !== navn.token || !game.on) return; await new Promise(r => setTimeout(r, 140)); }
+  for (let i = 0; i < chars.length && !quick; i++) { if (!/\p{L}/u.test(chars[i])) continue; navnLight(i); if ((navn.cut || 0) !== cut) break; await kidSayWait(navnLetter(chars[i]), ['bogstav-' + chars[i].toLowerCase()]); if (t !== navn.token || !game.on) return; if ((navn.cut || 0) !== cut) break; await new Promise(r => setTimeout(r, 140)); }
   navnLight(-1, true); if (glbActions[GAME.cheer]) runAnim(GAME.cheer); navn.wave = 2.6; const own = voiceFor(n);
   if (!navn.done.has(n.toLowerCase())) { navn.done.add(n.toLowerCase()); learnLog('navn', 'stavet', true); addStars(1); sfx('ding'); sfx('ding', .14); }
   await new Promise(r => setTimeout(r, 300)); if (t === navn.token && game.on) await Promise.race([greetName(n, own), new Promise(r => setTimeout(r, 5000))]);
   // (the owner 02-12-2026: on Mellem and Svær the task came only after a tap on ✓ - on the iPad the greeting could stay
   // waiting when the spelling started by itself after the 4 seconds; the task now comes at the latest 5 seconds after)
-  if (t === navn.token && game.on && game.mode === 'navn' && learnLvl() > 0) setTimeout(() => { if (t === navn.token) navnTask(); }, 500); }
+  if (t === navn.token && game.on && game.mode === 'navn') setTimeout(() => { if (t === navn.token) navnTask(); }, 500); }
 function navnStart() { freeCamSoon(); bgNear.hidden = true; /* (only the blurred picture, as in Lær klokken) */ navn.el.hidden = false; navn.home ??= [navn.box.parentNode, navn.box.nextSibling]; navn.el.insertBefore(navn.box, navn.el.querySelector('.navn-voices')); navn.box.hidden = false; showVoiceBtns(); adaptReset(); navnTaskClear(); navnSign(); showRec(); navn.wave = 0;
   for (const id of ['staa', GAME.cheer]) loadMove(id); loadMove('vink').then(() => { if (game.on && game.mode === 'navn') { runAnim('vink'); navn.wave = 1.8; } });
   // (a welcome first - the user, 29-11-2026, as in Lær klokken - then the name spelled, if there is one)
@@ -8398,14 +8633,31 @@ nameInput.addEventListener('input', () => { if (game.on && game.mode === 'navn')
 // child finds the same letter below: the first letter is asked as before, the others are shown, not counted - »the second
 // letter« is a word a child of 3-6 can't yet use (LP-003: recognising before recalling). Svær - first one letter missing in
 // the name, then the whole name put together with and without the model. The place asked changes every round)
-const NAVN_STEPS = [[{}], [{ pick: 2 }, { pick: 3 }, { pick: 4 }], [{ miss: 3 }, { miss: 4 }, { build: true, model: true }, { build: true }]];
+const NAVN_STEPS = [[{ find: 2 }, { find: 3 }], [{ pick: 2 }, { pick: 3 }, { pick: 4 }], [{ miss: 3 }, { miss: 4 }, { build: true, model: true }, { build: true }]];
 const navnCfg = () => { const l = NAVN_STEPS[learnLvl()]; return l[Math.min(adapt.step, l.length - 1)]; };
 const navnPickEl = document.getElementById('navnPick'), NAVN_ABC = [...'abdefghijklmnoprstuvyæøå'];
 const navnMix = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-function navnTaskClear() { navnPickEl.hidden = true; navnPickEl.innerHTML = ''; navn.task = null; }
+function navnTaskClear() { navnPickEl.hidden = true; navnPickEl.innerHTML = ''; navn.task = null; navn.sign.classList.remove('hide'); }
+// (Find dit navn - LP-003 name step 1: the other names on the cards - common Danish children's names. Never one with the same
+// first letter as the child's, so the first letter alone tells them apart; a length near the child's name)
+const NAVN_OTHERS = ['ALMA', 'NOAH', 'IDA', 'EMIL', 'FREJA', 'OSKAR', 'KARLA', 'VILLUM', 'ELLA', 'LUCAS', 'AGNES', 'VICTOR', 'CLARA', 'MALTHE', 'LILY', 'ALFRED', 'JOSEFINE', 'AUGUST', 'MAJA', 'OLIVER', 'SOFIE', 'HUGO', 'BELLA', 'THEO', 'NORA', 'ANTON', 'ROSA', 'WILLIAM', 'PETRA', 'JAKOB', 'GRY', 'BO'];
+function navnCard(name, own) { const b = document.createElement('button'); b.className = 'navn-card'; b.dataset.own = own ? '1' : ''; b.setAttribute('aria-label', name);
+  b.innerHTML = [...name.toUpperCase()].map((ch, i) => `<span style="--c:${NAVN_COLS[i % NAVN_COLS.length]}">${ch.replace(/[<>&]/g, '')}</span>`).join(''); return b; }
+function navnFindPick(b) { const k = navn.task; if (!k || k.t !== navn.token) return; soundOut()?.resume();
+  if (!b.dataset.own) { b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); kidSay(T('Prøv igen.', 'Try again.'), ['proev-igen-kort']);
+    if (++k.tries >= 2) { if (!k.helped) adaptMiss(); k.helped = true; navnPickEl.querySelector('.navn-card[data-own="1"]')?.classList.add('help'); } return; }
+  navnPickEl.querySelectorAll('.navn-card').forEach(x => { x.classList.remove('help'); if (x !== b) x.disabled = true; }); b.classList.add('on'); sfx('ding'); navnWin(); }
 function navnBlock(ch, c) { const b = document.createElement('button'); b.className = 'navn-l'; b.textContent = ch.toUpperCase(); b.dataset.l = ch.toLowerCase(); b.style.setProperty('--c', NAVN_COLS[c % NAVN_COLS.length]); b.setAttribute('aria-label', ch); return b; }
-function navnTask() { navnTaskClear(); const n = nameInput.value.trim(), cfg = navnCfg(); if (!n || !learnLvl() || !game.on || game.mode !== 'navn') return;
+function navnTask() { navnTaskClear(); const n = nameInput.value.trim(), cfg = navnCfg(); if (!n || !game.on || game.mode !== 'navn') return;
   const chars = [...n], idx = chars.map((ch, i) => /\p{L}/u.test(ch) ? i : -1).filter(i => i >= 0); if (!idx.length) return;
+  // (Find dit navn: the sign is hidden while the child looks - else it is only matching two pictures. The own name among
+  // other names with another first letter and about the same length)
+  if (cfg.find) { const up = n.toUpperCase(), f = up[0], len = [...up].length;
+    const others = navnMix(NAVN_OTHERS.filter(o => o[0] !== f && o !== up)).sort((a, b) => Math.abs(a.length - len) - Math.abs(b.length - len)).slice(0, 6);
+    const pick = navnMix(others).filter((o, i, a) => a.findIndex(x => x[0] === o[0]) === i).slice(0, cfg.find - 1);
+    navn.task = { cfg, idx, pos: idx[0], one: 0, at: 0, tries: 0, helped: false, t: navn.token }; navn.sign.classList.add('hide');
+    navnMix([[n, true], ...pick.map(o => [o, false])]).forEach(([name, own]) => { const b = navnCard(name, own); b.onclick = () => navnFindPick(b); navnPickEl.append(b); });
+    kidSay(T('Kan du finde dit navn?', 'Can you find your name?'), ['navn-find']); navnPickEl.hidden = false; return; }
   const one = cfg.pick || cfg.miss;
   // (the place asked: the first letter now and then, else another - never the same place twice in a row)
   let pos = idx[0]; if (one && idx.length > 1) { const free = idx.filter(i => i !== navn.lastPos); pos = Math.random() < .3 && navn.lastPos !== idx[0] ? idx[0] : free[Math.floor(Math.random() * free.length)]; }
@@ -8431,7 +8683,7 @@ function navnPick(b) { const k = navn.task; if (!k || k.t !== navn.token) return
   if (k.one) { b.classList.add('on'); navnLight(at); navnPickEl.querySelectorAll('.navn-l').forEach(x => { if (x !== b) x.disabled = true; }); return navnWin(); }
   b.disabled = true; navnLight(at); if (++k.at >= k.idx.length) navnWin(); }
 function navnWin() { const k = navn.task, t = navn.token; navn.task = null;
-  learnLog('navn', k.cfg.pick ? (k.pos === k.idx[0] ? 'foerste' : 'lyser') : k.cfg.miss ? 'mangler' : k.cfg.model ? 'saml-model' : 'saml', !k.helped); if (!k.helped) adaptRight(NAVN_STEPS[learnLvl()].length - 1);
+  navn.sign.classList.remove('hide'); learnLog('navn', k.cfg.find ? 'fundet' : k.cfg.pick ? (k.pos === k.idx[0] ? 'foerste' : 'lyser') : k.cfg.miss ? 'mangler' : k.cfg.model ? 'saml-model' : 'saml', !k.helped); if (!k.helped) adaptRight(NAVN_STEPS[learnLvl()].length - 1);
   addStars(1); sfx('ding', .14); try { celebrate(); } catch (e) {} if (glbActions[GAME.cheer]) runAnim(GAME.cheer); navn.wave = 2.6;
   setTimeout(() => { if (t !== navn.token || !game.on || game.mode !== 'navn') return; navnSign(); navnLight(-1, true); navnPickEl.innerHTML = '';
     const a = document.createElement('button'); a.className = 'navn-l again'; a.textContent = '▶'; a.setAttribute('aria-label', T('En gang til', 'Once more'));
@@ -8491,7 +8743,7 @@ document.getElementById('navnWrite').onclick = ndOpen;
 function typedLetter(ch, i) { if (!sound.voice) return; if (game.on && game.mode === 'navn') setTimeout(() => navnLight(i), 0); kidSay(navnLetter(ch), ['bogstav-' + ch.toLowerCase()]); }
 // (the little faces choosing the voice - in Lær klokken and Mit navn: the same choice in both)
 function showVoiceBtns() { for (const b of document.querySelectorAll('[data-voice]')) b.classList.toggle('on', b.dataset.voice === voiceKind); }
-for (const b of document.querySelectorAll('[data-voice]')) b.onclick = () => { soundOut()?.resume(); setVoiceKind(b.dataset.voice); showVoiceBtns(); if (game.on && game.mode === 'klok') klokAskSay(); else if (game.on && game.mode === 'tog') togSaySound(); else if (game.on && game.mode === 'navn') kidSay(T('Hej! Det er mig, der taler nu.', "Hi! It's me talking now.")); };
+for (const b of document.querySelectorAll('[data-voice]')) b.onclick = () => { soundOut()?.resume(); setVoiceKind(b.dataset.voice); showVoiceBtns(); if (game.on && game.mode === 'klok') klokAskSay(); else if (game.on && game.mode === 'tog') togSay(); else if (game.on && game.mode === 'tal') talSay(); else if (game.on && game.mode === 'ord') ordSay(); else if (game.on && game.mode === 'dag') dagSay(); else if (game.on && game.mode === 'navn') kidSay(T('Hej! Det er mig, der taler nu.', "Hi! It's me talking now.")); };
 // ---- Bogstavtoget (LP-003, the user 1-12-2026: an alphabet game with the letters' sounds). A toy train from Meshy - a
 // locomotive and three open flatbed wagons - comes in on its rails behind the figure; the voice says something, and the
 // child taps the letter among the big buttons; the right letter stands up on the wagon as a thick 3D letter. The full
@@ -8573,7 +8825,7 @@ function togLettersClear() { for (const g of tog.cars) while (g.children.length 
 function togPut(i, ch, col, quiet) { const g = tog.cars[i]; if (!g) return null; const m = togLetterMesh(ch, col, TOG_P.letter); m.position.y = g.userData.top; m.rotation.y = -.25; m.scale.setScalar(quiet ? TOG_P.letter : .001); g.add(m); if (!quiet) tog.pops.push({ m, t: 0 }); return m; }
 function togMark(i) { if (tog.q) { tog.q.parent?.remove(tog.q); tog.q = null; } if (i < 0) return; tog.q = togPut(i, '?', '#B9B2D6', true); }
 function togSay() { tog.idle = 0; const l = tog.want; if (!l) return;
-  if (tog.kind === 'ord') kidSay(TOG_WORD_SAY[tog.word] || tog.word, ['ord-' + tog.word]);
+  if (tog.kind === 'ord') kidSay('«' + (TOG_WORD_SAY[tog.word] || tog.word) + '»', ['ord-' + tog.word]);
   else if (tog.kind === 'abc') kidSay(tog.row.map((c, i) => i === tog.gap ? '…' : navnLetter(c)).join(', '), tog.row.filter((c, i) => i !== tog.gap).map(c => 'bogstav-' + c));
   else kidSay(navnLetter(l), VOICE_SOUNDS[voiceKind] ? ['lyd-' + l] : ['bogstav-' + l]); }
 function togPick(pool) { const name = [...new Set([...(nameInput.value || '').toLowerCase()].filter(c => pool.includes(c)))].filter(c => !tog.used.has(c));
@@ -8596,7 +8848,7 @@ function togTap(l, b) { if (tog.busy || !game.on) return; soundOut()?.resume(); 
   // (the letter tapped says what it is, then the help: »Prøv igen«, then the question again with the right letter
   // glowing, then the answer)
   const right = tog.opts.querySelector(`[data-l="${tog.want}"]`), left = tog.opts.querySelectorAll('.tog-l:not(:disabled)').length;
-  if (tog.tries >= 3 || (left <= 1 && tog.tries >= 2)) { tog.busy = true; kidSay(navnLetter(l), letterKeys(l), () => { if (t === tog.token) setTimeout(() => togRight(right, false), 250); }); return; }
+  /* (the test 03-12-2026: the glow came never - two wrong taps left one letter, and the answer was shown) */ if (tog.tries >= 3 || left < 1) { tog.busy = true; kidSay(navnLetter(l), letterKeys(l), () => { if (t === tog.token) setTimeout(() => togRight(right, false), 250); }); return; }
   if (tog.tries === 1) kidSay(navnLetter(l) + '. ' + T('Prøv igen.', 'Try again.'), [...letterKeys(l), 'proev-igen-kort']);
   else { right?.classList.add('help'); kidSay(navnLetter(l), letterKeys(l), () => { if (t === tog.token) setTimeout(togSay, 300); }); } }
 function togRight(b, star) { tog.busy = true; const l = tog.want, i = tog.kind === 'abc' ? tog.gap : tog.filled, t = tog.token; tog.want = '';
@@ -8632,6 +8884,284 @@ function togTick(dt) { dt = Math.min(dt, .05); if (tog.wave > 0 && (tog.wave -= 
   // (nothing tapped for a while: the question once more, by itself)
   if (tog.want && !tog.busy && (tog.idle += dt) > 9) togSay(); }
 document.getElementById('togSay').onclick = () => { soundOut()?.resume(); togSay(); };
+// ---- Tæl og hop (LP-003, the owner 02-12-2026: the very first ground of the numbers 0 to 10, for 3 to 6 years - no sums).
+// Eleven number stones right across, 0 to 10, the figure on 0. The child counts or finds a number, and the figure hops
+// along the stones as many as the answer, saying each number it lands on - the number line of Siegler and Ramani (2008):
+// moving along numbered squares and saying them aloud gives a feel for how big numbers are. The levels:
+//   Let    - Tæl dem: 1 to 3 things, then 1 to 5; the child taps each one and the figure counts with it, then »Hvor mange
+//            er der?« - the last number said is the answer (the cardinal rule). The answers show their dots as well
+//   Mellem - Hvor mange er der?: 1 to 5 things, then 0 to 10 - or a die, seen at a glance; the answers only the digits
+//   Svær   - what comes after and before, where there are most, and one more - always with things to see, no sums
+// The help in the framework's three steps: »Prøv igen«, then the things counted together and the right answer glowing,
+// then the answer shown. A star for each found without the answer shown; nothing to lose, no time ----
+const TAL_WORDS = ['nul', 'en', 'to', 'tre', 'fire', 'fem', 'seks', 'syv', 'otte', 'ni', 'ti'], TAL_EN = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+const talWord = n => T(TAL_WORDS[n], TAL_EN[n]);
+const TAL_STEPS = [[{ kind: 'tael', max: 3, n: 2 }, { kind: 'tael', max: 5, n: 3 }],
+  [{ kind: 'hvor', min: 1, max: 5, n: 3 }, { kind: 'hvor', min: 0, max: 10, n: 3, die: true }],
+  [{ kinds: ['efter', 'flest'], n: 3 }, { kinds: ['mere', 'foer', 'efter', 'flest'], n: 3 }]];
+const talCfg = () => { const l = TAL_STEPS[learnLvl()]; return l[Math.min(adapt.step, l.length - 1)]; };
+const TAL_P = Object.assign({ dx: .8 }, window.__tal3), talX = i => (i - 5) * TAL_P.dx;
+// (the die's dots in its 3 x 3 squares)
+const TAL_DIE = { 1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+const tal = { el: document.getElementById('talGame'), things: document.getElementById('talThings'), opts: document.getElementById('talOpts'), token: 0, world: null, at: 0, h: null, face: 0,
+  cfg: null, kind: '', want: -1, n: 0, a: 0, b: 0, die: false, counted: 0, tries: 0, busy: true, phase: '', idle: 0, last: -1, k: 0, col: '#E8384F', wave: 0 };
+const talWait = ms => new Promise(r => setTimeout(r, ms));
+// (the stones: round and flat in the bright colours, each number standing in front of its stone)
+function talWorldBuild() { if (tal.world) return tal.world; const w = tal.world = new THREE.Group();
+  for (let i = 0; i <= 10; i++) { const col = NAVN_COLS[i % NAVN_COLS.length];
+    const st = new THREE.Mesh(new THREE.CylinderGeometry(.33, .35, .1, 32), new THREE.MeshStandardMaterial({ color: col, roughness: .6 })); st.position.set(talX(i), .05, 0); st.receiveShadow = true; w.add(st);
+    const d = togLetterMesh(String(i), '#1E2A5A', .34); d.position.set(talX(i), 0, .58); d.rotation.x = -.25; w.add(d); }
+  return w; }
+// (one hop to a stone - or one big jump, to where the next task starts)
+function talHop(to, big) { return new Promise(res => { const from = holder.position.x, dist = Math.abs(to - tal.at); tal.face = to === tal.at ? 0 : to > tal.at ? Math.PI / 2 : -Math.PI / 2;
+  tal.h = { from, to: talX(to), i: to, t: 0, len: big ? .55 + dist * .03 : .42, up: big ? .4 + dist * .04 : .3, res }; }); }
+function talSay() { tal.idle = 0; if (tal.phase === 'count') { kidSay(T('Kan du tælle dem? Tryk på hver enkelt.', 'Can you count them? Tap each one.'), ['tal-tael']); return; }
+  if (tal.phase !== 'ask') return; const k = tal.kind;
+  if (k === 'efter') kidSay(T(`Hvilket tal kommer efter ${talWord(tal.a)}?`, `Which number comes after ${talWord(tal.a)}?`), ['tal-efter', 'tal-' + tal.a]);
+  else if (k === 'foer') kidSay(T(`Hvilket tal kommer før ${talWord(tal.a)}?`, `Which number comes before ${talWord(tal.a)}?`), ['tal-foer', 'tal-' + tal.a]);
+  else if (k === 'flest') kidSay(T('Hvor er der flest?', 'Where are there the most?'), ['tal-flest']);
+  else if (k === 'mere') kidSay(T('Nu kommer der én til. Hvor mange er der nu?', 'Here comes one more. How many are there now?'), ['tal-en-til']);
+  else kidSay(T('Hvor mange er der?', 'How many are there?'), ['tal-hvor-mange']); }
+function talBall() { const b = document.createElement('button'); b.className = 'tal-t'; b.style.setProperty('--c', tal.col); b.setAttribute('aria-label', T('Tæl', 'Count')); b.onclick = () => talCount(b); return b; }
+function talCard(txt, cls) { const c = document.createElement('div'); c.className = 'tal-card' + (cls ? ' ' + cls : ''); c.textContent = txt; return c; }
+function talDie(n) { const d = document.createElement('div'); d.className = 'tal-die'; d.setAttribute('aria-label', String(n)); for (let c = 0; c < 9; c++) { const i = document.createElement('i'); if (!TAL_DIE[n].includes(c)) i.style.visibility = 'hidden'; d.append(i); } return d; }
+// (the answers: the right one and its neighbours on the number line, in their order - small to big, as on the stones)
+function talOptions(pips) { const w = tal.want, lo = tal.kind === 'tael' ? 1 : 0, n = tal.cfg.n;
+  const near = [-1, 1, -2, 2, 3, -3].map(d => w + d).filter(x => x >= lo && x <= 10).sort(() => Math.random() - .5), opts = [w, ...near.slice(0, n - 1)].sort((a, b) => a - b);
+  tal.opts.innerHTML = ''; opts.forEach((x, i) => { const b = document.createElement('button'); b.className = 'tog-l' + (pips ? ' pips' : ''); b.dataset.n = x; b.style.setProperty('--c', NAVN_COLS[(x * 3 + 1) % NAVN_COLS.length]);
+    b.setAttribute('aria-label', String(x)); b.innerHTML = x + (pips ? `<span class="tal-pips">${'<i></i>'.repeat(x)}</span>` : ''); b.onclick = () => talPick(x, b); tal.opts.append(b); }); }
+async function talAsk() { if (!game.on || game.mode !== 'tal') return; const t = tal.token, cfg = tal.cfg = talCfg();
+  Object.assign(tal, { tries: 0, idle: 0, busy: true, counted: 0, phase: '', die: false }); tal.kind = cfg.kinds ? cfg.kinds[tal.k++ % cfg.kinds.length] : cfg.kind;
+  const rnd = (a, b) => { let x = a; for (let g = 0; g < 9; g++) { x = a + Math.floor(Math.random() * (b - a + 1)); if (x !== tal.last) break; } tal.last = x; return x; };
+  tal.col = NAVN_COLS[Math.floor(Math.random() * NAVN_COLS.length)]; tal.things.innerHTML = ''; tal.opts.innerHTML = ''; let start = 0;
+  if (tal.kind === 'tael') tal.n = tal.want = rnd(1, cfg.max);
+  else if (tal.kind === 'hvor') { tal.die = !!cfg.die && Math.random() < .4; tal.n = tal.want = tal.die ? rnd(1, 6) : rnd(cfg.min, cfg.max); }
+  else if (tal.kind === 'mere') { tal.n = rnd(1, 7); tal.want = tal.n + 1; }
+  else if (tal.kind === 'efter') { tal.a = rnd(0, 9); tal.want = tal.a + 1; start = tal.a; }
+  else if (tal.kind === 'foer') { tal.a = rnd(1, 10); tal.want = tal.a - 1; start = tal.a; }
+  else { do { tal.a = 1 + Math.floor(Math.random() * 6); tal.b = 1 + Math.floor(Math.random() * 6); } while (Math.abs(tal.a - tal.b) < (adapt.step ? 1 : 2)); tal.want = tal.a > tal.b ? 0 : 1; }
+  // (the figure to where the task starts: one big jump - to its number for before and after, else back to 0)
+  if (tal.at !== start) { await talHop(start, true); if (t !== tal.token) return; tal.face = 0; await talWait(250); if (t !== tal.token) return; }
+  if (tal.kind === 'efter' || tal.kind === 'foer') { const c1 = talCard(tal.a), c2 = talCard('?', 'q'); tal.things.append(...(tal.kind === 'efter' ? [c1, c2] : [c2, c1])); }
+  else if (tal.kind === 'flest') [tal.a, tal.b].forEach((n, i) => { const g = document.createElement('button'); g.className = 'tal-group'; g.setAttribute('aria-label', String(n));
+    for (let k = 0; k < n; k++) { const sp = document.createElement('span'); sp.className = 'tal-t'; sp.style.setProperty('--c', tal.col); g.append(sp); } g.onclick = () => talGroup(i, g); tal.things.append(g); });
+  else if (tal.die) tal.things.append(talDie(tal.n));
+  else if (!tal.n) tal.things.append(talCard('', 'tom'));
+  else for (let i = 0; i < tal.n; i++) tal.things.append(talBall());
+  // (one more: the things first, a moment to look at them, then a new one pops in)
+  if (tal.kind === 'mere') { await talWait(1500); if (t !== tal.token) return; const b = talBall(); b.classList.add('new'); tal.things.append(b); tal.n++; sfx('boing'); await talWait(500); if (t !== tal.token) return; }
+  tal.phase = tal.kind === 'tael' ? 'count' : 'ask'; if (tal.phase === 'ask' && tal.kind !== 'flest') talOptions(false);
+  tal.busy = false; talSay(); }
+// (a thing tapped: it gets its number, and the figure says it - counting along. In Let, all counted: the question)
+function talCount(b) { if (tal.busy || b.classList.contains('on') || !['count', 'ask'].includes(tal.phase)) return; soundOut()?.resume(); tal.idle = 0;
+  tal.counted++; b.classList.add('on'); b.textContent = tal.counted; kidSay(talWord(tal.counted), ['tal-' + tal.counted]);
+  if (tal.phase === 'count' && tal.counted >= tal.n) { tal.busy = true; const t = tal.token; setTimeout(() => { if (t !== tal.token) return; tal.phase = 'ask'; talOptions(true); tal.busy = false; talSay(); }, 1100); } }
+// (the help: the things counted together, one by one, and the right answer glowing)
+async function talHelp() { const t = tal.token, right = tal.opts.querySelector(`[data-n="${tal.want}"]`); tal.busy = true;
+  const balls = [...tal.things.querySelectorAll('.tal-t')];
+  if (balls.length && ['tael', 'hvor', 'mere'].includes(tal.kind)) { balls.forEach(b => { b.classList.remove('on'); b.textContent = ''; }); tal.counted = 0;
+    for (const b of balls) { if (t !== tal.token) return; tal.counted++; b.classList.add('on'); b.textContent = tal.counted; await kidSayWait(talWord(tal.counted), ['tal-' + tal.counted]); } }
+  if (t !== tal.token) return; right?.classList.add('help'); tal.busy = false; talSay(); }
+function talPick(x, b) { if (tal.busy || tal.phase !== 'ask' || !game.on) return; soundOut()?.resume(); tal.idle = 0; const t = tal.token;
+  if (x === tal.want) { talRight(b, true); return; }
+  tal.tries++; b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); b.disabled = true;
+  const right = tal.opts.querySelector(`[data-n="${tal.want}"]`), left = tal.opts.querySelectorAll('.tog-l:not(:disabled)').length;
+  // (the second wrong: the help - the things counted together and the right one glowing - and the child taps it; only a
+  // third wrong shows the answer)
+  if (tal.tries >= 3 || !left) { tal.busy = true; kidSay(talWord(x), ['tal-' + x], () => { if (t === tal.token) setTimeout(() => talRight(right, false), 250); }); return; }
+  if (tal.tries === 1) kidSay(talWord(x) + '. ' + T('Prøv igen.', 'Try again.'), ['tal-' + x, 'proev-igen-kort']);
+  else { adaptMiss(); talHelp(); } }
+function talGroup(i, g) { if (tal.busy || tal.phase !== 'ask' || !game.on) return; soundOut()?.resume(); tal.idle = 0;
+  if (i === tal.want) { talRight(g, true); return; }
+  tal.tries++; g.classList.remove('no'); void g.offsetWidth; g.classList.add('no');
+  if (tal.tries >= 2) { tal.busy = true; const t = tal.token; setTimeout(() => { if (t === tal.token) talRight(tal.things.querySelectorAll('.tal-group')[tal.want], false); }, 700); return; }
+  kidSay(T('Prøv igen.', 'Try again.'), ['proev-igen-kort']); }
+// (found: the figure hops along the stones as many as the answer, saying each number it lands on - then a cheer)
+async function talRight(b, star) { tal.busy = true; tal.phase = 'hop'; const t = tal.token, kind = tal.kind;
+  b?.classList.add('yes'); tal.opts.querySelectorAll('.tog-l').forEach(x => { if (x !== b) x.classList.add('gone'); }); tal.things.querySelectorAll('.tal-group').forEach(x => { if (x !== b) x.classList.add('gone'); });
+  const q = tal.things.querySelector('.tal-card.q'); if (q) { q.textContent = tal.want; q.className = 'tal-card yes'; }
+  if (star) { learnLog('tal', kind, !tal.tries); addStars(1); sfx('ding'); sfx('ding', .14); if (!tal.tries) adaptRight(TAL_STEPS[learnLvl()].length - 1); } else adaptMiss();
+  const to = kind === 'flest' ? Math.max(tal.a, tal.b) : tal.want;
+  await talWait(400); if (t !== tal.token) return;
+  if (to === tal.at) await kidSayWait(T('Nul. Der er ingen.', 'Zero. There are none.'), ['tal-ingen']);
+  while (tal.at !== to) { const nx = tal.at + Math.sign(to - tal.at); await talHop(nx); if (t !== tal.token) return; sfx('boing'); await kidSayWait(talWord(nx), ['tal-' + nx]); if (t !== tal.token) return; }
+  tal.face = 0; if (glbActions[GAME.cheer]) runAnim(GAME.cheer); tal.wave = 2.4; if (star) try { confettiBurst(24); } catch (e) {}
+  await talWait(1800); if (t !== tal.token) return; talAsk(); }
+function talStart() { adaptReset(); freeCamSoon(); bgNear.hidden = true; tal.el.hidden = false; const t = ++tal.token; showVoiceBtns();
+  Object.assign(tal, { at: 0, h: null, face: 0, busy: true, phase: '', k: 0, last: -1, wave: 0 }); tal.things.innerHTML = ''; tal.opts.innerHTML = ''; holder.position.y = 0; scene.add(talWorldBuild());
+  for (const id of ['staa', GAME.cheer]) loadMove(id); loadMove('vink').then(() => { if (t === tal.token && game.on && game.mode === 'tal') { runAnim('vink'); tal.wave = 1.8; } });
+  setTimeout(() => { if (t === tal.token && game.on) talAsk(); }, 900); }
+function talStop() { if (tal.el.hidden) return; bgNear.hidden = bgNow === 'bg-sol'; bgShown = ''; tal.token++; tal.el.hidden = true; tal.phase = ''; tal.h = null; tal.face = 0; kidHush(); if (tal.world) scene.remove(tal.world); holder.position.y = 0; }
+function talTick(dt) { dt = Math.min(dt, .05); if (tal.wave > 0 && (tal.wave -= dt) <= 0 && glbActions.staa) runAnim('staa');
+  const h = tal.h; if (h) { h.t += dt / h.len; const u = Math.min(1, h.t), e = u < .5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u); holder.position.x = h.from + (h.to - h.from) * e; holder.position.y = Math.sin(u * Math.PI) * h.up;
+    if (u >= 1) { holder.position.y = 0; tal.at = h.i; tal.h = null; h.res(); } }
+  // (nothing tapped for a while: the question once more, by itself)
+  if (['count', 'ask'].includes(tal.phase) && !tal.busy && (tal.idle += dt) > 10) talSay(); }
+document.getElementById('talSay').onclick = () => { soundOut()?.resume(); talSay(); };
+// ---- Ordfabrikken (LP-003, the owner 02-12-2026: a spelling game for 3 to 6 years, inside the framework). Only short words
+// spelled as they sound, each one a thing already in MiniMig - the 3D thing comes out on its stand beside the figure, the
+// word's blocks under it, and the child puts the word together letter by letter; each letter says its name as it goes in.
+//   Let    - Stav med: the word in blocks, the next letter glowing; tap them one by one. Then the next letter among two
+//   Mellem - Hvilket bogstav mangler?: one letter missing - first the first letter, then anywhere in the word
+//   Svær   - Byg ordet: the word's letters mixed, put them in order - first with the word faint in the blocks, then without
+// The help in the framework's three steps: »Prøv igen«, then the right letter glowing, then the letter put in. A star for a
+// word made without a letter put in; three words in a row without a wrong tap and the next is a step harder. The thing does
+// a happy jump when its word is done ----
+const ORD_WORDS = [['due', 'by-due.glb', .55], ['hus', 'skate-hus.glb', 1], ['bil', 'ting-bil.glb', .55], ['kat', 'dyr-kat.glb', .8], ['and', 'dyr-and.glb', .7], ['elg', 'sne-elg.glb', 1.15], ['abe', 'dyr-abe.glb', 1],
+  ['fisk', 'hav-blaafisk.glb', .5], ['busk', 'oe-busk.glb', .7], ['sten', 'oe-sten.glb', .45], ['gran', 'sne-gran.glb', 1.3], ['dino', 'ting-dino.glb', .8], ['iglo', 'sne-iglo.glb', .8],
+  ['kanin', 'dyr-kanin.glb', .6], ['bamse', 'ting-bamse.glb', .7], ['palme', 'oe-palme.glb', 1.4]];
+const ORD_STEPS = [[{ kind: 'med', len: [3, 3] }, { kind: 'naeste', len: [3, 3], n: 2 }],
+  [{ kind: 'gab', first: true, len: [3, 4], n: 3 }, { kind: 'gab', len: [3, 4], n: 3 }],
+  [{ kind: 'byg', model: true, len: [3, 4] }, { kind: 'byg', len: [3, 5] }]];
+const ordCfg = () => { const l = ORD_STEPS[learnLvl()]; return l[Math.min(adapt.step, l.length - 1)]; };
+const ORD_P = Object.assign({ x: .55, z: -.2 }, window.__ord3);
+const ord = { el: document.getElementById('ordGame'), word: document.getElementById('ordWord'), opts: document.getElementById('ordOpts'), token: 0, world: null, stand: null, thing: null, models: new Map(),
+  w: '', cfg: null, at: 0, gap: -1, tries: 0, shown: false, errs: 0, busy: true, used: new Set(), idle: 0, wave: 0, pop: 0, spin: 0, gone: 0 };
+// (the cat and the rabbit as the pets are made - rigged, so not cloned: one of each, used again; the monkey as the goalkeeper
+// in Straffespark is read; the rest are plain models, read once and cloned)
+async function ordModel(file, h) { const kind = file.replace('.glb', '');
+  if (kind === 'dyr-kat' || kind === 'dyr-kanin') { if (!ord.models.has(kind)) { const me = makePet(kind); scene.remove(me.group); me.group.visible = true; ord.models.set(kind, Promise.resolve(me.group)); }
+    const g = await ord.models.get(kind); g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.scale.setScalar(h / .7); return g; }
+  if (kind === 'dyr-abe') { if (!ord.models.has(kind)) ord.models.set(kind, readGlb('dyr-abe.glb', 'dyr-abe.jpg').then(({ inner }) => { const g = new THREE.Group(); g.add(inner); inner.updateMatrixWorld(true);
+      const b = new THREE.Box3().setFromObject(inner), k = 1 / Math.max(.01, b.max.y - b.min.y); inner.scale.multiplyScalar(k); inner.position.y -= b.min.y * k; return g; })
+      /* (offline, the test 03-12-2026: the word without the thing, not the game stuck) */ .catch(() => { ord.models.delete(kind); return new THREE.Group(); }));
+    const g = await ord.models.get(kind); g.scale.setScalar(h); return g; }
+  if (!ord.models.has(file)) ord.models.set(file, togModel(file, 1)); const m = (await ord.models.get(file)).clone(); m.scale.setScalar(h); return m; }
+// (the stand: a round, low pedestal in the game's yellow, the thing on top of it turning slowly)
+function ordWorldBuild() { if (ord.world) return ord.world; const w = ord.world = new THREE.Group();
+  const st = ord.stand = new THREE.Mesh(new THREE.CylinderGeometry(.5, .56, .16, 40), new THREE.MeshStandardMaterial({ color: '#FFC233', roughness: .5 })); st.position.set(ORD_P.x, .08, ORD_P.z); st.receiveShadow = st.castShadow = true; w.add(st);
+  return w; }
+const ordWord = () => ORD_WORDS.find(x => x[0] === ord.w);
+function ordSay() { ord.idle = 0; if (!ord.w) return; const w = ord.w, k = ord.cfg?.kind;
+  if (k === 'gab') kidSay('«' + w + '». ' + T('Hvilket bogstav mangler?', 'Which letter is missing?'), ['ord-' + w, 'navn-mangler']);
+  else if (k === 'byg') kidSay(T(`Kan du bygge ordet ${w}?`, `Can you build the word «${w}»?`), ['ordf-byg', 'ord-' + w]);
+  else kidSay(T(`Lad os stave til ${w}.`, `Let's spell «${w}».`), ['ordf-stav', 'ord-' + w]); }
+function ordBlocks() { ord.word.innerHTML = ''; [...ord.w].forEach((ch, i) => { const b = document.createElement('button'); b.className = 'ord-b'; b.textContent = ch.toUpperCase(); b.dataset.i = i;
+  b.style.setProperty('--c', NAVN_COLS[i % NAVN_COLS.length]); b.setAttribute('aria-label', ch); b.onclick = () => ordBlockTap(i, b); ord.word.append(b); }); }
+const ordBlock = i => ord.word.children[i];
+// (the letters to choose: the right one and others not too near it in sound or look)
+function ordChoices(want, n) { const opts = [want], rest = navnMix(TOG_ALL.filter(c => !togNear(c, want) && !'cqwxyzæøå'.includes(c)));
+  for (const c of rest) { if (opts.length >= n) break; if (!opts.some(o => togNear(o, c))) opts.push(c); } return navnMix(opts); }
+function ordOptBtn(l, i, onTap) { const b = document.createElement('button'); b.className = 'tog-l'; b.textContent = l.toUpperCase(); b.dataset.l = l; b.style.setProperty('--c', NAVN_COLS[(i * 3 + 1) % NAVN_COLS.length]); b.setAttribute('aria-label', l); b.onclick = () => onTap(l, b); ord.opts.append(b); return b; }
+async function ordAsk() { if (!game.on || game.mode !== 'ord') return; const t = ord.token, cfg = ord.cfg = ordCfg();
+  Object.assign(ord, { busy: true, at: 0, gap: -1, tries: 0, shown: false, errs: 0, idle: 0, helped: false }); ord.word.innerHTML = ''; ord.opts.innerHTML = '';
+  let pool = ORD_WORDS.filter(x => x[0].length >= cfg.len[0] && x[0].length <= cfg.len[1] && !ord.used.has(x[0])); if (!pool.length) { ord.used.clear(); pool = ORD_WORDS.filter(x => x[0].length >= cfg.len[0] && x[0].length <= cfg.len[1] && x[0] !== ord.w); }
+  const fw = ORD_WORDS.find(x => x[0] === window.__ordNext); if (fw) pool = [fw]; // (a test hook: window.__ordNext = 'kat')
+  const [w, file, h] = pool[Math.floor(Math.random() * pool.length)]; ord.used.add(w); ord.w = w;
+  // (the thing: out of nothing on its stand, with a little bounce)
+  const m = await ordModel(file, h); if (t !== ord.token) return; if (ord.thing) ord.world.remove(ord.thing); ord.thing = new THREE.Group(); ord.thing.add(m); ord.thing.position.set(ORD_P.x, .16, ORD_P.z); ord.thing.scale.setScalar(.001); ord.world.add(ord.thing); ord.pop = 0; sfx('boing');
+  ordBlocks();
+  if (cfg.kind === 'med') { [...ord.word.children].forEach(b => b.classList.add('model')); ordBlock(0).classList.add('ask'); }
+  else if (cfg.kind === 'naeste') { [...ord.word.children].forEach(b => b.classList.add('slot', 'model')); ordNext(); }
+  else if (cfg.kind === 'gab') { ord.gap = cfg.first ? 0 : Math.floor(Math.random() * w.length); [...ord.word.children].forEach((b, i) => b.classList.add(i === ord.gap ? 'slot' : 'on')); ordBlock(ord.gap).classList.add('ask');
+    ordChoices(w[ord.gap], cfg.n).forEach((l, i) => ordOptBtn(l, i, ordPick)); }
+  else { [...ord.word.children].forEach(b => { b.classList.add('slot'); if (cfg.model) b.classList.add('model'); }); ordBlock(0).classList.add('ask');
+    const extra = ordChoices(w[0], 6).find(c => !w.includes(c)) || 'o'; navnMix([...w, extra]).forEach((l, i) => ordOptBtn(l, i, ordPick)); }
+  await talWait(500); if (t !== ord.token) return; ord.busy = false; ordSay(); }
+// (Let, the next letter among two)
+function ordNext() { ord.opts.innerHTML = ''; [...ord.word.children].forEach(b => b.classList.remove('ask')); ordBlock(ord.at).classList.add('ask'); ordChoices(ord.w[ord.at], ord.cfg.n).forEach((l, i) => ordOptBtn(l, i, ordPick)); }
+// (Stav med: a tap on a block - the glowing one goes on; another just says its letter)
+function ordBlockTap(i, b) { if (ord.busy || !game.on || ord.cfg?.kind !== 'med') { if (!ord.busy && b.classList.contains('on')) kidSay(navnLetter(ord.w[i]), letterKeys(ord.w[i])); return; } soundOut()?.resume(); ord.idle = 0;
+  if (i !== ord.at) { kidSay(navnLetter(ord.w[i]), letterKeys(ord.w[i])); ordBlock(ord.at).classList.remove('ask'); void ordBlock(ord.at).offsetWidth; ordBlock(ord.at).classList.add('ask'); return; }
+  ordPut(i); }
+// (a letter in its place: the block lit, its name said)
+function ordPut(i) { const b = ordBlock(i); b.classList.remove('slot', 'model', 'ask'); b.classList.add('on', 'pop'); sfx('ding'); kidSay(navnLetter(ord.w[i]), ['bogstav-' + ord.w[i]]); ord.tries = 0;
+  const k = ord.cfg.kind; if (k === 'gab') { ordDone(); return; }
+  ord.at = i + 1; if (ord.at >= ord.w.length) { ordDone(); return; }
+  if (k === 'naeste') { ord.busy = true; const t = ord.token; setTimeout(() => { if (t !== ord.token) return; ordNext(); ord.busy = false; }, 650); }
+  else ordBlock(ord.at).classList.add('ask'); }
+function ordPick(l, b) { if (ord.busy || !game.on) return; soundOut()?.resume(); ord.idle = 0; const i = ord.cfg.kind === 'gab' ? ord.gap : ord.at, want = ord.w[i];
+  if (l === want) { if (ord.cfg.kind === 'byg') b.classList.add('used'); else ord.opts.querySelectorAll('.tog-l').forEach(x => { if (x !== b) x.classList.add('gone'); }); b.classList.add('yes'); b.classList.remove('help'); ordPut(i); return; }
+  ord.tries++; ord.errs++; b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); if (ord.cfg.kind !== 'byg') b.disabled = true;
+  const right = [...ord.opts.querySelectorAll('.tog-l')].find(x => x.dataset.l === want && !x.classList.contains('used'));
+  // (the third wrong: the letter put in for the child)
+  // (the test 03-12-2026: with two letters the first wrong one put the answer in at once - no »Prøv igen«, no star)
+  if (ord.tries >= 3 || (ord.cfg.kind !== 'byg' && ord.opts.querySelectorAll('.tog-l:not(:disabled)').length < 1)) { ord.busy = true; ord.shown = true; const t = ord.token;
+    kidSay(navnLetter(l), letterKeys(l), () => { if (t !== ord.token) return; ord.busy = false; if (right) { right.classList.add(ord.cfg.kind === 'byg' ? 'used' : 'yes'); } ordPut(i); }); return; }
+  if (ord.tries === 1) kidSay(navnLetter(l) + '. ' + T('Prøv igen.', 'Try again.'), [...letterKeys(l), 'proev-igen-kort']);
+  else { if (!ord.helped) { ord.helped = true; adaptMiss(); } right?.classList.add('help'); kidSay(navnLetter(l), letterKeys(l)); } }
+// (the word made: the whole word said, the thing jumps for joy, a star)
+async function ordDone() { ord.busy = true; const t = ord.token, w = ord.w; ord.opts.querySelectorAll('.tog-l').forEach(x => x.classList.add('gone'));
+  if (!ord.shown) { learnLog('ord', w, !ord.errs); addStars(1); sfx('ding', .14); if (!ord.errs) adaptRight(ORD_STEPS[learnLvl()].length - 1); } else if (!ord.helped) adaptMiss();
+  await talWait(700); if (t !== ord.token) return;
+  [...ord.word.children].forEach((b, i) => setTimeout(() => { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }, i * 120));
+  ord.jump = 1; if (glbActions[GAME.cheer]) runAnim(GAME.cheer); ord.wave = 2.4; if (!ord.shown) try { confettiBurst(24); } catch (e) {}
+  await kidSayWait('«' + w + '»', ['ord-' + w]); if (t !== ord.token) return;
+  await talWait(1500); if (t !== ord.token) return; ord.gone = 1; await talWait(450); if (t !== ord.token) return; ordAsk(); }
+function ordStart() { adaptReset(); freeCamSoon(); bgNear.hidden = true; ord.el.hidden = false; const t = ++ord.token; showVoiceBtns();
+  Object.assign(ord, { busy: true, w: '', wave: 0, jump: 0, gone: 0 }); ord.used.clear(); ord.word.innerHTML = ''; ord.opts.innerHTML = ''; scene.add(ordWorldBuild()); if (ord.thing) { ord.world.remove(ord.thing); ord.thing = null; }
+  for (const id of ['staa', GAME.cheer]) loadMove(id); loadMove('vink').then(() => { if (t === ord.token && game.on && game.mode === 'ord') { runAnim('vink'); ord.wave = 1.8; } });
+  setTimeout(() => { if (t === ord.token && game.on) ordAsk(); }, 800); }
+function ordStop() { if (ord.el.hidden) return; bgNear.hidden = bgNow === 'bg-sol'; bgShown = ''; ord.token++; ord.el.hidden = true; ord.w = ''; kidHush(); if (ord.world) scene.remove(ord.world); }
+function ordTick(dt) { dt = Math.min(dt, .05); if (ord.wave > 0 && (ord.wave -= dt) <= 0 && glbActions.staa) runAnim('staa');
+  const g = ord.thing; if (g) { g.rotation.y += dt * .5;
+    if (ord.gone > 0) { ord.gone = Math.max(0, ord.gone - dt * 2.6); g.scale.setScalar(Math.max(.001, ord.gone)); if (!ord.gone) { ord.world.remove(g); ord.thing = null; } }
+    else if (ord.pop < 1) { ord.pop = Math.min(1, ord.pop + dt * 2.4); const u = ord.pop; g.scale.setScalar(Math.max(.001, u < .7 ? u / .7 * 1.15 : 1.15 - (u - .7) / .3 * .15)); }
+    if (ord.jump > 0) { ord.jump = Math.max(0, ord.jump - dt * 1.4); const u = 1 - ord.jump; g.position.y = .16 + Math.abs(Math.sin(u * Math.PI * 2)) * .35 * ord.jump; } }
+  if (ord.w && !ord.busy && (ord.idle += dt) > 12) ordSay(); }
+document.getElementById('ordSay').onclick = () => { soundOut()?.resume(); ordSay(); };
+// ---- Min dag (LP-003 spil 2, the owner 02-12-2026: morning, day and evening - before, now and after; the first step to
+// telling the time). The child puts the day's picture cards in order, one after another into the day's places; each card
+// says what MiniMig does, and the sky over the picture goes with the day. All in place, the figure plays the day through
+// from waking to bed, and the day ends with »MiniMig skal i seng«: it goes dark. The levels:
+//   Let    - two cards (first and after), then three (morning, day, evening) - the time of day shown in the places
+//   Mellem - three cards without the time of day, then four with it
+//   Svær   - four and then five cards, with nothing shown in the places
+// Bedtime is always the last card - every day ends there. The help in the framework's three steps: »Prøv igen«, then the
+// right card glowing, then the card put in. A star for a day put in order without a card put in ----
+const DAG_CARDS = { vaagne: ['MiniMig vågner.', 'MiniMig wakes up.', 'vink', 'morgen', '🌅'], morgenmad: ['MiniMig spiser morgenmad.', 'MiniMig eats breakfast.', 'staa', 'morgen', '🌅'],
+  boernehave: ['MiniMig går i børnehave.', 'MiniMig goes to kindergarten.', 'loeb', '', '☀️'], frokost: ['MiniMig spiser frokost.', 'MiniMig eats lunch.', 'staa', '', '☀️'],
+  legeplads: ['MiniMig leger på legepladsen.', 'MiniMig plays at the playground.', 'hop', '', '☀️'], aftensmad: ['MiniMig spiser aftensmad.', 'MiniMig eats dinner.', 'staa', 'aften', '🌇'],
+  bad: ['MiniMig går i bad.', 'MiniMig has a bath.', 'dans', 'aften', '🌇'], historie: ['MiniMig hører en godnathistorie.', 'MiniMig hears a bedtime story.', 'staa', 'nat', '🌙'],
+  sove: ['MiniMig skal i seng.', 'MiniMig goes to bed.', 'staa', 'nat', '🌙'] };
+// (the day in its order: one card from each group at most, so the order is never in doubt; bedtime last)
+const DAG_GROUPS = [['vaagne', 'morgenmad'], ['boernehave'], ['frokost'], ['legeplads'], ['aftensmad'], ['bad', 'historie']];
+const DAG_STEPS = [[{ n: 2, hint: true }, { n: 3, hint: true }], [{ n: 3 }, { n: 4, hint: true }], [{ n: 4 }, { n: 5 }]];
+const dagCfg = () => { const l = DAG_STEPS[learnLvl()]; return l[Math.min(adapt.step, l.length - 1)]; };
+const dag = { el: document.getElementById('dagGame'), slots: document.getElementById('dagSlots'), cards: document.getElementById('dagCards'), sky: document.getElementById('dagSky'), token: 0,
+  want: [], at: 0, tries: 0, errs: 0, shown: false, helped: false, busy: true, idle: 0, wave: 0, first: true };
+function dagSkyTo(k) { dag.sky.className = 'dag-sky' + (k ? ' ' + k : ''); }
+function dagSay() { dag.idle = 0; if (dag.busy && dag.at) return; if (!dag.at) kidSay(dag.first ? T('Hjælp MiniMig med dagen. Hvad sker der først?', 'Help MiniMig with the day. What happens first?') : T('Hvad sker der først?', 'What happens first?'), [dag.first ? 'dag-start' : 'dag-foerst']);
+  else kidSay(T('Og hvad sker der så?', 'And what happens next?'), ['dag-saa']); }
+function dagPick(id, b) { if (dag.busy || !game.on) return; soundOut()?.resume(); dag.idle = 0; const want = dag.want[dag.at];
+  if (id === want) { dagPut(b); return; }
+  dag.tries++; dag.errs++; b.classList.remove('no'); void b.offsetWidth; b.classList.add('no');
+  const right = dag.cards.querySelector(`[data-id="${want}"]`);
+  if (dag.tries >= 3) { dag.shown = true; dagPut(right); return; }
+  if (dag.tries === 1) kidSay(T('Prøv igen.', 'Try again.'), ['proev-igen-kort']);
+  else { if (!dag.helped) { dag.helped = true; adaptMiss(); } right?.classList.add('help'); dagSay(); } }
+// (a card in its place: what MiniMig does said, the sky going with it)
+function dagPut(b) { const id = b.dataset.id, slot = dag.slots.children[dag.at], c = DAG_CARDS[id]; b.classList.add('gone'); dag.tries = 0;
+  slot.innerHTML = `<img src="ikoner/dag-${id}.png" alt="">`; slot.classList.remove('ask'); slot.classList.add('on'); sfx('ding'); dagSkyTo(c[3]);
+  dag.at++; const t = dag.token; dag.busy = true;
+  const at = dag.at; kidSay(T(c[0], c[1]), ['dag-' + id], () => { if (t !== dag.token || at !== dag.at) return; if (dag.at >= dag.want.length) { dagPlay(); return; } dag.slots.children[dag.at].classList.add('ask'); dag.busy = false; });
+  if (dag.at < dag.want.length) setTimeout(() => { if (t === dag.token && dag.busy && dag.at < dag.want.length && !dag.slots.children[dag.at].classList.contains('ask')) { dag.slots.children[dag.at].classList.add('ask'); dag.busy = false; } }, 3500); }
+// (the day played through: each card lit in turn, the sky and the figure with it - then night)
+async function dagPlay() { if (dag.playing) return; dag.playing = true; dag.busy = true; const t = dag.token, n = dag.want.length;
+  if (!dag.shown) { learnLog('dag', 'n' + n, !dag.errs); addStars(1); sfx('ding', .14); if (!dag.errs) adaptRight(DAG_STEPS[learnLvl()].length - 1); } else if (!dag.helped) adaptMiss();
+  await talWait(700); if (t !== dag.token) return; dagSkyTo('morgen'); await talWait(900); if (t !== dag.token) return;
+  for (let i = 0; i < n; i++) { const id = dag.want[i], c = DAG_CARDS[id], slot = dag.slots.children[i]; [...dag.slots.children].forEach(x => x.classList.remove('play')); slot.classList.add('play'); dagSkyTo(c[3]);
+    if (glbActions[c[2]]) runAnim(c[2]); await kidSayWait(T(c[0], c[1]), ['dag-' + id]); if (t !== dag.token) return; if (glbActions.staa) runAnim('staa'); await talWait(350); if (t !== dag.token) return; }
+  [...dag.slots.children].forEach(x => x.classList.remove('play')); dagSkyTo('nat'); await talWait(600); if (t !== dag.token) return;
+  await kidSayWait(T('Godnat, MiniMig. Sov godt.', 'Good night, MiniMig. Sleep well.'), ['dag-godnat']); if (t !== dag.token) return;
+  await talWait(1800); if (t !== dag.token) return; dagSkyTo('morgen'); if (glbActions.vink) { runAnim('vink'); dag.wave = 1.8; } await talWait(1400); if (t !== dag.token) return; dag.first = false; dagAsk(); }
+function dagAsk() { if (!game.on || game.mode !== 'dag') return; const cfg = dagCfg(), n = cfg.n;
+  const groups = navnMix(DAG_GROUPS.map((g, i) => i)).slice(0, n - 1).sort((a, b) => a - b);
+  // (two cards: the morning and bedtime - first and after)
+  if (n === 2) groups.splice(0, 1, 0);
+  dag.want = [...groups.map(i => DAG_GROUPS[i][Math.floor(Math.random() * DAG_GROUPS[i].length)]), 'sove'];
+  Object.assign(dag, { at: 0, tries: 0, errs: 0, shown: false, helped: false, idle: 0, playing: false }); dagSkyTo('');
+  dag.slots.innerHTML = dag.want.map(id => `<div class="dag-slot">${cfg.hint ? `<small>${DAG_CARDS[id][4]}</small>` : ''}</div>`).join(''); dag.slots.children[0].classList.add('ask');
+  dag.cards.innerHTML = ''; navnMix([...dag.want]).forEach(id => { const b = document.createElement('button'); b.className = 'dag-card'; b.dataset.id = id; b.setAttribute('aria-label', T(DAG_CARDS[id][0], DAG_CARDS[id][1]));
+    b.innerHTML = `<img src="ikoner/dag-${id}.png" alt="">`; b.onclick = () => dagPick(id, b); dag.cards.append(b); });
+  dag.busy = false; dagSay(); }
+function dagStart() { adaptReset(); freeCamSoon(); bgNear.hidden = true; dag.el.hidden = false; dag.sky.hidden = false; dagSkyTo(''); const t = ++dag.token; showVoiceBtns(); dag.busy = true; dag.first = true; dag.slots.innerHTML = ''; dag.cards.innerHTML = '';
+  for (const id of ['staa', 'loeb', 'hop', 'dans', GAME.cheer]) loadMove(id); loadMove('vink').then(() => { if (t === dag.token && game.on && game.mode === 'dag') { runAnim('vink'); dag.wave = 1.8; } });
+  setTimeout(() => { if (t === dag.token && game.on) dagAsk(); }, 800); }
+function dagStop() { if (dag.el.hidden) return; bgNear.hidden = bgNow === 'bg-sol'; bgShown = ''; dag.token++; dag.el.hidden = true; dag.sky.hidden = true; dagSkyTo(''); kidHush(); }
+function dagTick(dt) { dt = Math.min(dt, .05); if (dag.wave > 0 && (dag.wave -= dt) <= 0 && glbActions.staa) runAnim('staa');
+  if (!dag.busy && (dag.idle += dt) > 12) dagSay(); }
+document.getElementById('dagSay').onclick = () => { soundOut()?.resume(); dagSay(); };
 // ---- ABC-toget (the user 1-12-2026: a feel for the order of the alphabet, A to Å - not as a game of its own, and in the
 // framework as a side goal: the sounds come first). Every letter the child finds itself in Bogstavtoget is put up in its
 // place on a long train of 29 wagons, A to Å, kept on the device for the name written (nothing leaves it). The ABC button
@@ -8660,7 +9190,7 @@ document.getElementById('togAbc').onclick = () => { soundOut()?.resume(); abcOpe
 document.getElementById('abcPlay').onclick = () => abcPlay();
 document.getElementById('abcClose').onclick = () => abcClose();
 
-const GAME_NAMES = [['hop', 'Hop over bolden'], ['skate', 'Skateboard'], ['snow', 'Snowboard'], ['island', 'Skattejagt'], ['sea', 'Svømmeverden'], ['space', 'Rumrejse'], ['hide', 'Gemmeleg'], ['pk', 'Straffespark'], ['skihop', 'Skihop'], ['cypher', 'Cypher'], ['studio', 'Dansestudie'], ['navn', 'Mit navn'], ['klok', 'Lær klokken'], ['tog', 'Bogstavtoget']];
+const GAME_NAMES = [['hop', 'Hop over bolden'], ['skate', 'Skateboard'], ['snow', 'Snowboard'], ['island', 'Skattejagt'], ['sea', 'Svømmeverden'], ['space', 'Rumrejse'], ['hide', 'Gemmeleg'], ['pk', 'Straffespark'], ['skihop', 'Skihop'], ['cypher', 'Cypher'], ['studio', 'Dansestudie'], ['navn', 'Mit navn'], ['klok', 'Lær klokken'], ['tog', 'Bogstavtoget'], ['tal', 'Tæl og hop'], ['ord', 'Ordfabrikken'], ['dag', 'Min dag']];
 // (the trophy shelf in the stars sheet: one row for each game with worlds, a cup for each world - gold with the world's
 // sign when its jar was filled, pale with the jar's progress under it when not yet; each child's own)
 function trophySvg(won, col) { const g = won ? ['#FFE27A', '#FFB020', '#D98A00'] : ['#EEEAF6', '#DDD6EC', '#C4BBD8'];
@@ -8710,7 +9240,7 @@ function askWho(then) { if (players.list.length < 2) { if (!playerNow().pic && !
 document.getElementById('whoList').addEventListener('click', e => { const b = e.target.closest('[data-who]'); if (!b) return; document.getElementById('whoSheet').hidden = true; setPlayer(b.dataset.who); whoThen?.(); whoThen = null; });
 // (the grown-ups' list: a name to write, 📷 a new picture from the figure on the screen, 🗑 delete - asked twice)
 function showPlayers() { document.getElementById('playerList').innerHTML = players.list.map(q => `<div class="player-row" data-id="${q.id}">${playerFace(q)}
-    <div style="flex:1;min-width:0"><input value="${esc(q.name)}" maxlength="12" placeholder="${tr('Navn')}" aria-label="${tr('Navn')}" autocomplete="off" data-1p-ignore data-lpignore="true"><small>💰 ${krTxt(krOf(q.score))}</small></div>
+    <div style="flex:1;min-width:0"><input value="${esc(q.name)}" maxlength="14" placeholder="${tr('Navn')}" aria-label="${tr('Navn')}" autocomplete="off" data-1p-ignore data-lpignore="true"><small>💰 ${krTxt(krOf(q.score))}</small></div>
     <button class="pic-p" aria-label="${tr('Gem figuren på skærmen som barnets MiniMig')}">📷</button>${players.list.length > 1 ? `<button class="del-p" aria-label="${tr('Slet spiller')}">🗑</button>` : ''}</div>`).join('');
   document.getElementById('playerSheet').hidden = false; }
 // (Til voksne: the website's dialog, if its pwa.js is on the page - not when the game runs on its own)
@@ -8822,7 +9352,7 @@ document.querySelector('.main').addEventListener('contextmenu', e => { if (e.tar
 // (the games' names kept for screen readers and as a tip on a computer, now they are not shown - every icon button the same)
 document.querySelectorAll('.tabgroup button').forEach(b => { if (b.getAttribute('aria-label')) return; const t = b.querySelector('span:not(.price):not(.lock-badge)')?.textContent.replace(/­/g, '').trim(); if (t) { b.setAttribute('aria-label', tr(t)); b.title = tr(t); } });
 document.querySelectorAll('#games [data-game]').forEach(b => { const t = b.querySelector('span')?.textContent.replace(/­/g, ''); if (t) { b.setAttribute('aria-label', tr(t)); b.title = tr(t); } });
-document.querySelectorAll('[data-game]').forEach(b => b.onclick = () => { soundOut()?.resume(); askWho(() => { boxOpen = true; stopGame(true); startGame(b.dataset.game === 'hop' ? game.hopWay || 'side' : b.dataset.game); if (!dressWant) { partNow = 'game-hop'; showSwatches(); } }); });
+document.querySelectorAll('[data-game]').forEach(b => b.onclick = () => { soundOut()?.resume(); askWho(() => { boxOpen = true; stopGame(true); skc.want = false; /* (the star challenge only where chosen - not again by itself next time the skateboard is picked, the test 03-12-2026) */ startGame(b.dataset.game === 'hop' ? game.hopWay || 'side' : b.dataset.game); if (!dressWant) { partNow = 'game-hop'; showSwatches(); } }); });
 // (Hop over bolden: under the levels the three ways to see it, each with its picture)
 const HOP_WAYS = [['side', 'Fra siden'], ['back', 'Bagfra'], ['front', 'Forfra']];
 function setHopWay(id) { stopGame(true); startGame(id); renderStyles(); }
@@ -8891,8 +9421,16 @@ function showCorner() { const body = document.getElementById('cornerBody'), all 
   if (tg) { abcRow = `<div class="corner-abc">${TOG_ALL.map(l => { const k = tg.k[l]; return `<span class="${k ? (k[1] ? 'free' : 'help') : ''}">${l.toUpperCase()}</span>`; }).join('')}</div><p class="muted">${T('Grøn: fundet uden hjælp. Gul: fundet med hjælp. Grå: ikke øvet endnu.', 'Green: found without help. Yellow: found with help. Grey: not practised yet.')}</p>`; }
   h += sec('🚂 ' + T('Bogstavtoget', 'The letter train'), tg, abcRow,
     T('Find bogstaverne i hverdagen – på mælkekartonen, på skilte og i bøger. Sig gerne lyden, »mmm«, og ikke kun navnet.', 'Spot letters in everyday life – on the milk carton, on signs and in books. Say the sound, “mmm”, not only the name.'));
-  const nv = mine.navn; h += sec('✏️ ' + T('Mit navn', 'My name'), nv, nv ? list(nv, [['stavet', T('Har fået navnet stavet', 'Had the name spelled')], ['foerste', T('Fandt det første bogstav', 'Found the first letter')], ['lyser', T('Fandt et bogstav i navnet', 'Found a letter in the name')], ['mangler', T('Fandt et bogstav, der manglede', 'Found a missing letter')], ['saml-model', T('Samlede navnet med hjælpebogstaver', 'Put the name together with a model')], ['saml', T('Samlede navnet uden hjælpebogstaver', 'Put the name together without a model')], ['skrevet', T('Skrev navnet med fingeren', 'Wrote the name with a finger')]]) : '',
+  const nv = mine.navn; h += sec('✏️ ' + T('Mit navn', 'My name'), nv, nv ? list(nv, [['stavet', T('Har fået navnet stavet', 'Had the name spelled')], ['fundet', T('Fandt sit eget navn blandt andre navne', 'Found their own name among other names')], ['foerste', T('Fandt det første bogstav', 'Found the first letter')], ['lyser', T('Fandt et bogstav i navnet', 'Found a letter in the name')], ['mangler', T('Fandt et bogstav, der manglede', 'Found a missing letter')], ['saml-model', T('Samlede navnet med hjælpebogstaver', 'Put the name together with a model')], ['saml', T('Samlede navnet uden hjælpebogstaver', 'Put the name together without a model')], ['skrevet', T('Skrev navnet med fingeren', 'Wrote the name with a finger')]]) : '',
     T('Skriv barnets navn på en tegning sammen, og lad barnet pege på sit første bogstav.', 'Write your child’s name on a drawing together, and let your child point to the first letter.'));
+  const tc = mine.tal; h += sec('🔢 ' + T('Tæl og hop', 'Count and hop'), tc, tc ? list(tc, [['tael', T('Talte tingene én for én', 'Counted the things one by one')], ['hvor', T('Fandt tallet, der passer til antallet', 'Found the number that matches the amount')], ['efter', T('Hvilket tal kommer efter', 'Which number comes after')], ['foer', T('Hvilket tal kommer før', 'Which number comes before')], ['flest', T('Hvor er der flest', 'Where there are the most')], ['mere', T('Én til – hvor mange nu', 'One more – how many now')]]) : '',
+    T('Tæl i hverdagen: trappetrin, æbler i skålen, gafler på bordet. Lad barnet røre ved hver ting, mens I tæller – og spørg bagefter: »Hvor mange var der så?«', 'Count in everyday life: steps, apples in the bowl, forks on the table. Let your child touch each thing as you count – and then ask: “So how many were there?”'));
+  const dg = mine.dag; h += sec('🌅 ' + T('Min dag', 'My day'), dg, dg ? list(dg, [['n2', T('Først og bagefter (2 billeder)', 'First and after (2 pictures)')], ['n3', T('Morgen, middag og aften (3 billeder)', 'Morning, day and evening (3 pictures)')], ['n4', T('Dagen i 4 billeder', 'The day in 4 pictures')], ['n5', T('Hele dagen i 5 billeder', 'The whole day in 5 pictures')]]) : '',
+    T('Tal om dagen med ordene før, nu og bagefter: »Først spiser vi, bagefter går vi ud.« Spørg ved sengetid: »Hvad lavede du i morges?«', 'Talk about the day with before, now and after: “First we eat, then we go out.” Ask at bedtime: “What did you do this morning?”'));
+  const od = mine.ord; let ordRow = '';
+  if (od) ordRow = `<div class="corner-abc">${ORD_WORDS.map(([w]) => { const k = od.k[w]; return `<span class="${k ? (k[1] ? 'free' : 'help') : ''}">${w.toUpperCase()}</span>`; }).join('')}</div><p class="muted">${T('Grøn: stavet uden fejl. Gul: stavet med hjælp. Grå: ikke øvet endnu.', 'Green: spelled with no mistakes. Yellow: spelled with help. Grey: not practised yet.')}</p>`;
+  h += sec('🔤 ' + T('Ordfabrikken', 'The word factory'), od, ordRow,
+    T('Stav korte ord sammen i hverdagen – KAT, BIL, HUS. Sig lydene langsomt, »k-a-t«, og lad barnet finde bogstaverne på køleskabsmagneter eller i en bog.', 'Spell short words together in everyday life – CAT, CAR, HOUSE. Say the sounds slowly and let your child find the letters on fridge magnets or in a book.'));
   tlDay(); h += `<div class="corner-sec"><h3>⏱️ ${T('Tid i dag', 'Time today')}</h3><p>${T(`MiniMig har været brugt i ${Math.round(tl.used / 60)} min. i dag på denne enhed.`, `MiniMig has been used for ${Math.round(tl.used / 60)} min. today on this device.`)} ${tl.limit ? T(`Grænsen er ${tl.limit} min.`, `The limit is ${tl.limit} min.`) : T('Der er ingen tidsgrænse – den kan sættes under Tid.', 'There is no time limit – you can set one under Time.')}</p></div>`;
   if (Object.keys(mine).length) h += `<button class="share-off corner-reset" id="cornerReset">${T('Slet det øvede for', 'Delete the practice for')} ${who}</button>`;
   body.innerHTML = h;
@@ -8937,7 +9475,9 @@ setInterval(() => { tlDay(); if (!pauseScreen.hidden) { tlCheck(); return; } if 
   if (left === 120) tlNote(T('⏱️ 2 minutter tilbage', '⏱️ 2 minutes left')); if (left <= 0) { tlSave(); tlCheck(); } }, 1000);
 addEventListener('pagehide', tlSave); tlCheck();
 // (no sound from a page one cannot see - another tab or the app in the background)
-document.addEventListener('visibilitychange', () => { try { if (document.hidden) game.audio?.suspend(); else if (musicPlaying()) game.audio?.resume(); } catch (e) {} });
+document.addEventListener('visibilitychange', () => { try { if (document.hidden) game.audio?.suspend(); else if (musicPlaying() || game.on) game.audio?.resume(); } catch (e) {} });
+// (the test 03-12-2026: back from the background with the music off, the game's sounds stayed silent - a tap wakes them)
+addEventListener('pointerdown', () => { try { if (game.on && !document.hidden && game.audio?.state === 'suspended') game.audio.resume(); } catch (e) {} }, { capture: true, passive: true });
 function musicPlaying() { return musicOn && ((isDance(anim) && sound.dance) || (game.on && sound.game) || (md.on && sound.dance)); }
 function musicTick() { musicBtn.hidden = !(isDance(anim) && sound.dance) && !(game.on && sound.game) && !(md.on && sound.dance); musicBtn.textContent = musicOn ? '🎵' : '🔇';
   beatBtn.hidden = musicBtn.hidden || !musicOn || !free('beat-1'); if (beatBtn.textContent !== BEAT_SETS[beatNow][0]) beatBtn.textContent = BEAT_SETS[beatNow][0];
@@ -9139,7 +9679,10 @@ function glide() { if (!goal) return; if (goal.hand != null && hairBase && perfo
 // (the 3D fills the figure's half of the screen - nothing over its feet since the movements went to the right)
 const stage = document.getElementById('stage');
 function resize() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h;
-  farZ = w < h * .8 ? 6.6 : 7; if (!closeUp) camera.position.z = farZ; camera.updateProjectionMatrix(); bgShown = ''; }
+  farZ = w < h * .8 ? 6.6 : 7; camera.updateProjectionMatrix(); bgShown = '';
+  // (in a game with its own camera, set again for the new shape - an iPad turned in the middle of a game put the camera back at the
+  // figure's own distance - found testing Tæl og hop, 02-12-2026)
+  if (game.on && game.freeCam) freeCamStart(); else if (!closeUp) camera.position.z = farZ; }
 // ---- The scroll hand (the user, 24-11-2026): when a menu opens and pushes other icons out of sight - most of all on an
 // iPhone held sideways - a hand sweeps up (more below) or to the left (more to the side) over the part that can be
 // scrolled, until the child has scrolled it once. Every scrolling part: the panel of icons, the row of tabs on a phone,
