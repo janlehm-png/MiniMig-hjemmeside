@@ -4001,6 +4001,10 @@ function makeCloth(name, part, opts) {
   let T = tuckIn && new Float32Array(m * 3); const want = new Float32Array(m), dir = new Float32Array(m * 3), nb = Array.from({ length: m }, () => new Set());
   for (let t = 0; t < tri.length; t += 3) for (let k = 0; k < 3; k++) { const a = tri[t + k], b = tri[t + (k + 1) % 3]; nb[a].add(b); nb[b].add(a); }
   const nbs = nb.map(s => [...s]), tmp = new Float32Array(m * 3);
+  // (corners at the very same place sewn together: the body is in pieces - its shorts' hem a seam - and evened out each on
+  // its own side, the suits showed a jagged line round the thighs there; the owner, 3-12-2026)
+  const twins = []; if (opts.space || opts.swim) { const grp = new Map(); list.forEach((c, i) => { const k = c.p.map(v => Math.round(v * 2e4)).join(','), g = grp.get(k); if (g) g.push(i); else grp.set(k, [i]); });
+    for (const g of grp.values()) if (g.length > 1) { const u = [...new Set(g.flatMap(i => nbs[i]))].filter(j => !g.includes(j)); g.forEach(i => { nbs[i] = u; }); twins.push(g); } }
   list.forEach((c, i) => { n.fromArray(c.n).normalize(); dir.set([n.x, n.y, n.z], i * 3); });
   for (let it = 0; it < 30; it++) { for (let i = 0; i < m; i++) { let x = dir[i * 3], y = dir[i * 3 + 1], z = dir[i * 3 + 2]; for (const j of nbs[i]) { x += dir[j * 3]; y += dir[j * 3 + 1]; z += dir[j * 3 + 2]; }
       if (list[i].p[1] < level) y = 0; const l = Math.hypot(x, y, z) || 1; tmp[i * 3] = x / l; tmp[i * 3 + 1] = y / l; tmp[i * 3 + 2] = z / l; } dir.set(tmp); }
@@ -4011,30 +4015,6 @@ function makeCloth(name, part, opts) {
     // line just above a top's ribbed hem)
     { const b = Math.min(1, Math.max(0, (level + .01 * H - c.p[1]) / (.02 * H))); w.y += (c.p[1] - w.y) * b * b * (3 - 2 * b); } wp.set([w.x, w.y, w.z], i * 3);
     if (tuckIn) { w.addScaledVector(n, tuckIn(c.p)).applyMatrix4(inv); T.set([w.x, w.y, w.z], i * 3); } });
-  // (the suits' legs evened out from the crotch to the knee - the body has its shorts in its own shape, a little thicker than
-  // the leg, so the suit made out from it was thicker round the top of the thighs and stepped in halfway down, where the
-  // shorts end; the owner, 3-12-2026. Each leg cut across in slices: no slice thicker round its middle than a straight
-  // line from the top of the thigh to the knee allows, evened out over its neighbours, and going over to that softly)
-  const legN = new Map(); if (opts.space) { const bones = hairBase.body.skeleton.bones, at = hairBase.at, sl = .015 * H, NS = 12, cl = v => Math.min(1, Math.max(0, v)), ss = t => t * t * (3 - 2 * t);
-    for (const hn of ['Left', 'Right']) { const kn = bones.findIndex(b => new RegExp(hn + 'Leg$').test(b.name)), up = bones.findIndex(b => new RegExp(hn + 'UpLeg$').test(b.name)); if (kn < 0 || up < 0 || !at[kn] || !at[up]) continue;
-      // (round the leg's own line, from the hip joint to the knee; in slices up it, and round it in twelve sectors - the
-      // shorts stand out most at the side)
-      const Kp = at[kn], Up = at[up], sx = Math.sign(Kp.x - K.mid) || 1, y1 = Kp.y, y0 = crotch, lo = y1 - 2 * sl, nb = Math.ceil((y0 + 2 * sl - lo) / sl);
-      const ctr = y => { const t = (y - Kp.y) / (Up.y - Kp.y); return [Kp.x + (Up.x - Kp.x) * t, Kp.z + (Up.z - Kp.z) * t]; };
-      const armW = c => { let a = 0; for (const [b, v] of Object.entries(c.w)) if (arms.has(+b)) a += v; return a; };
-      const idx = []; list.forEach((c, i) => { if (Math.sign(c.p[0] - K.mid) === sx && c.p[1] > lo && c.p[1] < y0 + 2 * sl && armW(c) < .5) idx.push(i); }); if (idx.length < 50) continue;
-      const polar = i => { const y = list[i].p[1], [cx, cz] = ctr(y), dx = wp[i * 3] - cx, dz = wp[i * 3 + 2] - cz; return [y, cx, cz, Math.hypot(dx, dz), (Math.atan2(dz, dx) / (2 * Math.PI) + 1) % 1 * NS]; };
-      const R = Array.from({ length: nb }, () => new Float64Array(NS)), Nn = Array.from({ length: nb }, () => new Float64Array(NS)), pol = idx.map(polar);
-      pol.forEach(([y, , , r, a]) => { const k = Math.max(0, Math.min(nb - 1, Math.floor((y - lo) / sl))), s = Math.floor(a) % NS; R[k][s] += r; Nn[k][s]++; });
-      const yc = k => lo + (k + .5) * sl, kA = Math.max(0, Math.floor((y1 + 2 * sl - lo) / sl)), kB = Math.min(nb - 1, Math.floor((y0 - sl - lo) / sl));
-      let f = R.map((row, k) => Array.from(row, (r, s) => { if (Nn[k][s] < 2 || Nn[kA][s] < 2 || Nn[kB][s] < 2) return 1; const rA = R[kA][s] / Nn[kA][s], rB = R[kB][s] / Nn[kB][s];
-        return Math.min(1, (rA + (rB - rA) * (yc(k) - yc(kA)) / (yc(kB) - yc(kA)) + .001 * H) / (r / Nn[k][s])); }));
-      for (let it = 0; it < 3; it++) f = f.map((row, k) => row.map((v, s) => { const u = f[Math.max(0, k - 1)][s], d = f[Math.min(nb - 1, k + 1)][s], l = row[(s + NS - 1) % NS], r = row[(s + 1) % NS]; return (4 * v + u + d + l + r) / 8; }));
-      const fAt = (y, a) => { const u = cl((y - lo) / sl - .5) , k0 = Math.min(nb - 2, Math.floor(u)), t = Math.min(1, u - k0), a0 = Math.floor(a - .5 + NS) % NS, ta = (a - .5 - Math.floor(a - .5) ), a1 = (a0 + 1) % NS;
-        const g = (k, s) => f[k][s]; return (g(k0, a0) * (1 - ta) + g(k0, a1) * ta) * (1 - t) + (g(k0 + 1, a0) * (1 - ta) + g(k0 + 1, a1) * ta) * t; };
-      idx.forEach((i, j) => { const [y, cx, cz, , a] = pol[j], g = ss(cl((y0 + 2 * sl - y) / (6 * sl))) * ss(cl((y - y1) / (2 * sl))); if (!g) return; const fk = 1 + (fAt(y, a) - 1) * g;
-        wp[i * 3] = cx + (wp[i * 3] - cx) * fk; wp[i * 3 + 2] = cz + (wp[i * 3 + 2] - cz) * fk; legN.set(i, g); }); }
-  }
   // (luffer - mittens: the four fingers in one, the thumb by itself - the owner, 3-12-2026. Each corner on those fingers
   // moved out to the edge of the bundle they make together - cut across in thin slices along the hand, each slice's
   // outline a rounded box round all of them there - the corners between the fingers a little inside it, hidden)
@@ -4096,14 +4076,49 @@ function makeCloth(name, part, opts) {
     for (let it = 0; it < (opts.space ? 70 : 24); it++) { t2.set(wp); for (let i = 0; i < m; i++) { if (!k[i] || nbs[i].length < 3) continue; let x = 0, y = 0, z = 0; for (const j of nbs[i]) { x += t2[j * 3]; y += t2[j * 3 + 1]; z += t2[j * 3 + 2]; } const q = nbs[i].length;
       for (const [e, v] of [x, y, z].entries()) wp[i * 3 + e] += (v / q - wp[i * 3 + e]) * .5;
       const d = (wp[i * 3] - orig[i * 3]) * dir[i * 3] + (wp[i * 3 + 1] - orig[i * 3 + 1]) * dir[i * 3 + 1] + (wp[i * 3 + 2] - orig[i * 3 + 2]) * dir[i * 3 + 2], lim = opts.puffy ? -.01 * H : opts.space ? -.006 * H : 0; if (d < lim) for (let e = 0; e < 3; e++) wp[i * 3 + e] -= (d - lim) * dir[i * 3 + e]; } } } // (the snowsuit a little inwards too - the user, 01-12-2026: the shorts' step still stood out; it is thick enough)
+  // (the suits' legs made anew, as even tubes from the crotch down to the ankles - the body has its shorts in its own shape,
+  // thicker than the leg, and a suit made out from it looked like shorts over tights: thicker round the thighs, stepping in
+  // where the shorts end - the owner, 3-12-2026, twice. Round each leg's own line - hip joint, knee, ankle - in twelve
+  // sectors: the leg's outline at the knee, the same up to the crotch, only a little wider there, going over to
+  // the suit as it was at the top; the snowsuit's puffs put back on it. After the evening out above: that drew the shorts' hem in again, a ring)
+  const legN = new Map(), yQ = new Float32Array(m).fill(NaN); if (opts.space) { const bones = hairBase.body.skeleton.bones, at = hairBase.at, sl = .015 * H, NS = 12, cl = v => Math.min(1, Math.max(0, v)), ss = t => t * t * (3 - 2 * t);
+    const armW = c => { let a = 0; for (const [b, v] of Object.entries(c.w)) if (arms.has(+b)) a += v; return a; };
+    for (const hn of ['Left', 'Right']) { const bi = re => bones.findIndex(b => re.test(b.name)), kn = bi(new RegExp(hn + 'Leg$')), up = bi(new RegExp(hn + 'UpLeg$')), ft = bi(new RegExp(hn + 'Foot$'));
+      if ([kn, up, ft].some(j => j < 0 || !at[j])) continue;
+      const Kp = at[kn], Up = at[up], Fp = at[ft], sx = Math.sign(Kp.x - K.mid) || 1, y1 = Kp.y, y0 = crotch, yA = .085 * H + sl;
+      const ctr = y => { const [a, b] = y > Kp.y ? [Kp, Up] : [Fp, Kp], t = (y - a.y) / (b.y - a.y); return [a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t]; };
+      const idx = []; list.forEach((c, i) => { if (Math.sign(c.p[0] - K.mid) === sx && c.p[1] > .085 * H && c.p[1] < y0 + 2 * sl && armW(c) < .5) idx.push(i); }); if (idx.length < 50) continue;
+      const pol = idx.map(i => { const y = list[i].p[1], [cx, cz] = ctr(y), dx = wp[i * 3] - cx, dz = wp[i * 3 + 2] - cz; return [y, cx, cz, Math.hypot(dx, dz), (Math.atan2(dz, dx) / (2 * Math.PI) + 1) % 1 * NS]; });
+      // (the outline at the knee: each sector's mean distance there, evened out round the leg)
+      const rs = new Float64Array(NS), ns = new Float64Array(NS); pol.forEach(([y, , , r, a]) => { if (Math.abs(y - y1) < 1.5 * sl) { const k = Math.floor(a) % NS; rs[k] += r; ns[k]++; } });
+      let rk = Array.from(rs, (r, k) => ns[k] ? r / ns[k] : 0); const mean = rk.filter(Boolean).reduce((a, b) => a + b, 0) / Math.max(1, rk.filter(Boolean).length); rk = rk.map(r => r || mean);
+      for (let it = 0; it < 2; it++) rk = rk.map((r, k) => (rk[(k + NS - 1) % NS] + 2 * r + rk[(k + 1) % NS]) / 4);
+      const rAt = a => { const a0 = Math.floor(a - .5 + NS) % NS, t = a - .5 - Math.floor(a - .5); return rk[a0] * (1 - t) + rk[(a0 + 1) % NS] * t; };
+      // (put on the tube, then evened out with their neighbours and put back on it, again and again: the shorts' turned-up
+      // hem, a band of very many small corners folded on each other, opens out evenly that way and leaves no line)
+      const gOf = y => ss(cl((y0 + 2 * sl - y) / (6 * sl))) * ss(cl((y - .085 * H) / sl)), off = new Float32Array(idx.length), G = new Float32Array(idx.length), R0 = new Float32Array(idx.length);
+      idx.forEach((i, j) => { off[j] = wp[i * 3 + 1] - list[i].p[1]; G[j] = gOf(list[i].p[1]); R0[j] = pol[j][3]; });
+      { const mo = off.reduce((x, v) => x + v, 0) / off.length; off.fill(mo); } // (one height for all of them, so the puffs' seams lie level)
+      const onTube = (i, j) => { const yB = wp[i * 3 + 1] - off[j], [cx, cz] = ctr(yB), dx = wp[i * 3] - cx, dz = wp[i * 3 + 2] - cz, r = Math.hypot(dx, dz); if (r < 1e-6 || !G[j]) return;
+        const a = (Math.atan2(dz, dx) / (2 * Math.PI) + 1) % 1 * NS, wide = 1 + .16 * ss(cl((yB - y1) / (y0 - y1))), q = opts.puffy ? .004 * (Math.sin(Math.PI * yB / (.05 * H)) ** 2 - .5) * H : 0; // (the puffs round, as the shade drawn on them)
+        const h = yB < y1 ? ss(cl((yB - yA) / (y1 - yA))) : 1, want = R0[j] + (rAt(a) * wide + q - R0[j]) * h, rr = r + (want - r) * G[j];
+        wp[i * 3] = cx + dx / r * rr; wp[i * 3 + 2] = cz + dz / r * rr; };
+      idx.forEach(onTube); const t3 = new Float32Array(idx.length * 3);
+      for (let it = 0; it < 40; it++) { idx.forEach((i, j) => { const nb = nbs[i]; t3[j * 3] = wp[i * 3]; t3[j * 3 + 1] = wp[i * 3 + 1]; t3[j * 3 + 2] = wp[i * 3 + 2]; if (G[j] < .05 || nb.length < 3) return;
+          let x = 0, y = 0, z = 0; for (const k of nb) { x += wp[k * 3]; y += wp[k * 3 + 1]; z += wp[k * 3 + 2]; } const q = nb.length, f = .5 * G[j];
+          t3[j * 3] += (x / q - wp[i * 3]) * f; t3[j * 3 + 1] += (y / q - wp[i * 3 + 1]) * f; t3[j * 3 + 2] += (z / q - wp[i * 3 + 2]) * f; });
+        idx.forEach((i, j) => { wp[i * 3] = t3[j * 3]; wp[i * 3 + 1] = t3[j * 3 + 1]; wp[i * 3 + 2] = t3[j * 3 + 2]; onTube(i, j); }); }
+      idx.forEach((i, j) => { if (G[j]) { legN.set(i, G[j]); yQ[i] = wp[i * 3 + 1] - off[j]; } }); } // (yQ: the height its puff's shade is drawn at - where it now is)
+  }
   // (the suits' legs lit as they now lie, see above - lit as the body under them, the old step still showed as a lighter band)
   if (legN.size) { const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.BufferAttribute(wp, 3)); g2.setIndex(tri); g2.computeVertexNormals(); const nn = g2.attributes.normal, a = new THREE.Vector3(), b = new THREE.Vector3();
+    for (const T of twins) { if (!legN.has(T[0])) continue; b.set(0, 0, 0); for (const i of T) b.add(a.fromBufferAttribute(nn, i)); b.normalize(); for (const i of T) nn.setXYZ(i, b.x, b.y, b.z); }
     legN.forEach((g, i) => { a.fromArray(dir, i * 3); b.fromBufferAttribute(nn, i); if (b.lengthSq() < .5) return; a.lerp(b, g).normalize(); dir.set([a.x, a.y, a.z], i * 3); }); }
   list.forEach((c, i) => { n.fromArray(dir, i * 3); w.fromArray(wp, i * 3); U.set([(w.x + w.z) * 3, w.y * 3], i * 2);
     // (shades: a pocket, and the trimmed edges)
     const rim = hood && opts.hood ? hood(c.p) : 0, shade = (pocket && opts.pocket && !opts.relief && pocket(c.p) ? .8 : 1) * (rim > 0 && rim < .1 ? .92 : 1) * (opts.hood && (b => b > HOOD_A0 && -edges[1].f(c.p) < hoodGap(b, H) - .002 * H)(Math.abs(Math.atan2(c.p[0] - K.mid, c.p[2] - K.nz))) ? .68 : 1) /* (the hood's inside: inside the rim only, ending where it ends - out past it, over the shoulders, it was too dark; the user, 11-11-2026) */ *(edges.some(e => e.trim && -e.f(c.p) < .018 * H) ? .55 : 1) * (c.fold !== undefined ? 1.45 : 1); C.set([shade, shade, shade], i * 3); // (the fold a lighter shade of the cloth)
     // (a space suit's darker rings: round the neck and round the ankles)
-    if (opts.space) { const y = c.p[1], k = (y > K.neckY - .012 * H ? .5 : 1) * (opts.puffy ? (side(c.p) > K.shoulderX && K.wristX - .006 * H - side(c.p) < .025 * H ? .86 + .08 * cuffRib(c.p) : .8 + .2 * Math.sqrt(quilt(c.p))) : 1) * (opts.puffy && Math.abs(c.p[0] - K.mid) < .004 * H && c.p[2] > K.cz && y > hipY && y < K.neckY - .02 * H ? .7 : 1); C.set([k, k, k], i * 3); } // (and the snowsuit's zip down the front, a darker line)
+    if (opts.space) { const y = c.p[1], k = (y > K.neckY - .012 * H ? .5 : 1) * (opts.puffy ? (side(c.p) > K.shoulderX && K.wristX - .006 * H - side(c.p) < .025 * H ? .86 + .08 * cuffRib(c.p) : .8 + .2 * Math.sqrt(quilt(isNaN(yQ[i]) ? c.p : [c.p[0], yQ[i], c.p[2]]))) : 1) * (opts.puffy && Math.abs(c.p[0] - K.mid) < .004 * H && c.p[2] > K.cz && y > hipY && y < K.neckY - .02 * H ? .7 : 1); C.set([k, k, k], i * 3); } // (and the snowsuit's zip down the front, a darker line)
     // (socks: their picture once from the floor (0) to their top (1), so the stripe lies level round the leg)
     if (socks) U[i * 2 + 1] = c.p[1] / (opts.top * H);
     w.applyMatrix4(inv); P.set([w.x, w.y, w.z], i * 3); n.transformDirection(inv); N.set([n.x, n.y, n.z], i * 3);
@@ -9690,6 +9705,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; glb && (glb.rotation.y = spinAngle);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.24.0 (0db3f13)</div>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.24.0 (cc2a57c)</div>
 </body>
 </html>
