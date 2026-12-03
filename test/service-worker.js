@@ -1,5 +1,5 @@
 'use strict';
-importScripts('./precache-manifest.js?v=92E790FA45C52B6D');
+importScripts('./precache-manifest.js?v=B66B3C4D0A8A490C');
 const PREFIX = 'minimig-' + encodeURIComponent(self.registration.scope) + '-';
 // One cache for all versions. Each file is kept under its own hash, so a new version fetches only the files that changed
 // (each new version used to throw away everything, so what had been played with no longer worked without internet).
