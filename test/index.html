@@ -4708,12 +4708,13 @@ var PATTERNS = {
   shirt: [['', 'Ensfarvet'], ['striber', 'Striber'], ['kontrast', 'Kontrastærmer'], ['baand', 'Bånd'], ['lodret', 'Lodrette striber'], ['jul', 'Julemønster'], ['julr', 'Julemønster med rensdyr']],
   pants: [['', 'Ensfarvet'], ['sidestriber', 'Sidestriber'], ['knae', 'Knælapper'], ['opslag', 'Opslag']],
   shoe: [['', 'Ensfarvet'], ['stribe', 'Stribe'], ['taa', 'Tåkappe'], ['hael', 'Hælkappe']],
-  // (the snowsuit too - the owner, 3-12-2026: the stripes, across and up and down, and the rest as on the tops and trousers)
+  // (the snowsuit too - the owner, 3-12-2026: the stripes, across and up and down, and the rest as on the tops and trousers;
+// the ski suit and the space suit as well, the same day)
   suit: [['', 'Ensfarvet'], ['striber', 'Striber'], ['lodret', 'Lodrette striber'], ['kontrast', 'Kontrastærmer'], ['baand', 'Bånd'], ['sidestriber', 'Sidestriber'], ['knae', 'Knælapper']] };
 var PAT_ID = { striber: 1, kontrast: 2, baand: 3, lodret: 4, jul: 5, julr: 6, sidestriber: 11, knae: 12, opslag: 13, stribe: 21, taa: 22, hael: 23 };
 var patternNow = {}; // (var, all three: asked for before this line runs, they are just not there yet)
 // (which garments take a pattern: the tops, the trousers but the briefs, and the sneakers - football boots too)
-const patOk = (part, name) => !!name && (part === 'suit' ? name === 'dragt-flyver' : part === 'shoe' ? ['sko-sneakers', 'sko-fodbold'].includes(name) : part === 'pants' ? name !== 'bukser-trusser' : part === 'shirt');
+const patOk = (part, name) => !!name && (part === 'suit' ? ['dragt-flyver', 'dragt-ski', 'dragt-rum'].includes(name) : part === 'shoe' ? ['sko-sneakers', 'sko-fodbold'].includes(name) : part === 'pants' ? name !== 'bukser-trusser' : part === 'shirt');
 const PAT_GLSL = `
 uniform float mmPat; uniform vec3 mmCol2; uniform vec3 mmBase; uniform float mmNeck; uniform float mmCrotch; uniform float mmHem; uniform vec4 mmKnee;
 varying vec3 vMmRest; varying vec3 vMmNor; varying float vMmArm; varying float vMmLeg; varying float vMmFoot;
@@ -4792,7 +4793,7 @@ function patMaterial(mesh, hem) { const mats = [].concat(mesh.material).filter(B
   mat.onBeforeCompile = (sh, r) => { if (prev && prev !== THREE.Material.prototype.onBeforeCompile) prev.call(mat, sh, r); Object.assign(sh.uniforms, U);
     sh.vertexShader = 'attribute vec3 mmRest;\nattribute vec3 mmNor;\nattribute float mmArm;\nattribute float mmLeg;\nattribute float mmFoot;\nvarying float vMmLeg;\nvarying float vMmFoot;\nvarying vec3 vMmRest;\nvarying vec3 vMmNor;\nvarying float vMmArm;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvMmRest = mmRest; vMmNor = mmNor; vMmArm = mmArm; vMmLeg = mmLeg; vMmFoot = mmFoot;');
     sh.fragmentShader = PAT_GLSL + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nif (mmPat > .5) { float mmM = clamp(mmMask(), 0., 1.); vec3 mmL = vec3(.2126, .7152, .0722); float mmK = clamp(dot(diffuseColor.rgb, mmL) / max(dot(mmBase, mmL), .02), .75, 1.4); diffuseColor.rgb = mix(diffuseColor.rgb, mmCol2 * mmK, mmM); }'); };
-  mat.customProgramCacheKey = () => 'mm-pattern'; mat.needsUpdate = true; mat.userData.pat = U; } return U; }
+  const pk = mat.customProgramCacheKey !== THREE.Material.prototype.customProgramCacheKey ? mat.customProgramCacheKey.call(mat) : ''; mat.customProgramCacheKey = () => 'mm-pattern' + (pk ? '+' + pk : ''); mat.needsUpdate = true; mat.userData.pat = U; } return U; }
 // (the pattern on what is worn now - or off: a garment with none, or one that takes none)
 function paintPatterns(part) { if (!PATTERNS || !hairBase?.whole || !PATTERNS[part] || typeof GARMENTS === 'undefined') return; const G = GARMENTS[part], { H } = hairBase.whole, K = clothMarks();
   for (const [n, top] of Object.entries(G.meshes)) for (const m of (() => { const l = []; if (top?.isSkinnedMesh) return [top]; top?.traverse?.(o => { if (o.isSkinnedMesh && o.material) l.push(o); }); return l; })()) { const id = n === G.shown && patOk(part, n) ? PAT_ID[patternNow[part]] || 0 : 0;
@@ -9614,6 +9615,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; glb && (glb.rotation.y = spinAngle);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.24.0 (798c41a)</div>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.24.0 (ef06531)</div>
 </body>
 </html>
