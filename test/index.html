@@ -4891,14 +4891,19 @@ async function kidClips(keys, done, gain = 1) { const gen = sayGen, ctx = soundO
 function kidSay(text, keys, done) { if (done) { const d = done; let fired = false; const tm = setTimeout(() => once(), 4000 + String(text || '').length * 120); const once = () => { if (fired) return; fired = true; clearTimeout(tm); d(); }; done = once; }
   if (!sound.voice) { if (done) setTimeout(done, 500); return; } kidHush();
   if (keys?.length && LANG !== 'en' && VOICE_CLIPS[voiceKind]) { kidClips(keys, done).catch(() => { clipsOn = null; kidSpeak(text, done); }); return; } kidSpeak(text, done); }
-function kidSpeak(text, done) { if (!window.speechSynthesis) { done?.(); return; } const man = voiceKind === 'mand', boy = voiceKind === 'dreng' || man;
+// (a Danish word in «» - in English the words to spell are still Danish (HUS, MUS), so said with a Danish voice, not an
+// English one; the test 03-12-2026)
+function kidSpeak(text, done) { if (!window.speechSynthesis) { done?.(); return; } text = String(text ?? '');
+  const parts = LANG === 'en' ? text.split(/[«»]/).map((p, i) => [p, i % 2 ? 'da' : 'en']).filter(p => /\p{L}|\d/u.test(p[0])) : [[text.replace(/[«»]/g, ''), 'da']];
+  if (!parts.length) { done?.(); return; } parts.forEach(([p, lang], i) => kidSpeakOne(p, lang, i === parts.length - 1 ? done : null)); }
+function kidSpeakOne(text, lang, done) { const man = voiceKind === 'mand', boy = voiceKind === 'dreng' || man;
   // (English as near a child's as a device can: none has a child's voice, so an American woman's voice - the lightest there
   // are - raised far up, the user 04-11-2026)
-  const light = /samantha|zira|jenny|aria|ava|allison|susan|nicky|shelley|flo|sandy|google us english/i, all = speechSynthesis.getVoices().filter(v => v.localService), da = all.filter(v => (LANG === 'en' ? /^en/i : /^da/i).test(v.lang)), us = da.filter(v => /^en[-_]US/i.test(v.lang));
+  const light = /samantha|zira|jenny|aria|ava|allison|susan|nicky|shelley|flo|sandy|google us english/i, all = speechSynthesis.getVoices().filter(v => v.localService), da = all.filter(v => (lang === 'en' ? /^en/i : /^da/i).test(v.lang)), us = da.filter(v => /^en[-_]US/i.test(v.lang));
   const better = l => l.find(v => /premium|enhanced|forbedret|neural|natural/i.test(v.name)), male = /magnus|mads|jeppe|jens|daniel|aaron|alex|fred|tom|guy|david|mark/i;
-  const v = boy ? better(da.filter(v => male.test(v.name))) || da.find(v => male.test(v.name)) || (LANG === 'en' ? us.find(v => light.test(v.name)) : better(da)) || us[0] || da[0]
-    : LANG === 'en' ? us.find(v => light.test(v.name)) || da.find(v => light.test(v.name)) || us[0] || da[0] : better(da) || da[0];
-  const u = new SpeechSynthesisUtterance(text); u.lang = T('da-DK', 'en-US'); if (v) u.voice = v; u.rate = T(.92, 1); u.pitch = man ? 1 : voiceKind === 'kvinde' ? 1.05 : boy ? (v && male.test(v.name) ? 1.5 : 1.15) : T(1.4, 1.8); if (done) u.onend = u.onerror = () => done(); speechSynthesis.speak(u); }
+  const v = boy ? better(da.filter(v => male.test(v.name))) || da.find(v => male.test(v.name)) || (lang === 'en' ? us.find(v => light.test(v.name)) : better(da)) || us[0] || da[0]
+    : lang === 'en' ? us.find(v => light.test(v.name)) || da.find(v => light.test(v.name)) || us[0] || da[0] : better(da) || da[0];
+  const u = new SpeechSynthesisUtterance(text); u.lang = lang === 'en' ? 'en-US' : 'da-DK'; if (v) u.voice = v; u.rate = lang === 'en' ? 1 : .92; u.pitch = man ? 1 : voiceKind === 'kvinde' ? 1.05 : boy ? (v && male.test(v.name) ? 1.5 : 1.15) : lang === 'en' ? 1.8 : 1.4; if (done) u.onend = u.onerror = () => done(); speechSynthesis.speak(u); }
 // (recording one's own voice: a tap on the microphone, up to four seconds, a tap again stops it; kept in this browser
 // only, for the name written)
 const recBtn = document.getElementById('recBtn'), recDel = document.getElementById('recDel'), recNote = document.getElementById('recNote'); let recorder = null;
@@ -5943,7 +5948,7 @@ function startGame(mode = game.mode) { if (game.on || !glb) return; if (wearBusy
   // or hold the finger down and drag it along - Trine, 23-11-2026: Ebba dragged in one game and tapped in another)
   showHand(onBoard(mode) ? (hpp.on ? 'tap' : 'sides') : ['island', 'sea', 'space'].includes(mode) ? 'drag' : ['cypher', 'studio', 'klok', 'navn', 'tog', 'tal', 'ord', 'dag'].includes(mode) ? '' : mode === 'pk' ? 'goal' : 'tap');
   // (in Rumrejse, after the drag: two quick taps give the rocket's boost - shown the same way, the user 24-11-2026)
-  if (mode === 'space') setTimeout(() => { if (game.on && game.mode === 'space') showHand('double', 4800); }, 5400);
+  if (mode === 'space') { const ss = game.session; setTimeout(() => { if (game.on && game.mode === 'space' && game.session === ss) showHand('double', 4800); }, 5400); }
   hud.hidden = false; hintEl.hidden = !KID_WORDS || mode === 'cypher' || mode === 'studio' || mode === 'klok' || mode === 'navn' || mode === 'tog' || mode === 'tal' || mode === 'ord' || mode === 'dag'; /* (without words: no 'Tryk for at hoppe' under the hand - the hand shows it, Jan's A55-test 24-11-2026) */ try { showLvl(); showJar(); } catch (e) {} document.querySelector('.top').hidden = true; document.getElementById('stage').classList.add('playing'); showStars(); showRecord();
   if (MODES[mode].from) game.hopWay = mode; // (the way last chosen in Hop over bolden)
   document.querySelectorAll('[data-game]').forEach(b => b.classList.toggle('on', b.dataset.game === mode || b.dataset.game === 'hop' && !!MODES[mode].from)); prepScene(); }
@@ -6795,7 +6800,7 @@ function skateStart(snow) { if (!snow && hpOn()) { skateBuild(); hpStart(); retu
   // (4), is made so too: so in a push the figure faces down the road, its left foot on the board, the right pushing,
   // and turns across the board when it rides off - at the start, and after hitting a thing)
   // (the animals crossing - only this world's, and a moment after the start, so the ride is not held up while they come)
-  setTimeout(() => { if (game.on && onBoard(game.mode) && !hpp.on) for (const k of Object.keys(SK_PETS)) if ((k === 'dyr-snehare') === !!sk.snow) skateThing(k); }, 1500); skChalStart(snow);
+  { const ss = game.session; setTimeout(() => { if (game.on && game.session === ss && onBoard(game.mode) && !hpp.on) for (const k of Object.keys(SK_PETS)) if ((k === 'dyr-snehare') === !!sk.snow) skateThing(k); }, 1500); } skChalStart(snow);
   sk.push = false; sk.poseW = 1; { const ss = game.session; Promise.all(['staa', SKATE.push].map(loadMove)).then(() => { if (game.on && game.session === ss) { runAnim('staa'); startPush(); } }); } }
 function startPush() { const a = glbActions[SKATE.push]; if (!a || !game.on || !onBoard(game.mode) || sk.snow || hpp.on) return; sk.push = true; sk.needPush = false; runAnim(SKATE.push, true); }
 function skateStop() { hpStop(); skc.on = false; chalEl.hidden = true; if (!sk.rig?.parent) return; skWorldStop(); if (sk.board) { sk.board.rotation.set(0, 0, 0); sk.board.position.y = 0; } holder.add(glb); holder.remove(sk.rig); sk.road.parent?.remove(sk.road); for (const it of sk.live) it.group.visible = false; sk.live = []; for (const b of sk.bits) b.mesh.visible = false; }
@@ -8715,7 +8720,7 @@ function togLettersClear() { for (const g of tog.cars) while (g.children.length 
 function togPut(i, ch, col, quiet) { const g = tog.cars[i]; if (!g) return null; const m = togLetterMesh(ch, col, TOG_P.letter); m.position.y = g.userData.top; m.rotation.y = -.25; m.scale.setScalar(quiet ? TOG_P.letter : .001); g.add(m); if (!quiet) tog.pops.push({ m, t: 0 }); return m; }
 function togMark(i) { if (tog.q) { tog.q.parent?.remove(tog.q); tog.q = null; } if (i < 0) return; tog.q = togPut(i, '?', '#B9B2D6', true); }
 function togSay() { tog.idle = 0; const l = tog.want; if (!l) return;
-  if (tog.kind === 'ord') kidSay(TOG_WORD_SAY[tog.word] || tog.word, ['ord-' + tog.word]);
+  if (tog.kind === 'ord') kidSay('«' + (TOG_WORD_SAY[tog.word] || tog.word) + '»', ['ord-' + tog.word]);
   else if (tog.kind === 'abc') kidSay(tog.row.map((c, i) => i === tog.gap ? '…' : navnLetter(c)).join(', '), tog.row.filter((c, i) => i !== tog.gap).map(c => 'bogstav-' + c));
   else kidSay(navnLetter(l), VOICE_SOUNDS[voiceKind] ? ['lyd-' + l] : ['bogstav-' + l]); }
 function togPick(pool) { const name = [...new Set([...(nameInput.value || '').toLowerCase()].filter(c => pool.includes(c)))].filter(c => !tog.used.has(c));
@@ -8923,9 +8928,9 @@ function ordWorldBuild() { if (ord.world) return ord.world; const w = ord.world 
   return w; }
 const ordWord = () => ORD_WORDS.find(x => x[0] === ord.w);
 function ordSay() { ord.idle = 0; if (!ord.w) return; const w = ord.w, k = ord.cfg?.kind;
-  if (k === 'gab') kidSay(w.toUpperCase() + '. ' + T('Hvilket bogstav mangler?', 'Which letter is missing?'), ['ord-' + w, 'navn-mangler']);
-  else if (k === 'byg') kidSay(T(`Kan du bygge ordet ${w}?`, `Can you build the word ${w}?`), ['ordf-byg', 'ord-' + w]);
-  else kidSay(T(`Lad os stave til ${w}.`, `Let's spell ${w}.`), ['ordf-stav', 'ord-' + w]); }
+  if (k === 'gab') kidSay('«' + w + '». ' + T('Hvilket bogstav mangler?', 'Which letter is missing?'), ['ord-' + w, 'navn-mangler']);
+  else if (k === 'byg') kidSay(T(`Kan du bygge ordet ${w}?`, `Can you build the word «${w}»?`), ['ordf-byg', 'ord-' + w]);
+  else kidSay(T(`Lad os stave til ${w}.`, `Let's spell «${w}».`), ['ordf-stav', 'ord-' + w]); }
 function ordBlocks() { ord.word.innerHTML = ''; [...ord.w].forEach((ch, i) => { const b = document.createElement('button'); b.className = 'ord-b'; b.textContent = ch.toUpperCase(); b.dataset.i = i;
   b.style.setProperty('--c', NAVN_COLS[i % NAVN_COLS.length]); b.setAttribute('aria-label', ch); b.onclick = () => ordBlockTap(i, b); ord.word.append(b); }); }
 const ordBlock = i => ord.word.children[i];
@@ -8976,7 +8981,7 @@ async function ordDone() { ord.busy = true; const t = ord.token, w = ord.w; ord.
   await talWait(700); if (t !== ord.token) return;
   [...ord.word.children].forEach((b, i) => setTimeout(() => { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }, i * 120));
   ord.jump = 1; if (glbActions[GAME.cheer]) runAnim(GAME.cheer); ord.wave = 2.4; if (!ord.shown) try { confettiBurst(24); } catch (e) {}
-  await kidSayWait(w.toUpperCase(), ['ord-' + w]); if (t !== ord.token) return;
+  await kidSayWait('«' + w + '»', ['ord-' + w]); if (t !== ord.token) return;
   await talWait(1500); if (t !== ord.token) return; ord.gone = 1; await talWait(450); if (t !== ord.token) return; ordAsk(); }
 function ordStart() { adaptReset(); freeCamSoon(); bgNear.hidden = true; ord.el.hidden = false; const t = ++ord.token; showVoiceBtns();
   Object.assign(ord, { busy: true, w: '', wave: 0, jump: 0, gone: 0 }); ord.used.clear(); ord.word.innerHTML = ''; ord.opts.innerHTML = ''; scene.add(ordWorldBuild()); if (ord.thing) { ord.world.remove(ord.thing); ord.thing = null; }
@@ -9242,7 +9247,7 @@ document.querySelector('.main').addEventListener('contextmenu', e => { if (e.tar
 // (the games' names kept for screen readers and as a tip on a computer, now they are not shown - every icon button the same)
 document.querySelectorAll('.tabgroup button').forEach(b => { if (b.getAttribute('aria-label')) return; const t = b.querySelector('span:not(.price):not(.lock-badge)')?.textContent.replace(/­/g, '').trim(); if (t) { b.setAttribute('aria-label', tr(t)); b.title = tr(t); } });
 document.querySelectorAll('#games [data-game]').forEach(b => { const t = b.querySelector('span')?.textContent.replace(/­/g, ''); if (t) { b.setAttribute('aria-label', tr(t)); b.title = tr(t); } });
-document.querySelectorAll('[data-game]').forEach(b => b.onclick = () => { soundOut()?.resume(); askWho(() => { boxOpen = true; stopGame(true); startGame(b.dataset.game === 'hop' ? game.hopWay || 'side' : b.dataset.game); if (!dressWant) { partNow = 'game-hop'; showSwatches(); } }); });
+document.querySelectorAll('[data-game]').forEach(b => b.onclick = () => { soundOut()?.resume(); askWho(() => { boxOpen = true; stopGame(true); skc.want = false; /* (the star challenge only where chosen - not again by itself next time the skateboard is picked, the test 03-12-2026) */ startGame(b.dataset.game === 'hop' ? game.hopWay || 'side' : b.dataset.game); if (!dressWant) { partNow = 'game-hop'; showSwatches(); } }); });
 // (Hop over bolden: under the levels the three ways to see it, each with its picture)
 const HOP_WAYS = [['side', 'Fra siden'], ['back', 'Bagfra'], ['front', 'Forfra']];
 function setHopWay(id) { stopGame(true); startGame(id); renderStyles(); }
@@ -9607,6 +9612,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; glb && (glb.rotation.y = spinAngle);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;top:4px;right:6px;z-index:999;background:#E8384F;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none;opacity:.85">TEST 0.24.0 (d731ba6)</div>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.24.0 (65ce4b3)</div>
 </body>
 </html>
