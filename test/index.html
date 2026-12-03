@@ -3218,7 +3218,7 @@ async function setGarment(part, name) { const G = GARMENTS[part], ask = ++dressi
   const shirt = !!(GARMENTS.dress.now && !isSkirt(GARMENTS.dress.now) || GARMENTS.shirt.now || GARMENTS.suit.now), pants = !!(GARMENTS.dress.now || GARMENTS.pants.now || GARMENTS.suit.now);
   if (tex && (!!tex.covered[PARTS.shirt] !== shirt || !!tex.covered[PARTS.pants] !== pants)) { tex.covered = { [PARTS.shirt]: shirt, [PARTS.pants]: pants }; redrawBody(); }
   for (const g of Object.values(GARMENTS)) for (const [n, m] of Object.entries(g.meshes)) if (m) m.visible = n === g.shown;
-  wearUnder(); hideBody(); layer(); tuckIn(); hatHair(); chestName(); try { paintAllPatterns(); } catch (e) { console.warn(e); } if (part === 'shirt' || part === 'pants' || part === 'shoe') showPatterns(false); }
+  wearUnder(); hideBody(); layer(); tuckIn(); hatHair(); chestName(); try { paintAllPatterns(); } catch (e) { console.warn(e); } if (part === 'shirt' || part === 'pants' || part === 'shoe' || part === 'suit') showPatterns(false); }
 // (trousers tucked into tall boots: long trousers over the rubber boots - the boots' blue came out through the trouser
 // legs, they being wider, the user said 18-11-2026. Below a little under the boots' top the trouser legs are left out, as
 // trousers tucked into wellies are; the boots, wider, hide their end. Only for tall boots - their top over .15 of the
@@ -4707,11 +4707,13 @@ function footballPrints() { if (!hairBase) return; const { H } = hairBase.whole,
 var PATTERNS = {
   shirt: [['', 'Ensfarvet'], ['striber', 'Striber'], ['kontrast', 'Kontrastærmer'], ['baand', 'Bånd'], ['lodret', 'Lodrette striber'], ['jul', 'Julemønster'], ['julr', 'Julemønster med rensdyr']],
   pants: [['', 'Ensfarvet'], ['sidestriber', 'Sidestriber'], ['knae', 'Knælapper'], ['opslag', 'Opslag']],
-  shoe: [['', 'Ensfarvet'], ['stribe', 'Stribe'], ['taa', 'Tåkappe'], ['hael', 'Hælkappe']] };
+  shoe: [['', 'Ensfarvet'], ['stribe', 'Stribe'], ['taa', 'Tåkappe'], ['hael', 'Hælkappe']],
+  // (the snowsuit too - the owner, 3-12-2026: the stripes, across and up and down, and the rest as on the tops and trousers)
+  suit: [['', 'Ensfarvet'], ['striber', 'Striber'], ['lodret', 'Lodrette striber'], ['kontrast', 'Kontrastærmer'], ['baand', 'Bånd'], ['sidestriber', 'Sidestriber'], ['knae', 'Knælapper']] };
 var PAT_ID = { striber: 1, kontrast: 2, baand: 3, lodret: 4, jul: 5, julr: 6, sidestriber: 11, knae: 12, opslag: 13, stribe: 21, taa: 22, hael: 23 };
 var patternNow = {}; // (var, all three: asked for before this line runs, they are just not there yet)
 // (which garments take a pattern: the tops, the trousers but the briefs, and the sneakers - football boots too)
-const patOk = (part, name) => !!name && (part === 'shoe' ? ['sko-sneakers', 'sko-fodbold'].includes(name) : part === 'pants' ? name !== 'bukser-trusser' : part === 'shirt');
+const patOk = (part, name) => !!name && (part === 'suit' ? name === 'dragt-flyver' : part === 'shoe' ? ['sko-sneakers', 'sko-fodbold'].includes(name) : part === 'pants' ? name !== 'bukser-trusser' : part === 'shirt');
 const PAT_GLSL = `
 uniform float mmPat; uniform vec3 mmCol2; uniform vec3 mmBase; uniform float mmNeck; uniform float mmCrotch; uniform float mmHem; uniform vec4 mmKnee;
 varying vec3 vMmRest; varying vec3 vMmNor; varying float vMmArm; varying float vMmLeg; varying float vMmFoot;
@@ -9612,6 +9614,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; glb && (glb.rotation.y = spinAngle);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.24.0 (65ce4b3)</div>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.24.0 (798c41a)</div>
 </body>
 </html>
