@@ -3512,17 +3512,21 @@ async function makeScarf(name) { if (!hairBase?.whole) return null; let geo, map
   const { H } = hairBase.whole, K = clothMarks(), bones = hairBase.body.skeleton.bones, neckB = bones.findIndex(b => /Neck$/.test(b.name)), chestB = bones.findIndex(b => /Spine2$/.test(b.name));
   // (closer round the neck - the owner, 3-12-2026: it hung high and loose like a necklace, and the braids went through it;
 // round the neck itself the braids lie over it)
-  const S0 = Object.assign({ wid: .12, top: .035, tilt: .2, turn: 0, z: -.008, ring: .38, suitWid: .022, suitTop: .006, suitZ: .012, puffWid: .016, puffTop: .008, puffZ: .022 }, window.__scarf2), src = geo, mat = new THREE.MeshStandardMaterial({ map, roughness: .95, metalness: 0 }); mat.userData.orig = map; SCARF_MATS.push(mat);
+  const S0 = Object.assign({ wid: .112, top: .04, tilt: .2, turn: 0, z: -.008, ring: .38, suitWid: .002, suitTop: .016, suitZ: .006, suitEnd: .016, puffWid: .004, puffTop: .02, puffZ: .008, puffEnd: .024 }, window.__scarf2), src = geo, mat = new THREE.MeshStandardMaterial({ map, roughness: .95, metalness: 0 }); mat.userData.orig = map; SCARF_MATS.push(mat);
   const hex = picked.vhals || START.vhals; if (hex) mat.map = repaintRed(map, hex);
   // (over the snowsuit, a little wider and higher and out from it - or the thick suit hid all but the knot; over the ski
 // suit and the space suit too - the owner, 3-12-2026: on the ski suit it looked like a knot only)
-  const build = big => { const S = big === 2 ? { ...S0, wid: S0.wid + S0.puffWid, top: S0.top + S0.puffTop, z: S0.z + S0.puffZ } : big ? { ...S0, wid: S0.wid + S0.suitWid, top: S0.top + S0.suitTop, z: S0.z + S0.suitZ } : S0; let geo = src.clone(); if (S.turn) geo.rotateY(S.turn); if (S.tilt) geo.rotateX(S.tilt);
+  const build = big => { const S = big === 2 ? { ...S0, wid: S0.wid + S0.puffWid, top: S0.top + S0.puffTop, z: S0.z + S0.puffZ, end: S0.puffEnd } : big ? { ...S0, wid: S0.wid + S0.suitWid, top: S0.top + S0.suitTop, z: S0.z + S0.suitZ, end: S0.suitEnd } : S0; let geo = src.clone(); if (S.turn) geo.rotateY(S.turn); if (S.tilt) geo.rotateX(S.tilt);
   geo.computeBoundingBox(); let b = geo.boundingBox; const k = S.wid * H / (b.max.x - b.min.x); geo.scale(k, k, k); geo.computeBoundingBox(); b = geo.boundingBox;
   // (the ring: the points in the top part of the model; its middle put over the neck's)
   const P = geo.attributes.position, top = b.max.y - (b.max.y - b.min.y) * S.ring, rb = new THREE.Box3(), v = new THREE.Vector3();
   for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); if (v.y > top) rb.expandByPoint(v); }
   const c = rb.getCenter(new THREE.Vector3()); geo.translate(K.mid - c.x, K.neckY + S.top * H - rb.max.y, K.nz + S.z * H - c.z);
-  const ringY = K.neckY + S.top * H - (rb.max.y - top); return gearMesh([{ geo, uv: true, w: p => p.y > ringY ? [[chestB, .6], [neckB, .4]] : [[chestB, 1]] }], mat); };
+  const ringY = K.neckY + S.top * H - (rb.max.y - top);
+  // (over a suit: the ring close round the neck above its collar, the ends brought out over its front - the owner,
+  // 3-12-2026: closer to the neck, and the braids beside it)
+  if (S.end) { for (let i = 0; i < P.count; i++) { const d = ringY - P.getY(i); if (d > 0) P.setZ(i, P.getZ(i) + S.end * H * Math.min(1, d / (.025 * H))); } P.needsUpdate = true; }
+  return gearMesh([{ geo, uv: true, w: p => p.y > ringY ? [[chestB, .6], [neckB, .4]] : [[chestB, 1]] }], mat); };
   const m = build(0), w = build(1), p = build(2); w.parent?.remove(w); p.parent?.remove(p); m.userData.geos = [m.geometry, w.geometry, p.geometry]; m.name = name; return m; }
 async function makeScarfKnit(name) { if (!hairBase?.whole) return null; const { pts, H } = hairBase.whole, K = clothMarks(), bones = hairBase.body.skeleton.bones, V = (x, y, z) => new THREE.Vector3(x, y, z);
   const neckB = bones.findIndex(b => /Neck$/.test(b.name)), chestB = bones.findIndex(b => /Spine2$/.test(b.name)), map = knitTexture('vhals', [[.5, .56], [.64, .7]]), mat = knitMat(map);
@@ -3552,7 +3556,7 @@ const dangle = { p: null, v: new THREE.Vector3() }, bells = { last: null, wait: 
 // snowsuit they went into the suit, and through the scarf over it. Moved forward the suit's thickness and a little more,
 // fading in from under the ear as the braid itself does)
 function braidsOverSuit() { const hair = hairNow && hairMeshes[hairNow], B = hair?.userData.braid; if (!B || !hairBase?.whole || typeof GARMENTS === 'undefined') return;
-  const so = GARMENTS.suit.items.find(i => i[0] === GARMENTS.suit.now)?.[2], amt = (so?.space ? (so.puffy ? .03 : .015) : 0) * hairBase.whole.H; if (B.push === amt) return; B.push = amt;
+  const so = GARMENTS.suit.items.find(i => i[0] === GARMENTS.suit.now)?.[2], amt = (so?.space ? (so.puffy ? .045 : .025) : 0) * hairBase.whole.H; if (B.push === amt) return; B.push = amt;
   const P = hair.geometry.attributes.position, O = hair.userData.orig; // (and in the copy a hat puts back - see hatHair)
   for (let j = 0; j < B.idx.length; j++) { const f = B.w[j] * amt, i = B.idx[j], x = B.base[j * 3] + B.dir.x * f, y = B.base[j * 3 + 1] + B.dir.y * f, z = B.base[j * 3 + 2] + B.dir.z * f; P.setXYZ(i, x, y, z); if (O) O.set([x, y, z], i * 3); }
   P.needsUpdate = true; hair.geometry.computeBoundingSphere(); }
@@ -3880,7 +3884,7 @@ function makeCloth(name, part, opts) {
     if (opts.puffy) edges[1] = { f: p => .048 * H - p[1], fold: .012 * H, bare: .008 * H }; }
   // (gloves: the hands and a little of the wrist, close on the skin, their end turned up as a cuff)
   // (mittens: further up the wrist, a deeper cuff and thicker - knitted)
-  else if (opts.glove) { const cuff = K.wristX - (opts.mitten ? .05 : .03) * H; edges = [{ f: p => cuff - side(p), fold: (opts.mitten ? .024 : .016) * H, bare: .008 * H }]; out = () => (opts.mitten ? .0075 : .0045) * H; level = -Infinity; swimArm = -Infinity; }
+  else if (opts.glove) { const cuff = K.wristX - (opts.mitten ? .05 : .03) * H; edges = [{ f: p => cuff - side(p), fold: (opts.mitten ? .01 : .016) * H, bare: .008 * H }]; out = opts.mitten ? p => (.0042 + .0033 * clamp((side(p) - K.wristX + .008 * H) / (.008 * H)) ** 2) * H : () => .0045 * H; level = -Infinity; swimArm = -Infinity; } // (the mittens thinner up the wrist - the owner, 3-12-2026: they came out through the snowsuit's close ribbed cuff in red jags; now under it)
   else if (pants) { const hem = opts.hem * H;
     // (briefs: the leg openings on the slant, from the crotch up over the hips)
     // (under: in the middle that much further down, in under the crotch - the user, 04-11-2026)
@@ -9630,6 +9634,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; glb && (glb.rotation.y = spinAngle);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.24.0 (bfbe324)</div>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.24.0 (92cb200)</div>
 </body>
 </html>
