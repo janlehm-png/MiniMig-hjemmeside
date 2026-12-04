@@ -5459,6 +5459,9 @@ const ITEMS = [['', 'Ingen'], ['ting-ballon', 'Ballon'], ['ting-bamse', 'Bamse']
   // (new toys - Trine, 23-11-2026: more to buy with the coins. Made at Meshy from drawings, carried as the teddy is)
   ['ting-dino', 'Dinosaur'], ['ting-enhjoerning', 'Enhjørning'], ['ting-dukke', 'Dukke'], ['ting-bil', 'Legetøjsbil']]; // (Paraply dropped by the user)
 let itemNow = '', item = null; const items = {};
+// (car: how far down under the fist - the owner, 4-12-2026: it hung in the air under the hand, now its roof is in the fist;
+// ball: how far out from the palm - it was too far into the hand)
+const ITEM_FIT = { car: -.1, ball: .145 };
 // ---- a pet (the user, 04-11-2026, the first new thing in the star shop): a cat, a dog or a rabbit of simple round shapes
 // that goes with the figure - sits beside it, runs along in the games, swims behind it, hops when it dances or cheers,
 // hides with it. Chosen under Ting, under the things; bought for stars, kept with the figure ----
@@ -5472,7 +5475,7 @@ let petNow = '', pet = null; const pets = {};
 // for the fun of it, never a duty)
 var petToys = []; const PET_TOYS = [['dyr-halsbaand', 'Halsbånd'], ['dyr-snor', 'Snor'], ['dyr-skaal', 'Madskål'], ['dyr-vand', 'Vandskål'], ['dyr-kurv', 'Kurv'], ['dyr-bold', 'Legebold'], ['dyr-garn', 'Garnnøgle'], ['dyr-frisbee', 'Frisbee']];
 function PET_TOYS_LIST() { return [PET_TOYS, petToys, n => { petPick = true; petToys = petToys.includes(n) ? petToys.filter(x => x !== n) : [...petToys, n]; renderStyles(); showSwatches(); }]; }
-const toyBowl = { x: -.72, z: 1.05 }, toyWater = { x: -.3, z: 1.32 }, toyBed = { x: -.9, z: -.35 }, petJob = { kind: '', t: 0, wait: 6, bx: 0, bz: 0, from: new THREE.Vector3(), flying: 0, eat: 0, zz: 0, toy: '' };
+const toyBowl = { x: -.72, z: 1.05 }, toyWater = { x: -.3, z: 1.32 }, toyBed = { x: -.78, z: -.62 }, petJob = { kind: '', t: 0, wait: 6, bx: 0, bz: 0, from: new THREE.Vector3(), flying: 0, eat: 0, zz: 0, toy: '' };
 // (the things to throw: where each lies, how high, and the frisbee flat - it sails higher and further, spinning)
 // (hold: where in the mouth - forward of the mouth and up, and how big while carried)
 const THROWS = { 'dyr-bold': { rest: { x: .6, z: .95 }, y: .11, hold: [.06, -.03, .7], make: () => makePetBall() }, 'dyr-garn': { rest: { x: .9, z: .6 }, y: .085, hold: [.05, -.02, .8], make: () => makeYarn() }, 'dyr-frisbee': { rest: { x: .28, z: 1.2 }, y: .018, flat: true, hold: [.1, -.01, .85], make: () => makeFrisbee() } }, throwMesh = {};
@@ -5497,16 +5500,16 @@ function makeBowl() { const g = new THREE.Group(), blue = ilM('#3D8BFF', .45); c
   { const f = mk('dyr-kat'), sil = ilM('#8FB3CC', .35); f.position.set(0, .052, 0); f.rotation.y = -.4; ilMesh(new THREE.SphereGeometry(.05, 16, 12), sil, 0, 0, 0, f).scale.set(1.9, .45, 1); const tail = ilMesh(new THREE.ConeGeometry(.05, .07, 3), sil, -.115, 0, 0, f); tail.rotation.z = -Math.PI / 2; tail.scale.set(1, 1, .35); ilMesh(new THREE.SphereGeometry(.009, 8, 6), ilM('#1C1A22', .3), .065, .02, .018, f); }
   // (the rabbit: two carrots with their green tops and a lettuce leaf)
   { const c = mk('dyr-kanin'), org = ilM('#FF8A1F', .55), grn = ilM('#4CAF50', .6); ilMesh(new THREE.SphereGeometry(.07, 14, 8), ilM('#8BD35B', .7), -.02, .045, -.03, c).scale.set(1.2, .25, 1); for (const [x, z, r] of [[.02, .03, .3], [-.03, -.02, -.5]]) { const k = new THREE.Group(); k.position.set(x, .07, z); k.rotation.y = r; c.add(k); ilMesh(new THREE.ConeGeometry(.022, .15, 10), org, 0, 0, 0, k).rotation.z = Math.PI / 2; for (const a of [-.4, 0, .4]) { const l = ilMesh(new THREE.CylinderGeometry(.005, .007, .07, 5), grn, -.1, 0, 0, k); l.rotation.z = Math.PI / 2 + a; l.position.y = Math.sin(a) * .03; } } }
-  g.userData = { food, own, fill: 1 }; g.visible = false; scene.add(g); return g; }
+  g.userData = { food, own, fill: 1 }; g.scale.setScalar(1.3); g.visible = false; scene.add(g); return g; } // (the bowls bigger too - the owner, 4-12-2026)
 function bowlFood(b, kind, dt, eating) { const u = b.userData; u.fill = Math.min(1, Math.max(.3, u.fill + (eating ? -dt / 7 : dt / 40))); const w = .6 + .4 * u.fill; u.food.scale.set(w, u.fill, w); for (const [k, o] of Object.entries(u.own)) o.visible = k === kind; }
 // (the water bowl, turquoise, the water's level going down as it drinks)
 function makeWaterBowl() { const g = new THREE.Group(); const cup = ilMesh(new THREE.CylinderGeometry(.17, .13, .08, 28), ilM('#35C6B4', .45), 0, .04, 0, g); cup.material.side = THREE.DoubleSide; ilMesh(new THREE.TorusGeometry(.165, .016, 10, 32), ilM('#FFFFFF', .4), 0, .082, 0, g).rotation.x = Math.PI / 2;
-  const w = ilMesh(new THREE.CylinderGeometry(.15, .14, .008, 24), new THREE.MeshStandardMaterial({ color: '#7FD4FF', roughness: .05, metalness: .1, transparent: true, opacity: .85 }), 0, .07, 0, g, false); g.userData = { w, fill: 1 }; g.visible = false; scene.add(g); return g; }
+  const w = ilMesh(new THREE.CylinderGeometry(.15, .14, .008, 24), new THREE.MeshStandardMaterial({ color: '#7FD4FF', roughness: .05, metalness: .1, transparent: true, opacity: .85 }), 0, .07, 0, g, false); g.userData = { w, fill: 1 }; g.scale.setScalar(1.3); g.visible = false; scene.add(g); return g; }
 // (the basket: woven brown, oval, a soft pink cushion in it)
 function makeBed() { const g = new THREE.Group(), wick = ilM('#B07A45', .9), oval = new THREE.Group(); oval.scale.set(1, 1, 1.25); g.add(oval);
   ilMesh(new THREE.CylinderGeometry(.36, .33, .05, 32), wick, 0, .025, 0, oval); const rim = ilMesh(new THREE.TorusGeometry(.35, .06, 12, 40), wick, 0, .1, 0, oval); rim.rotation.x = Math.PI / 2; rim.scale.z = 1.4;
   for (let k = 0; k < 20; k++) { const a = k / 20 * Math.PI * 2; ilMesh(new THREE.TorusGeometry(.06, .012, 6, 12, Math.PI), ilM(k % 2 ? '#8E5E31' : '#C99359', .9), Math.cos(a) * .35, .1, Math.sin(a) * .35, oval, false).rotation.set(0, -a, Math.PI / 2); }
-  ilMesh(new THREE.SphereGeometry(.31, 24, 12), ilM('#FF9EC4', .9), 0, .06, 0, oval).scale.set(1, .16, 1); g.scale.setScalar(1.35); g.visible = false; scene.add(g); return g; } // (bigger - the owner, 4-12-2026: room for the pet lying down)
+  ilMesh(new THREE.SphereGeometry(.31, 24, 12), ilM('#FF9EC4', .9), 0, .06, 0, oval).scale.set(1, .16, 1); g.scale.setScalar(1.6); g.visible = false; scene.add(g); return g; } // (bigger - the owner, 4-12-2026: room for the pet lying down; and bigger again, by the ball)
 // (a ball of yarn: red wool wound round it every way, a loose end)
 function makeYarn() { const g = new THREE.Group(), wool = ilM('#E8384F', .95), r = .085; ilMesh(new THREE.SphereGeometry(r * .96, 18, 14), wool, 0, 0, 0, g);
   for (let k = 0; k < 9; k++) { const t = ilMesh(new THREE.TorusGeometry(r, .007, 6, 30), ilM(k % 2 ? '#C9283D' : '#FF5A6E', .95), 0, 0, 0, g); t.rotation.set(k * .7, k * 1.3, k * .4); }
@@ -5540,7 +5543,10 @@ function makeCollar(radius) { const g = new THREE.Group(); ilMesh(new THREE.Toru
 // (a tap on the ball throws it, a tap on the bowl sends the pet to eat)
 // (a tap on a thing to throw throws it, a tap on the food bowl sends the pet to eat, on the water to drink, on the basket to sleep)
 renderer.domElement.addEventListener('pointerdown', e => { if (game.on || !pet) return; const out = [bowl, water, bed, ...Object.values(throwMesh)].filter(o => o?.visible); if (!out.length) return; const r = renderer.domElement.getBoundingClientRect(); toyAt.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); toyRay.setFromCamera(toyAt, camera); const hit = o => o?.visible && toyRay.intersectObject(o, true).length;
-  if (petJob.kind !== 'ball') for (const [n, m] of Object.entries(throwMesh)) if (hit(m)) { petJob.kind = 'ball'; petJob.toy = n; petJob.t = 0; petJob.ph = ''; petJob.held = false; petJob.catch = petNow === 'dyr-hund' && n === 'dyr-frisbee' && !!pet.model; petJob.fly = (THROWS[n].flat ? .9 : .55) * (petJob.catch ? 1.6 : 1); petJob.flying = petJob.fly; m.scale.setScalar(1); m.userData.vx = m.userData.vz = 0; petJob.from.copy(m.position); petJob.bx = -.9 + Math.random() * 1.3; petJob.bz = .6 + Math.random() * .55; sfx('boing'); return; }
+  // (the toy nearest the finger - the owner, 4-12-2026: the yarn was hard to get at with the ball in front of it. Each toy's
+  // middle against the ray, in its own sizes, a little more than the toy itself)
+  let best = null, bd = 1.7; if (petJob.kind !== 'ball') for (const [n, m] of Object.entries(throwMesh)) if (m.visible) { const r = n === 'dyr-frisbee' ? .16 : THROWS[n].y, d = toyRay.ray.distanceToPoint(m.position) / r; if (d < bd) { bd = d; best = n; } }
+  if (best) for (const [n, m] of [[best, throwMesh[best]]]) { petJob.kind = 'ball'; petJob.toy = n; petJob.t = 0; petJob.ph = ''; petJob.held = false; petJob.catch = petNow === 'dyr-hund' && n === 'dyr-frisbee' && !!pet.model; petJob.fly = (THROWS[n].flat ? .9 : .55) * (petJob.catch ? 1.6 : 1); petJob.flying = petJob.fly; m.scale.setScalar(1); m.userData.vx = m.userData.vz = 0; petJob.from.copy(m.position); petJob.bx = -.9 + Math.random() * 1.3; petJob.bz = .6 + Math.random() * .55; sfx('boing'); return; }
   if (petJob.kind === 'ball') return; const job = hit(bowl) ? 'eat' : hit(water) ? 'drink' : hit(bed) ? 'sleep' : ''; if (job) { petJob.kind = job; petJob.t = 0; } });
 function makePet(kind) { const g = new THREE.Group(), C = { 'dyr-kat': ['#F2994A', '#FFE9CF', '#E8627A'], 'dyr-hund': ['#B57F4A', '#F3DDBB', '#2A1C17'], 'dyr-kanin': ['#F6F3EC', '#FFD3E2', '#E8627A'] }[kind], fur = ilM(C[0], .8), pale = ilM(C[1], .8), nose = ilM(C[2], .4), dark = ilM('#1C1A22', .25), S = (r, m, x, y, z, p = g) => ilMesh(new THREE.SphereGeometry(r, 18, 14), m, x, y, z, p);
   const simpleCollar = makeCollar(.115); simpleCollar.rotation.x = Math.PI / 2 - .35; simpleCollar.position.set(0, .34, .17); g.add(simpleCollar);
@@ -5741,7 +5747,7 @@ function makeItem(kind) {
     add(ball(.03), pale, 0, .205, .058, 1.2, .9, .8, b); add(ball(.011), black, 0, .215, .085, 1.2, .9, .8, b);
     add(heart(.075, .02), mat('#E8384F', .3, '#E8384F'), 0, .1, .085, 1, 1, 1, b); propInto(b, 'ting-bamse.glb', .34); }
   // (the toys from Meshy: hanging from the fist as the teddy does, nothing in their place until they are fetched)
-  if (['dino', 'enhjoerning', 'dukke', 'bil'].includes(kind)) { const b = new THREE.Group(); g.add(b); b.position.set(-.05, kind === 'bil' ? -.2 : -.31, .02); propInto(b, `ting-${kind}.glb`, kind === 'bil' ? .14 : .34); }
+  if (['dino', 'enhjoerning', 'dukke', 'bil'].includes(kind)) { const b = new THREE.Group(); g.add(b); b.position.set(-.05, kind === 'bil' ? ITEM_FIT.car : -.31, kind === 'bil' ? -.02 : .02); propInto(b, `ting-${kind}.glb`, kind === 'bil' ? .14 : .34); it.inner = b; }
   if (kind === 'tryllestav') { add(stick(.008, .26), brown, 0, .06, 0); add(ball(.016), gold, 0, -.075, 0); add(stick(.013, .015), gold, 0, .19, 0);
     add(star(.07, .032, .022), mat('#FFC233', .3, '#FFC233'), 0, .26, 0);
     for (const [x, y, s] of [[.08, .33, .016], [.095, .27, .011]]) add(star(s, s * .4, .004), mat('#FFFFFF', .2), x, y, 0); }
@@ -5848,7 +5854,7 @@ function holdItem(t) { if (glb && (!item || item.ground || item.ring)) unfist();
   // (the ball against the palm, whichever way the hand is turned, the fingers a little round it - in the dance it stayed
   // where the hand had been)
   if (item.kind === 'bold') { const p = fist(.3, 0, false), h = bone('LeftHand').getWorldPosition(iw), m = bone('LeftHandMiddle1').getWorldPosition(new THREE.Vector3());
-    g.position.copy(h.lerp(m, .75)).addScaledVector(p.palm, .125); g.quaternion.copy(iq); return; }
+    g.position.copy(h.lerp(m, .75)).addScaledVector(p.palm, ITEM_FIT.ball); g.quaternion.copy(iq); return; }
   // (the ice cream's cone held round its waffle, the fingers outside it: the hand less closed, the cone held low down -
   // in a full fist the hand went into the cone)
   const grip = fist(item.kind === 'is' ? .55 : 1, ['ballon', 'tryllestav', 'is', 'blomst'].includes(item.kind) ? .45 : 0); iv.copy(grip.at); g.position.copy(iv);
@@ -9822,6 +9828,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; glb && (glb.rotation.y = spinAngle);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.25.0 (4aa1429)</div>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.25.0 (f87ee97)</div>
 </body>
 </html>
