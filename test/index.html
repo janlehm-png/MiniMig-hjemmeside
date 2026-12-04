@@ -5475,15 +5475,16 @@ function PET_TOYS_LIST() { return [PET_TOYS, petToys, n => { petPick = true; pet
 const toyBowl = { x: -.72, z: 1.05 }, toyWater = { x: -.3, z: 1.32 }, toyBed = { x: -.9, z: -.35 }, petJob = { kind: '', t: 0, wait: 6, bx: 0, bz: 0, from: new THREE.Vector3(), flying: 0, eat: 0, zz: 0, toy: '' };
 // (the things to throw: where each lies, how high, and the frisbee flat - it sails higher and further, spinning)
 // (hold: where in the mouth - forward of the mouth and up, and how big while carried)
-const THROWS = { 'dyr-bold': { rest: { x: .6, z: .95 }, y: .11, hold: [.06, -.03, .7], make: () => makePetBall() }, 'dyr-garn': { rest: { x: .9, z: .6 }, y: .085, hold: [.05, -.02, .8], make: () => makeYarn() }, 'dyr-frisbee': { rest: { x: .28, z: 1.2 }, y: .018, flat: true, hold: [.12, 0, .85], make: () => makeFrisbee() } }, throwMesh = {};
+const THROWS = { 'dyr-bold': { rest: { x: .6, z: .95 }, y: .11, hold: [.06, -.03, .7], make: () => makePetBall() }, 'dyr-garn': { rest: { x: .9, z: .6 }, y: .085, hold: [.05, -.02, .8], make: () => makeYarn() }, 'dyr-frisbee': { rest: { x: .28, z: 1.2 }, y: .018, flat: true, hold: [.1, -.01, .85], make: () => makeFrisbee() } }, throwMesh = {};
 function throwHome(n) { const m = throwMesh[n], T = THROWS[n]; if (m && T) { m.position.set(T.rest.x, T.y, T.rest.z); m.rotation.set(0, 0, 0); m.scale.setScalar(1); m.userData.vx = m.userData.vz = 0; } }
 // (the toy in the pet's mouth: at the mouth point on its head, or, an animal without one, just in front of it)
-const mouthAt = new THREE.Vector3();
+const mouthAt = new THREE.Vector3(), FETCH = { dir: new THREE.Vector3(-.67, 0, .74), clear: .34, legs: .3 };
 function toyInMouth(tm, T) { const M = pet.model, fx = Math.sin(pet.face), fz = Math.cos(pet.face), [f, u, k] = T.hold; if (M) M.mouth.getWorldPosition(mouthAt); else mouthAt.set(pet.group.position.x + fx * .3, .16, pet.group.position.z + fz * .3);
-  tm.position.set(mouthAt.x + fx * f, mouthAt.y + u, mouthAt.z + fz * f); tm.scale.setScalar(k); if (T.flat) tm.rotation.set(-.15, pet.face, Math.PI / 2, 'YXZ'); else tm.rotation.set(0, pet.face, 0); }
+  tm.position.set(mouthAt.x + fx * f, mouthAt.y + u, mouthAt.z + fz * f); tm.scale.setScalar(k); if (T.flat) tm.rotation.set(.08, pet.face, 0, 'YXZ'); else tm.rotation.set(0, pet.face, 0); }
 // (the cat's yarn rolls on after a pat of its paw, slowing down, and stays on the floor near the figure)
-function yarnRoll(tm, T, dt) { const u = tm.userData; if (!u.vx && !u.vz) return; tm.position.x += u.vx * dt; tm.position.z += u.vz * dt; tm.rotation.x += u.vz * dt / T.y; tm.rotation.z -= u.vx * dt / T.y; const k = Math.exp(-dt * 2.4); u.vx *= k; u.vz *= k;
-  if (tm.position.x < -1.25 || tm.position.x > 1.1) { u.vx = -u.vx; tm.position.x = Math.min(1.1, Math.max(-1.25, tm.position.x)); } if (tm.position.z < -.1 || tm.position.z > 1.45) { u.vz = -u.vz; tm.position.z = Math.min(1.45, Math.max(-.1, tm.position.z)); } if (Math.hypot(u.vx, u.vz) < .03) u.vx = u.vz = 0; }
+function yarnRoll(tm, T, dt, fig) { const u = tm.userData; if (!u.vx && !u.vz) return; tm.position.x += u.vx * dt; tm.position.z += u.vz * dt; tm.rotation.x += u.vz * dt / T.y; tm.rotation.z -= u.vx * dt / T.y; const k = Math.exp(-dt * 2.4); u.vx *= k; u.vz *= k;
+  if (tm.position.x < -1.25 || tm.position.x > 1.1) { u.vx = -u.vx; tm.position.x = Math.min(1.1, Math.max(-1.25, tm.position.x)); } if (tm.position.z < -.1 || tm.position.z > 1.45) { u.vz = -u.vz; tm.position.z = Math.min(1.45, Math.max(-.1, tm.position.z)); } const dx = tm.position.x - fig.x, dz = tm.position.z - fig.z, d = Math.hypot(dx, dz), m = FETCH.legs; if (d < m) { const nx = dx / (d || 1), nz = dz / (d || 1), vn = u.vx * nx + u.vz * nz; tm.position.x = fig.x + nx * m; tm.position.z = fig.z + nz * m; if (vn < 0) { u.vx -= 1.6 * vn * nx; u.vz -= 1.6 * vn * nz; } }
+  if (Math.hypot(u.vx, u.vz) < .03) u.vx = u.vz = 0; }
 let bowl = null, water = null, bed = null, leash = null, leashLoop = null, zzz = null; const toyRay = new THREE.Raycaster(), toyAt = new THREE.Vector2(), leashA = new THREE.Vector3(), leashB = new THREE.Vector3(), leashH = new THREE.Vector3();
 // (the food bowl: the dry food, and on it the pet's own food - shown for the pet there is. It goes down as the pet eats and
 // is full again a while after)
@@ -5521,10 +5522,15 @@ function leashTick(on, g) { const c = on && g.visible && pet?.collar; if (!c) { 
   if (!leashLoop) { leashLoop = new THREE.Mesh(new THREE.TorusGeometry(1, LEASH.r / LEASH.loop, 8, 28), ilM('#E8384F', .5)); leashLoop.castShadow = true; scene.add(leashLoop); }
   leashLoop.position.copy(wrist); leashLoop.quaternion.setFromUnitVectors(petUp.clone().set(0, 0, 1), arm); leashLoop.scale.setScalar(lr); leashLoop.visible = true;
   const out = leashB.clone().sub(wrist); out.addScaledVector(arm, -out.dot(arm)); if (out.lengthSq() < 1e-8) out.set(0, -1, 0); leashA.copy(wrist).addScaledVector(out.normalize(), lr);
-  const d = leashA.distanceTo(leashB); if (d > 2.4) { leash.visible = leashLoop.visible = false; return; }
-  const mid = leashA.clone().lerp(leashB, .5); mid.y -= 2 * Math.max(.02, (1.3 - d) * .4); const geo = new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(leashA.clone(), mid, leashB.clone()), 28, LEASH.r, 6);
+  // (and from the loop on through the hand, out between thumb and index finger - the owner, 4-12-2026: as if held there)
+  const side = right ? 'Right' : 'Left', th = bone(side + 'HandThumb2'), ix = bone(side + 'HandIndex1'); let grip = null;
+  if (th && ix) { grip = th.getWorldPosition(new THREE.Vector3()).lerp(ix.getWorldPosition(new THREE.Vector3()), LEASH.web); bone(side + 'Hand').getWorldPosition(leashH); grip.sub(leashH).multiplyScalar(lr / LEASH.loop * LEASH.out).add(leashH);
+    const o2 = grip.clone().sub(wrist); o2.addScaledVector(arm, -o2.dot(arm)); if (o2.lengthSq() > 1e-8) leashA.copy(wrist).addScaledVector(o2.normalize(), lr); }
+  const from = grip || leashA, d = from.distanceTo(leashB); if (d > 2.4) { leash.visible = leashLoop.visible = false; return; }
+  const mid = from.clone().lerp(leashB, .5); mid.y -= 2 * Math.max(.02, (1.3 - d) * .4); const path = new THREE.CurvePath();
+  if (grip) path.add(new THREE.LineCurve3(leashA.clone(), grip.clone())); path.add(new THREE.QuadraticBezierCurve3(from.clone(), mid, leashB.clone())); const geo = new THREE.TubeGeometry(path, 34, LEASH.r, 6);
   if (!leash) { leash = new THREE.Mesh(geo, ilM('#E8384F', .5)); leash.castShadow = true; leash.frustumCulled = false; scene.add(leash); } else { leash.geometry.dispose(); leash.geometry = geo; } leash.visible = true; }
-const LEASH = { r: .008, loop: .038, up: .012, thick: 1.6 }; // (thick: over gloves or a suit's cuff)
+const LEASH = { r: .008, loop: .038, up: .012, thick: 1.6, web: .45, out: 1 }; // (thick: over gloves or a suit's cuff)
 // (asleep in the basket: three z's rising over its head and fading)
 function zzzTick(w, g, t) { if (w < .3) { if (zzz) zzz.visible = false; return; } if (!zzz) { zzz = new THREE.Group(); const cv = document.createElement('canvas'); cv.width = cv.height = 64; const c = cv.getContext('2d'); c.font = '900 52px ui-rounded, system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 8; c.strokeStyle = '#FFFFFF'; c.strokeText('z', 32, 34); c.fillStyle = '#3D5AFE'; c.fillText('z', 32, 34); const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
     for (let k = 0; k < 3; k++) zzz.add(new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }))); scene.add(zzz); }
@@ -5676,8 +5682,7 @@ function petTick(dt) { if (!pet) { for (const o of [bowl, water, bed, leash, lea
       if (J.t > .22 && !J.hit) { J.hit = true; const a = pet.face + (Math.random() - .5) * 1.4, v = .9 + Math.random() * .5; tm.userData.vx = Math.sin(a) * v; tm.userData.vz = Math.cos(a) * v; sfx('boing'); }
       if (J.t > .7) { J.paw = 0; if (--J.n > 0) J.ph = 'bat'; else { J.kind = ''; J.wait = Math.max(J.wait, 10); } } }
     else if (J.ph === 'jump') { tx = J.bx; tz = J.bz; J.t += dt; J.jy = Math.sin(Math.PI * Math.min(1, J.t / .6)) * .32; if (J.t > .75) { J.ph = 'carry'; J.t = 0; } }
-    else if (J.ph === 'carry') { tx = petAt.x - .45; tz = petAt.z + .5; face = Math.atan2(petAt.x - tx, petAt.z - tz); if (Math.hypot(g.position.x - tx, g.position.z - tz) < .07) { J.ph = 'hold'; J.t = 0; } }
-    else if (J.ph === 'hold') { tx = petAt.x - .45; tz = petAt.z + .5; face = Math.atan2(petAt.x - tx, petAt.z - tz); J.t += dt; if (J.t > 1.8) { J.ph = 'drop'; J.held = false; tm.scale.setScalar(1); if (T.flat) tm.rotation.set(0, 0, 0); } }
+    else if (J.ph === 'carry' || J.ph === 'hold') { const far = reach + T.hold[0] + FETCH.clear; tx = petAt.x + FETCH.dir.x * far; tz = petAt.z + FETCH.dir.z * far; face = Math.atan2(petAt.x - tx, petAt.z - tz); if (J.ph === 'hold') { J.t += dt; if (J.t > 1.8) { J.ph = 'drop'; J.held = false; tm.scale.setScalar(1); if (T.flat) tm.rotation.set(0, 0, 0); } } else if (Math.hypot(g.position.x - tx, g.position.z - tz) < .07) { J.ph = 'hold'; J.t = 0; } }
     else if (J.ph === 'drop') { tm.position.y = Math.max(T.y, tm.position.y - dt * 2.2); if (tm.position.y <= T.y) { J.kind = ''; J.wait = Math.max(J.wait, 10); } }
     else { tx = J.bx; tz = J.bz; } }
   g.visible = holder.visible && mode !== 'sea' && mode !== 'space' && mode !== 'skate' && mode !== 'snow' && mode !== 'skihop' && mode !== 'cypher' && mode !== 'studio' && mode !== 'pk' && !(mode === 'hide' && !il.rig.visible); // (not in the sea - the user, 04-11-2026)
@@ -5699,7 +5704,7 @@ function petTick(dt) { if (!pet) { for (const o of [bowl, water, bed, leash, lea
     if (J.jy > .005) { m.group.rotation.x = -1.1 * J.jy; J.jumped = true; } else if (J.jumped) { m.group.rotation.x = 0; J.jumped = false; } }
   else pet.head.rotation.x += .85 * J.eat;
   g.position.y = pet.y + .07 * J.zz + (J.kind === 'ball' ? J.jy || 0 : 0) + (mode === 'sea' ? Math.sin(t * 2) * .05 : pet.model?.hopping ? catHop : happy ? Math.abs(Math.sin(t * 6)) * .2 : running ? Math.abs(Math.sin(pet.t)) * .06 : 0);
-  if (J.kind === 'ball' && J.held && throwMesh[J.toy]) { g.updateMatrixWorld(true); toyInMouth(throwMesh[J.toy], THROWS[J.toy]); } if (throwMesh['dyr-garn']) yarnRoll(throwMesh['dyr-garn'], THROWS['dyr-garn'], dt);
+  if (J.kind === 'ball' && J.held && throwMesh[J.toy]) { g.updateMatrixWorld(true); toyInMouth(throwMesh[J.toy], THROWS[J.toy]); } if (throwMesh['dyr-garn']) yarnRoll(throwMesh['dyr-garn'], THROWS['dyr-garn'], dt, petAt);
   leashTick(petToys.includes('dyr-snor') && !rolling, g); zzzTick(J.zz, g, t); }
 // (a saved figure's dropped thing - the umbrella - becomes none)
 function setItem(name) { if (!ITEMS.some(i => i[0] === name)) name = ''; itemNow = name;
@@ -9817,6 +9822,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; glb && (glb.rotation.y = spinAngle);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.25.0 (b512e62)</div>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.25.0 (4aa1429)</div>
 </body>
 </html>
