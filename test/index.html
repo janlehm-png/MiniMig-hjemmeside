@@ -6995,6 +6995,26 @@ function skateBits(kind, x, y, z, n) { x += skShift(x, 0); for (let k = 0; k < n
     if (!b) { b = { kind, mesh: new THREE.Mesh(new THREE.SphereGeometry(kind === 'vand' ? .04 : .05, 8, 6), sk.bitMats[kind]), v: new THREE.Vector3() }; scene.add(b.mesh); sk.bits.push(b); }
     const a = Math.random() * Math.PI * 2, s = 1 + Math.random() * 1.5; b.mesh.position.set(x, y, z); b.v.set(Math.cos(a) * s, 2.5 + Math.random() * 2.5, Math.sin(a) * s); b.life = 1; b.mesh.visible = true; } }
 // (the things on the road, each made once and used again: half - half its width; len - its length along the road)
+// (the fox and the reindeer running with their legs, as the dog and the cat do - the owner, 4-12-2026. Meshy could not rig
+// them - its skeleton was not recognised, with both its APIs - so a small skeleton of their own: a bone at the top of each
+// leg and one at the root of the fox's tail. The legs' points bound to their bone below the belly, fading in over a
+// little way so the leg bends at the top, not breaks; the legs swing in a trot, the diagonal pairs together)
+const WILD_LEG = { top: .17, fade: .08, mid: 0, A: [.6, .5], tail: .28 };
+function wildRig(o, fox) { const geo = o.geometry;
+  if (!geo.userData.wild) { geo.computeBoundingBox(); const bb = geo.boundingBox, H = bb.max.y - bb.min.y, L = bb.max.z - bb.min.z, p = geo.attributes.position, n = p.count, top = bb.min.y + H * WILD_LEG.top, fade = H * WILD_LEG.fade, zMid = (bb.min.z + bb.max.z) / 2 + L * WILD_LEG.mid, tz = bb.min.z + L * WILD_LEG.tail;
+    const si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), sums = [0, 1, 2, 3].map(() => [0, 0, 0]);
+    for (let i = 0; i < n; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), leg = (x > 0 ? 1 : 0) + (z > zMid ? 2 : 0); let bone = 1 + leg, w = Math.max(0, Math.min(1, (top - y) / fade));
+      if (y < top - fade) { sums[leg][0] += x; sums[leg][1] += z; sums[leg][2]++; }
+      if (fox && w === 0 && z < tz) { bone = 5; w = Math.max(0, Math.min(1, (tz - z) / (L * .1))); }
+      si[i * 4] = 0; sw[i * 4] = 1 - w; si[i * 4 + 1] = bone; sw[i * 4 + 1] = w; }
+    geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+    geo.userData.wild = { piv: sums.map(([x, z, c]) => [c ? x / c : 0, top, c ? z / c : 0]), tail: [0, bb.min.y + H * .3, tz] }; }
+  const W = geo.userData.wild, root = new THREE.Bone(), bones = [root]; for (const at of [...W.piv, W.tail]) { const k = new THREE.Bone(); k.position.set(...at); root.add(k); bones.push(k); }
+  const sm = new THREE.SkinnedMesh(geo, o.material); sm.position.copy(o.position); sm.quaternion.copy(o.quaternion); sm.scale.copy(o.scale); sm.castShadow = true; sm.frustumCulled = false; sm.add(root);
+  o.parent.add(sm); o.parent.remove(o); sm.updateMatrixWorld(true); sm.bind(new THREE.Skeleton(bones)); return bones; }
+function wildRun(bones, ph, fox) { if (!bones) return; const A = WILD_LEG.A[fox ? 0 : 1], s = Math.sin(ph);
+  // (bones 1-4: left back, right back, left front, right front - left front and right back together)
+  bones[1].rotation.x = -A * s; bones[4].rotation.x = -A * s; bones[2].rotation.x = A * s; bones[3].rotation.x = A * s; if (fox) bones[5].rotation.y = .35 * Math.sin(ph * .5); }
 function skateThing(kind) { const pool = sk.pools[kind] ??= [], free = pool.find(p => !p.group.visible); if (free) return free;
   const g = new THREE.Group(), add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o; }; let half = .3, len = .4;
   if (kind === 'kegle') { add(new THREE.BoxGeometry(.36, .04, .36), skMat('#FF7A2F', .5), 0, .02, 0); add(new THREE.ConeGeometry(.17, .46, 24), skMat('#FF7A2F', .5), 0, .27, 0); add(new THREE.CylinderGeometry(.1, .12, .07, 24), skMat('#FFFFFF', .5), 0, .26, 0); propInto(g, 'by-kegle.glb', .52); half = .2; len = .36; }
@@ -7130,7 +7150,8 @@ function skateThing(kind) { const pool = sk.pools[kind] ??= [], free = pool.find
     anim = (dt, now, it) => { top.rotation.y += dt * 1.5; top.position.y = .62 + .05 * Math.sin(now * 2.5); cm.emissiveIntensity = .7 + .4 * Math.sin(now * 4); mk.rotation.y += dt * .8; { const o = glow(); if (o) o.material.emissiveIntensity = .45 + .25 * Math.sin(now * 4); } if (it.hit) { body.position.y += dt * 3; body.scale.multiplyScalar(Math.max(0, 1 - dt * 3)); } }; reset = () => body.scale.setScalar(1); half = .26; len = .4; }
   // (the fox and the reindeer from Meshy - the user, 22-11-2026 - trotting over the piste; the reindeer nearly two lanes wide)
   if (kind === 'raev' || kind === 'rensdyr') { const fox = kind === 'raev'; body = new THREE.Group(); g.add(body); const mk = new THREE.Group(); body.add(mk); propInto(mk, fox ? 'sne-raev.glb' : 'sne-rensdyr.glb', fox ? .62 : 1.35, WILD_TURN[kind], []);
-    anim = (dt, now, it) => { const d = it.dir || 1, f = (fox ? 11 : 6) * (it.hit ? 1.6 : 1); body.rotation.y = d > 0 ? Math.PI / 2 : -Math.PI / 2; body.position.y = (fox ? .06 : .05) * Math.abs(Math.sin(now * f)); body.rotation.z = .05 * Math.sin(now * f); if (it.hit) it.x += d * (fox ? 4.5 : 3) * dt; };
+    anim = (dt, now, it) => { const d = it.dir || 1, f = (fox ? 11 : 6) * (it.hit ? 1.6 : 1); body.rotation.y = d > 0 ? Math.PI / 2 : -Math.PI / 2; body.position.y = (fox ? .06 : .05) * Math.abs(Math.sin(now * f)); body.rotation.z = .05 * Math.sin(now * f); if (it.hit) it.x += d * (fox ? 4.5 : 3) * dt;
+      if (!mk.userData.legs) { const o = mk.children.find(c => c.isMesh && !c.isSkinnedMesh); if (o) mk.userData.legs = wildRig(o, fox); } wildRun(mk.userData.legs, now * f, fox); };
     half = fox ? .3 : .55; len = fox ? .7 : .9; }
   if (kind === 'egern') { body = new THREE.Group(); g.add(body); const fur = skMat('#C8642A', .8), light = skMat('#F2D2A8', .8), tail = new THREE.Group(); tail.position.set(0, .12, -.1); body.add(tail);
     const m = (geo, mat, x, y, z, par = body) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.castShadow = true; par.add(o); return o; };
@@ -10027,6 +10048,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; glb && (glb.rotation.y = spinAngle);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.25.0 (27a51e5)</div>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.25.0 (53a725f)</div>
 </body>
 </html>
