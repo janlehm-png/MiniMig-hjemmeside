@@ -5513,6 +5513,14 @@ function makeBed() { const g = new THREE.Group(), wick = ilM('#B07A45', .9), ova
   ilMesh(new THREE.CylinderGeometry(.36, .33, .05, 32), wick, 0, .025, 0, oval); const rim = ilMesh(new THREE.TorusGeometry(.35, .06, 12, 40), wick, 0, .1, 0, oval); rim.rotation.x = Math.PI / 2; rim.scale.z = 1.4;
   for (let k = 0; k < 20; k++) { const a = k / 20 * Math.PI * 2; ilMesh(new THREE.TorusGeometry(.06, .012, 6, 12, Math.PI), ilM(k % 2 ? '#8E5E31' : '#C99359', .9), Math.cos(a) * .35, .1, Math.sin(a) * .35, oval, false).rotation.set(0, -a, Math.PI / 2); }
   ilMesh(new THREE.SphereGeometry(.31, 24, 12), ilM('#FF9EC4', .9), 0, .06, 0, oval).scale.set(1, .16, 1); g.scale.setScalar(1.6); g.visible = false; scene.add(g); return g; } // (bigger - the owner, 4-12-2026: room for the pet lying down; and bigger again, by the ball)
+// (over the basket's edge - the owner, 4-12-2026: going into the basket the pet walked through its side. It hops over the
+// rim, and stands and lies on the cushion inside, up off the floor. How far from the middle in the oval's own sizes:
+// inside under 1)
+const BED_HOP = { in: .12, hop: .3, time: .5 }, bedV = new THREE.Vector3();
+function bedLift(g, dt) { if (!bed?.visible) { pet.bedIn = false; pet.bedHop = 0; return 0; } bed.updateMatrixWorld(); bed.worldToLocal(bedV.copy(g.position)); const r = Math.hypot(bedV.x / .35, bedV.z / (.35 * 1.25)), H = BED_HOP, inside = r < 1;
+  // (crossing the rim, one hop of its own length - half a second up and over - however fast it walks)
+  if (inside !== !!pet.bedIn) { pet.bedIn = inside; pet.bedHop = H.time; } pet.bedHop = Math.max(0, (pet.bedHop || 0) - dt); const u = 1 - pet.bedHop / H.time;
+  pet.bedY = (pet.bedY ?? 0) + ((inside ? H.in : 0) - (pet.bedY ?? 0)) * Math.min(1, dt * 12); return pet.bedY + (pet.bedHop > 0 ? H.hop * Math.sin(Math.PI * u) : 0); }
 // (a ball of yarn: red wool wound round it every way, a loose end)
 function makeYarn() { const g = new THREE.Group(), wool = ilM('#E8384F', .95), r = .085; ilMesh(new THREE.SphereGeometry(r * .96, 18, 14), wool, 0, 0, 0, g);
   for (let k = 0; k < 9; k++) { const t = ilMesh(new THREE.TorusGeometry(r, .007, 6, 30), ilM(k % 2 ? '#C9283D' : '#FF5A6E', .95), 0, 0, 0, g); t.rotation.set(k * .7, k * 1.3, k * .4); }
@@ -5534,9 +5542,11 @@ function leashTick(on, g) { const c = on && g.visible && pet?.collar; if (!c) { 
     const o2 = grip.clone().sub(wrist); o2.addScaledVector(arm, -o2.dot(arm)); if (o2.lengthSq() > 1e-8) leashA.copy(wrist).addScaledVector(o2.normalize(), lr); }
   const from = grip || leashA, d = from.distanceTo(leashB); if (d > 2.4) { leash.visible = leashLoop.visible = false; return; }
   const mid = from.clone().lerp(leashB, .5); mid.y -= 2 * Math.max(.02, (1.3 - d) * .4); const path = new THREE.CurvePath();
-  if (grip) path.add(new THREE.LineCurve3(leashA.clone(), grip.clone())); path.add(new THREE.QuadraticBezierCurve3(from.clone(), mid, leashB.clone())); const geo = new THREE.TubeGeometry(path, 34, LEASH.r, 6);
+  if (grip) path.add(new THREE.LineCurve3(leashA.clone(), grip.clone())); // (into the collar from above and behind the neck - the owner, 4-12-2026: lying down, the lead came out through the dog's
+  // forehead)
+  const nape = leashB.clone().add(new THREE.Vector3(-Math.sin(pet.face) * LEASH.back, LEASH.nape, -Math.cos(pet.face) * LEASH.back)); path.add(new THREE.CubicBezierCurve3(from.clone(), mid, nape, leashB.clone())); const geo = new THREE.TubeGeometry(path, 34, LEASH.r, 6);
   if (!leash) { leash = new THREE.Mesh(geo, ilM('#E8384F', .5)); leash.castShadow = true; leash.frustumCulled = false; scene.add(leash); } else { leash.geometry.dispose(); leash.geometry = geo; } leash.visible = true; }
-const LEASH = { r: .008, loop: .038, up: .012, thick: 1.6, web: .45, out: 1 }; // (thick: over gloves or a suit's cuff)
+const LEASH = { r: .008, loop: .038, up: .012, thick: 1.6, web: .45, out: 1, nape: .16, back: .12 }; // (thick: over gloves or a suit's cuff)
 // (asleep in the basket: three z's rising over its head and fading)
 function zzzTick(w, g, t) { if (w < .3) { if (zzz) zzz.visible = false; return; } if (!zzz) { zzz = new THREE.Group(); const cv = document.createElement('canvas'); cv.width = cv.height = 64; const c = cv.getContext('2d'); c.font = '900 52px ui-rounded, system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 8; c.strokeStyle = '#FFFFFF'; c.strokeText('z', 32, 34); c.fillStyle = '#3D5AFE'; c.fillText('z', 32, 34); const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
     for (let k = 0; k < 3; k++) zzz.add(new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }))); scene.add(zzz); }
@@ -5712,7 +5722,7 @@ function petTick(dt) { if (!pet) { for (const o of [bowl, water, bed, leash, lea
     if (J.paw > .01) { g.updateWorldMatrix(true, false); petSide.set(1, 0, 0).transformDirection(g.matrixWorld); const [a, b] = m.front[1]; a.b.quaternion.copy(a.rest); b.b.quaternion.copy(b.rest); petBend(a, petSide, PET_PAW.a * J.paw); petBend(b, petSide, PET_PAW.b * J.paw); J.pawBent = true; } else if (J.pawBent) { const [a, b] = m.front[1]; a.b.quaternion.copy(a.rest); b.b.quaternion.copy(b.rest); J.pawBent = false; }
     if (J.jy > .005) { m.group.rotation.x = -1.1 * J.jy; J.jumped = true; } else if (J.jumped) { m.group.rotation.x = 0; J.jumped = false; } }
   else pet.head.rotation.x += .85 * J.eat;
-  g.position.y = pet.y + .07 * J.zz + (J.kind === 'ball' ? J.jy || 0 : 0) + (mode === 'sea' ? Math.sin(t * 2) * .05 : pet.model?.hopping ? catHop : happy ? Math.abs(Math.sin(t * 6)) * .2 : running ? Math.abs(Math.sin(pet.t)) * .06 : 0);
+  g.position.y = pet.y + bedLift(g, dt) + (J.kind === 'ball' ? J.jy || 0 : 0) + (mode === 'sea' ? Math.sin(t * 2) * .05 : pet.model?.hopping ? catHop : happy ? Math.abs(Math.sin(t * 6)) * .2 : running ? Math.abs(Math.sin(pet.t)) * .06 : 0);
   if (J.kind === 'ball' && J.held && throwMesh[J.toy]) { g.updateMatrixWorld(true); toyInMouth(throwMesh[J.toy], THROWS[J.toy]); } if (throwMesh['dyr-garn']) yarnRoll(throwMesh['dyr-garn'], THROWS['dyr-garn'], dt, petAt);
   leashTick(petToys.includes('dyr-snor') && !rolling, g); zzzTick(J.zz, g, t); }
 // (a saved figure's dropped thing - the umbrella - becomes none)
@@ -9881,6 +9891,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; glb && (glb.rotation.y = spinAngle);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.25.0 (ac157a9)</div>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.25.0 (481626f)</div>
 </body>
 </html>
