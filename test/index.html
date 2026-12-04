@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>MiniMig™ – byg og spil i 3D</title>
-<meta name="minimig-version" content="0.24.0">
+<meta name="minimig-version" content="0.25.0">
 <!-- (the number of this version, shown under the i - see VERSIONER.md - raised for each package and each fix put out) -->
 <!-- (the same icon as version 1 on a home screen, under the name MiniMig 2 - the icons lie in the website's billeder/;
      the user, 03-11-2026, sharing version 2 with testers) -->
@@ -3226,7 +3226,10 @@ async function setGarment(part, name) { const G = GARMENTS[part], ask = ++dressi
   { const sn = !!GARMENTS.glasses.items.find(i => i[0] === GARMENTS.glasses.shown)?.[2]?.snorkel; if (sn !== snorkelOn) { snorkelOn = sn; redrawBody(); } }
   const shirt = !!(GARMENTS.dress.now && !isSkirt(GARMENTS.dress.now) || GARMENTS.shirt.now || GARMENTS.suit.now), pants = !!(GARMENTS.dress.now || GARMENTS.pants.now || GARMENTS.suit.now);
   if (tex && (!!tex.covered[PARTS.shirt] !== shirt || !!tex.covered[PARTS.pants] !== pants)) { tex.covered = { [PARTS.shirt]: shirt, [PARTS.pants]: pants }; redrawBody(); }
-  for (const g of Object.values(GARMENTS)) for (const [n, m] of Object.entries(g.meshes)) if (m) m.visible = n === g.shown;
+  // (the space suit has its own gloves - gloves or mittens chosen with it are kept, but not shown: they came out through its
+  // fingers in red, the owner 4-12-2026)
+  const handsIn = GARMENTS.suit.shown === 'dragt-rum';
+  for (const g of Object.values(GARMENTS)) for (const [n, m] of Object.entries(g.meshes)) if (m) m.visible = n === g.shown && !(handsIn && g === GARMENTS.gloves);
   wearUnder(); hideBody(); layer(); tuckIn(); hatHair(); chestName(); try { paintAllPatterns(); } catch (e) { console.warn(e); } if (part === 'shirt' || part === 'pants' || part === 'shoe' || part === 'suit') showPatterns(false); }
 // (trousers tucked into tall boots: long trousers over the rubber boots - the boots' blue came out through the trouser
 // legs, they being wider, the user said 18-11-2026. Below a little under the boots' top the trouser legs are left out, as
@@ -3885,6 +3888,9 @@ function makeCloth(name, part, opts) {
     // (the snowsuit's sleeves end at the wrists, a cuff turned up - the user, 01-12-2026: it went over the hands as the space
     // suit does, so the mittens were inside it and could not be seen, nor taken off)
     if (opts.puffy) edges.push({ f: p => side(p) - (K.wristX - .006 * H), bare: .006 * H });
+    // (the ski suit's sleeves end at the wrists too, turned up a little - the owner, 4-12-2026: it went over the hands, so
+    // the ski gloves were inside it and the mittens came out through its fingers in red)
+    else if (opts.plain) edges.push({ f: p => side(p) - (K.wristX - .006 * H), fold: .008 * H, bare: .006 * H });
     // (and its legs right down to the feet - they were too short)
     if (opts.puffy) edges[1] = { f: p => .048 * H - p[1], fold: .012 * H, bare: .008 * H }; }
   // (gloves: the hands and a little of the wrist, close on the skin, their end turned up as a cuff)
@@ -9705,6 +9711,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; glb && (glb.rotation.y = spinAngle);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.24.0 (8924f65)</div>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.25.0 (6ff66da)</div>
 </body>
 </html>
