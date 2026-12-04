@@ -5516,11 +5516,16 @@ function makeBed() { const g = new THREE.Group(), wick = ilM('#B07A45', .9), ova
 // (over the basket's edge - the owner, 4-12-2026: going into the basket the pet walked through its side. It hops over the
 // rim, and stands and lies on the cushion inside, up off the floor. How far from the middle in the oval's own sizes:
 // inside under 1)
-const BED_HOP = { in: .12, hop: .3, time: .5 }, bedV = new THREE.Vector3();
-function bedLift(g, dt) { if (!bed?.visible) { pet.bedIn = false; pet.bedHop = 0; return 0; } bed.updateMatrixWorld(); bed.worldToLocal(bedV.copy(g.position)); const r = Math.hypot(bedV.x / .35, bedV.z / (.35 * 1.25)), H = BED_HOP, inside = r < 1;
-  // (crossing the rim, one hop of its own length - half a second up and over - however fast it walks)
-  if (inside !== !!pet.bedIn) { pet.bedIn = inside; pet.bedHop = H.time; } pet.bedHop = Math.max(0, (pet.bedHop || 0) - dt); const u = 1 - pet.bedHop / H.time;
-  pet.bedY = (pet.bedY ?? 0) + ((inside ? H.in : 0) - (pet.bedY ?? 0)) * Math.min(1, dt * 12); return pet.bedY + (pet.bedHop > 0 ? H.hop * Math.sin(Math.PI * u) : 0); }
+const BED_HOP = { in: .12, time: .85, start: 1.7, len: .75 }, bedV = new THREE.Vector3();
+function bedLift(g, dt) { return pet.bedY || 0; }
+function bedHopTick(g, dt, tx, tz, x0, z0) { const m = pet.model; if (!bed?.visible || !m) { if (pet.bh && m) { m.posed = false; petHopRest(m); } pet.bh = null; pet.bedY = 0; return; }
+  bed.updateMatrixWorld(); const rOf = (x, z) => { bed.worldToLocal(bedV.set(x, 0, z)); return Math.hypot(bedV.x / .35, bedV.z / (.35 * 1.25)); }, H = BED_HOP;
+  if (!pet.bh) { const r = rOf(x0, z0), inT = rOf(tx, tz) < 1, inside = r < 1;
+    // (going in: from where it stands just outside the rim, to well inside; going out: from inside to well outside)
+    if (!inside && inT && r < H.start || inside && !inT) { const dx = tx - x0, dz = tz - z0, d = Math.hypot(dx, dz) || 1, len = Math.min(d, H.len); pet.bh = { p: 0, x0, z0, x1: x0 + dx / d * len, z1: z0 + dz / d * len, y0: inside ? H.in : 0, face: Math.atan2(dx, dz) }; pet.bh.y1 = rOf(pet.bh.x1, pet.bh.z1) < 1 ? H.in : 0; m.posed = true; } }
+  if (!pet.bh) { g.position.y; pet.bedY = rOf(g.position.x, g.position.z) < 1 ? H.in : 0; return; }
+  const b = pet.bh; b.p = Math.min(1, b.p + dt / H.time); const u = Math.max(0, Math.min(1, (b.p - .3) / .52)), e = u * u * (3 - 2 * u); g.position.x = b.x0 + (b.x1 - b.x0) * e; g.position.z = b.z0 + (b.z1 - b.z0) * e; pet.bedY = b.y0 + (b.y1 - b.y0) * e;
+  if (b.p >= 1) { pet.bh = null; m.posed = false; petHopRest(m); } }
 // (a ball of yarn: red wool wound round it every way, a loose end)
 function makeYarn() { const g = new THREE.Group(), wool = ilM('#E8384F', .95), r = .085; ilMesh(new THREE.SphereGeometry(r * .96, 18, 14), wool, 0, 0, 0, g);
   for (let k = 0; k < 9; k++) { const t = ilMesh(new THREE.TorusGeometry(r, .007, 6, 30), ilM(k % 2 ? '#C9283D' : '#FF5A6E', .95), 0, 0, 0, g); t.rotation.set(k * .7, k * 1.3, k * .4); }
@@ -5630,11 +5635,17 @@ const petBend = (e, axis, a) => { e.b.parent.getWorldQuaternion(petQ); e.b.quate
 // (a real cat's jump - the user, 04-11-2026: it hopped stiffly. It sinks on bent legs, pushes off with the hind legs
 // stretching back while the front ones reach forward, nose up; in the air the legs draw in; it comes down front paws
 // first, nose down, and takes the landing in bent legs. One whole jump at a time, its height the y it gives back)
-function petHop(m, dt, on, g) { if (m.walkW || m.sitW > .02) on = false; if (!m.hopping && !on) return 0; m.hopping = true; m.hopT += dt / .85;
-  if (m.hopT >= 1) { m.hopT -= 1; if (!on) { m.hopping = false; m.hopT = 0; for (const e of [...m.rear, ...m.front, m.chest].flat()) e.b.quaternion.copy(e.rest); m.group.position.y = 0; m.group.rotation.x = 0; return 0; } }
-  const p = m.hopT, ss = (a, b) => { const x = Math.max(0, Math.min(1, (p - a) / (b - a))); return x * x * (3 - 2 * x); };
-  const crouch = ss(0, .2) * (1 - ss(.2, .32)) + ss(.8, .88) * (1 - ss(.88, 1)), air = ss(.28, .36) * (1 - ss(.76, .84)), stretch = ss(.2, .32) * (1 - ss(.42, .6)), reach = ss(.58, .76) * (1 - ss(.84, .94));
-  const C = .62 * crouch + .3 * air * (1 - stretch), rearSwing = .6 * stretch - .22 * reach, frontSwing = -.75 * stretch - .4 * reach, pitch = -.38 * stretch + .32 * reach + .08 * crouch;
+function petHop(m, dt, on, g) { if (m.walkW || m.sitW > .02 || m.posed) on = false; if (!m.hopping && !on) return 0; m.hopping = true; m.hopT += dt / .85;
+  if (m.hopT >= 1) { m.hopT -= 1; if (!on) { m.hopping = false; m.hopT = 0; petHopRest(m); return 0; } }
+  return petHopPose(m, m.hopT, g); }
+// (the whole jump at p from 0 to 1 - crouch, push off, legs drawn in, reach, land - used for every jump an animal makes:
+// the hop for joy, over the basket's rim, up after the frisbee, in the games - the owner, 4-12-2026. Gives the height)
+const PET_TUCK = { c: .75, rear: .35, front: .35 };
+function petHopRest(m) { for (const e of [...m.rear, ...m.front, m.chest].flat()) e.b.quaternion.copy(e.rest); m.group.position.y = 0; m.group.rotation.x = 0; }
+function petHopPose(m, p, g) { const ss = (a, b) => { const x = Math.max(0, Math.min(1, (p - a) / (b - a))); return x * x * (3 - 2 * x); };
+  // (in the air all four paws gathered in under it, and stretched out again towards the landing - the owner, 4-12-2026)
+  const crouch = ss(0, .2) * (1 - ss(.2, .32)) + ss(.8, .88) * (1 - ss(.88, 1)), air = ss(.28, .36) * (1 - ss(.76, .84)), stretch = ss(.2, .3) * (1 - ss(.34, .46)), reach = ss(.6, .76) * (1 - ss(.84, .94)), tuck = air * ss(.36, .46) * (1 - ss(.56, .7));
+  const C = .62 * crouch + .2 * air * (1 - stretch) + PET_TUCK.c * tuck, rearSwing = .6 * stretch - .22 * reach - PET_TUCK.rear * tuck, frontSwing = -.75 * stretch - .4 * reach + PET_TUCK.front * tuck, pitch = -.38 * stretch + .32 * reach + .08 * crouch;
   g.updateWorldMatrix(true, false); petSide.set(1, 0, 0).transformDirection(g.matrixWorld);
   // (the back curved up as it pushes off, straight again by the landing - the user, 04-11-2026; head and front legs turned
   // back so they keep their way)
@@ -5662,7 +5673,7 @@ function petSit(m, dt, want, g) { const L = m.lieW || 0; if (L > .01) want = tru
   petBend(m.head, petSide, S.tip * ws + Z.head * L); m.tail.forEach(e => petBend(e, petSide, S.tail * ws * .5 + Z.tail * L)); }
 // (the walk fades in when it moves. Standing still it looks about and swishes its tail - its own bones turned about the
 // world's up - and only then, for the walk's mixer leaves a bone alone when the walk has nothing new to say)
-function petModelTick(m, dt, moving, running, t) { m.idle += ((!moving && !m.walkW ? 1 : 0) - m.idle) * Math.min(1, dt * (moving ? 12 : 2)); m.walkW += ((moving && m.idle < .03 && !m.hopping && m.sitW < .02 ? 1 : 0) - m.walkW) * Math.min(1, dt * 8); if (m.walkW < .01 && !moving) m.walkW = 0;
+function petModelTick(m, dt, moving, running, t) { m.idle += ((!moving && !m.walkW ? 1 : 0) - m.idle) * Math.min(1, dt * (moving ? 12 : 2)); m.walkW += ((moving && m.idle < .03 && !m.hopping && !m.posed && m.sitW < .02 ? 1 : 0) - m.walkW) * Math.min(1, dt * 8); if (m.walkW < .01 && !moving) m.walkW = 0;
   m.walk.setEffectiveWeight(m.walkW); m.mixer.update(dt * (running ? 1.8 : 1.1)); if (m.walkW) return;
   // (the head's turn is kept for last, see petTick, so it turns on the neck as it is held then - it rolled; less on a short neck)
   m.headYaw = Math.sin(t * .7) * (m.headTurn ?? .3) * m.idle; m.swing.forEach(({ b, rest }, i) => { if (!i) { b.quaternion.copy(rest); return; } const a = Math.sin(t * 5 - i * .6) * .22 * m.idle; b.parent.getWorldQuaternion(petQ); b.quaternion.copy(rest).premultiply(petQ2.copy(petQ).invert().multiply(new THREE.Quaternion().setFromAxisAngle(petUp, a)).multiply(petQ)); }); }
@@ -5700,16 +5711,18 @@ function petTick(dt) { if (!pet) { for (const o of [bowl, water, bed, leash, lea
     else if (J.ph === 'swipe') { tx = g.position.x; tz = g.position.z; face = null; J.t += dt; J.paw = Math.sin(Math.PI * Math.min(1, J.t / .45));
       if (J.t > .22 && !J.hit) { J.hit = true; const a = pet.face + (Math.random() - .5) * 1.4, v = .9 + Math.random() * .5; tm.userData.vx = Math.sin(a) * v; tm.userData.vz = Math.cos(a) * v; sfx('boing'); }
       if (J.t > .7) { J.paw = 0; if (--J.n > 0) J.ph = 'bat'; else { J.kind = ''; J.wait = Math.max(J.wait, 10); } } }
-    else if (J.ph === 'jump') { tx = J.bx; tz = J.bz; J.t += dt; J.jy = Math.sin(Math.PI * Math.min(1, J.t / .6)) * .32; if (J.t > .75) { J.ph = 'carry'; J.t = 0; } }
+    else if (J.ph === 'jump') { tx = J.bx; tz = J.bz; J.t += dt; if (J.t > .75) { J.ph = 'carry'; J.t = 0; } }
     else if (J.ph === 'carry' || J.ph === 'hold') { const far = reach + T.hold[0] + FETCH.clear; tx = petAt.x + FETCH.dir.x * far; tz = petAt.z + FETCH.dir.z * far; face = Math.atan2(petAt.x - tx, petAt.z - tz); if (J.ph === 'hold') { J.t += dt; if (J.t > 1.8) { J.ph = 'drop'; J.held = false; tm.scale.setScalar(1); if (T.flat) tm.rotation.set(0, 0, 0); } } else if (Math.hypot(g.position.x - tx, g.position.z - tz) < .07) { J.ph = 'hold'; J.t = 0; } }
     else if (J.ph === 'drop') { tm.position.y = Math.max(T.y, tm.position.y - dt * 2.2); if (tm.position.y <= T.y) { J.kind = ''; J.wait = Math.max(J.wait, 10); } }
     else { tx = J.bx; tz = J.bz; } }
   g.visible = holder.visible && mode !== 'sea' && mode !== 'space' && mode !== 'skate' && mode !== 'snow' && mode !== 'skihop' && mode !== 'cypher' && mode !== 'studio' && mode !== 'pk' && !(mode === 'hide' && !il.rig.visible); // (not in the sea - the user, 04-11-2026)
-  if (pet.snap) { g.position.set(tx, floorY, tz); pet.snap = false; } const x0 = g.position.x, z0 = g.position.z, k = 1 - Math.exp(-dt * (running ? 9 : J.kind === 'ball' ? (/^(carry|hold)$/.test(J.ph) ? 2.6 : 5) : 3.2)); g.position.x += (tx - x0) * k; g.position.z += (tz - z0) * k; pet.y = (pet.y ?? floorY) + (floorY - (pet.y ?? floorY)) * k;
+  if (pet.snap) { g.position.set(tx, floorY, tz); pet.snap = false; } const x0 = g.position.x, z0 = g.position.z, k = 1 - Math.exp(-dt * (running ? 9 : J.kind === 'ball' ? (/^(carry|hold)$/.test(J.ph) ? 2.6 : 5) : 3.2)); g.position.x += (tx - x0) * k; g.position.z += (tz - z0) * k; pet.y = (pet.y ?? floorY) + (floorY - (pet.y ?? floorY)) * k; bedHopTick(g, dt, tx, tz, x0, z0); if (pet.bh) { g.position.x = pet.bh.p < .3 ? x0 : g.position.x; g.position.z = pet.bh.p < .3 ? z0 : g.position.z; }
   const vx = g.position.x - x0, vz = g.position.z - z0, speed = dt ? Math.hypot(vx, vz) / dt : 0, moving = running || speed > .35, t = performance.now() / 1000;
-  const faceTo = !running && speed > .35 ? Math.atan2(vx, vz) : face ?? pet.face; let d = faceTo - pet.face; d = Math.atan2(Math.sin(d), Math.cos(d)); pet.face += d * Math.min(1, dt * 7); g.rotation.y = pet.face;
+  const faceTo = pet.bh ? pet.bh.face : J.kind === 'ball' && J.ph === 'jump' ? pet.face : !running && speed > .35 ? Math.atan2(vx, vz) : face ?? pet.face; let d = faceTo - pet.face; d = Math.atan2(Math.sin(d), Math.cos(d)); pet.face += d * Math.min(1, dt * 7); g.rotation.y = pet.face;
   pet.walk += ((moving ? 1 : 0) - pet.walk) * Math.min(1, dt * 8); pet.t += dt * (running ? 13 : 9); pet.legs.forEach((l, i) => { l.rotation.x = Math.sin(pet.t + (i === 0 || i === 3 ? 0 : Math.PI)) * .75 * pet.walk; });
   if (pet.model) petModelTick(pet.model, dt, moving, running, t);
+  // (the basket hop's and the frisbee jump's legs, over the walk's)
+  let poseY = 0; if (pet.model && pet.bh) poseY = petHopPose(pet.model, pet.bh.p, g); if (pet.model && J.kind === 'ball' && J.ph === 'jump') { pet.model.posed = true; poseY = petHopPose(pet.model, .28 + .72 * Math.min(1, J.t / .75), g) * 1.1; J.jumped = true; } else if (J.jumped && pet.model) { J.jumped = false; pet.model.posed = false; petHopRest(pet.model); }
   pet.tail.rotation.y = Math.sin(t * (moving ? 15 : 6)) * .5; pet.tail.rotation.x = -.5; pet.head.rotation.x = Math.sin(t * 2) * .05 + (moving ? Math.sin(pet.t * 2) * .05 : 0); pet.head.rotation.y = moving ? 0 : Math.sin(t * .7) * .3;
   // (a little hop in the cheers and dances - and while running; in the water bobbing)
   const happy = (typeof game.cheer === 'number' && game.cheer > 0) || MOVES.jubel.some(m => m[0] === anim) || MOVES.hop.some(m => m[0] === anim) || isDance(anim) || md.on, catHop = pet.model ? petHop(pet.model, dt, happy && !moving, g) : 0;
@@ -5720,9 +5733,9 @@ function petTick(dt) { if (!pet) { for (const o of [bowl, water, bed, leash, lea
   if (pet.model) { const m = pet.model, quiet = !moving && !happy && !m.hopping && !m.walkW && !J.kind; m.still = quiet ? m.still + dt : 0; m.lieW = (m.lieW || 0) + ((J.kind === 'sleep' && near && J.t > 1.4 ? 1 : 0) - (m.lieW || 0)) * Math.min(1, dt * 1.6); if (m.lieW < .005) m.lieW = 0; petSit(m, dt, quiet && (rolling || m.still > 6) || J.zz > .05, g); if (J.eat > .01 && !m.walkW && !m.hopping) { g.updateWorldMatrix(true, false); petSide.set(1, 0, 0).transformDirection(g.matrixWorld); m.chest.b.quaternion.copy(m.chest.rest); petBend(m.chest, petSide, petEat().chest * J.eat); petBend(m.head, petSide, petEat().head * J.eat); if (m.sitW < .02) { m.group.rotation.x = petEat().pitch * J.eat; m.group.position.y = -petEat().drop * m.legH * J.eat; for (const [a, b] of m.rear) { a.b.quaternion.copy(a.rest); b.b.quaternion.copy(b.rest); petBend(a, petSide, petEat().ra * J.eat); petBend(b, petSide, petEat().rb * J.eat); } } if (m.sitW < .02) for (const [a, b] of m.front) { a.b.quaternion.copy(a.rest); b.b.quaternion.copy(b.rest); petBend(a, petSide, petEat().fa * J.eat); petBend(b, petSide, petEat().fb * J.eat); } J.bent = true; } else if (J.bent && !m.hopping) { m.chest.b.quaternion.copy(m.chest.rest); if (m.sitW < .02) { for (const [a, b] of [...m.front, ...m.rear]) { a.b.quaternion.copy(a.rest); b.b.quaternion.copy(b.rest); } m.group.rotation.x = 0; m.group.position.y = 0; } J.bent = false; } if (!m.walkW && m.headYaw) petBend(m.head, petUp, m.headYaw);
     // (the cat's paw pat: the front paw lifted forward and down onto the yarn; the dog's jump: nose up in the air)
     if (J.paw > .01) { g.updateWorldMatrix(true, false); petSide.set(1, 0, 0).transformDirection(g.matrixWorld); const [a, b] = m.front[1]; a.b.quaternion.copy(a.rest); b.b.quaternion.copy(b.rest); petBend(a, petSide, PET_PAW.a * J.paw); petBend(b, petSide, PET_PAW.b * J.paw); J.pawBent = true; } else if (J.pawBent) { const [a, b] = m.front[1]; a.b.quaternion.copy(a.rest); b.b.quaternion.copy(b.rest); J.pawBent = false; }
-    if (J.jy > .005) { m.group.rotation.x = -1.1 * J.jy; J.jumped = true; } else if (J.jumped) { m.group.rotation.x = 0; J.jumped = false; } }
+ }
   else pet.head.rotation.x += .85 * J.eat;
-  g.position.y = pet.y + bedLift(g, dt) + (J.kind === 'ball' ? J.jy || 0 : 0) + (mode === 'sea' ? Math.sin(t * 2) * .05 : pet.model?.hopping ? catHop : happy ? Math.abs(Math.sin(t * 6)) * .2 : running ? Math.abs(Math.sin(pet.t)) * .06 : 0);
+  g.position.y = pet.y + bedLift(g, dt) + poseY + (mode === 'sea' ? Math.sin(t * 2) * .05 : pet.model?.hopping ? catHop : happy ? Math.abs(Math.sin(t * 6)) * .2 : running ? Math.abs(Math.sin(pet.t)) * .06 : 0);
   if (J.kind === 'ball' && J.held && throwMesh[J.toy]) { g.updateMatrixWorld(true); toyInMouth(throwMesh[J.toy], THROWS[J.toy]); } if (throwMesh['dyr-garn']) yarnRoll(throwMesh['dyr-garn'], THROWS['dyr-garn'], dt, petAt);
   leashTick(petToys.includes('dyr-snor') && !rolling, g); zzzTick(J.zz, g, t); }
 // (a saved figure's dropped thing - the umbrella - becomes none)
@@ -7282,7 +7295,7 @@ function skateTick(dt) { if (hpp.on) { hpTick(dt); return; } dt = Math.min(dt, .
     if (k === 'and' && it.body.userData.walker) it.body.userData.walker.mixer.update(dt * (it.hit ? 2.4 : 1.5));
     if (it.dir && !it.hit) { it.x += it.dir * it.cross * dt; if (k === 'and') { const w = it.body.userData.walker ? .4 : 1; it.body.rotation.z = .12 * w * Math.sin(now * 14); it.body.position.y = .025 * w * Math.abs(Math.sin(now * 14)); }
       else if (k === 'bold') { it.body.position.y = .26 + .45 * Math.abs(Math.sin(now * 4.5 + it.x)); it.body.rotation.z -= it.dir * it.cross / .26 * dt; } }
-    if (it.pet) { it.pet.walk.setEffectiveWeight(1); it.pet.mixer.update(dt * Math.max(.8, Math.min(2.4, it.cross / .55)) * (it.hit ? 1.8 : 1)); if (it.hit) { it.x += it.dir * Math.max(2.5, it.cross * 2.5) * dt; g.position.y = .18 * Math.abs(Math.sin(now * 11)); } }
+    if (it.pet) { it.pet.walk.setEffectiveWeight(1); it.pet.mixer.update(dt * Math.max(.8, Math.min(2.4, it.cross / .55)) * (it.hit ? 1.8 : 1)); if (it.hit) { it.x += it.dir * Math.max(2.5, it.cross * 2.5) * dt; it.hopP = ((it.hopP ?? .3) + dt / .55) % 1; if (it.hopP < .3) it.hopP = .3; g.position.y = petHopPose(it.pet, it.hopP, g) * .6; } }
     // (the ball knocked away whole, bouncing off to the side - the user, 12-11-2026: landed on from a ramp it tipped over
     // round its foot, down through the road, and looked broken)
     else if (it.hit && k === 'bold') { const d = it.dir || 1; it.x += d * 4.5 * dt; it.vy -= 9.8 * dt; it.body.position.y += it.vy * dt; if (it.body.position.y < .26) { it.body.position.y = .26; it.vy = Math.abs(it.vy) * .6; } it.body.rotation.z -= d * 14 * dt; }
@@ -7449,7 +7462,7 @@ function hpTick(dt) { dt = Math.min(dt, .05) * (1 - .25 * hpp.camK); const [g, w
     if (hpp.at < .28 && !hpp.tapped) glow[hpp.side > 0 ? 1 : 0] = .5;
     // (the stars on the way up and down: by the figure's middle)
     const cx = hpp.x - hpp.side * .55 * Math.sin(Math.abs(hpp.th)), cy = hpp.y + .55 * Math.cos(hpp.th);
-    for (const m of hpp.stars) if (m.visible && m.userData.side === hpp.side && Math.hypot(m.position.x - cx, m.position.y - cy) < .45) { m.visible = false; addStars(1); sfx('ding'); hpp.hop = .5; }
+    for (const m of hpp.stars) if (m.visible && m.userData.side === hpp.side && Math.hypot(m.position.x - cx, m.position.y - cy) < .45) { m.visible = false; addStars(1); sfx('ding'); hpp.hop = .85; }
     if (hpp.h <= 0 && hpp.vy < 0) { hpp.phase = 'ride'; hpp.dir = -hpp.side; hpp.s = hpp.side > 0 ? Lt - .001 : .001; hpp.Ed = HP.R + hpp.air; hpp.v = Math.sqrt(2 * g * hpp.air); Object.assign(sk, { trick: null, jy: 0, spin: 0, extra: null }); hpp.tapped = false; hpp.q = 0;
       if (!hpp.free) { hpp.hops++; chalEl.style.setProperty('--f', Math.min(1, hpp.hops / HP.hops).toFixed(3)); if (hpp.hops >= HP.hops) hpp.ending = true; } hpHang(hpp.side); } }
   for (let i = 0; i < 2; i++) { const m = hpp.cope[i].material; m.emissiveIntensity += (glow[i] * (.9 + .3 * Math.sin(now * 14)) - m.emissiveIntensity) * Math.min(1, dt * 12); }
@@ -7463,7 +7476,7 @@ function hpTick(dt) { dt = Math.min(dt, .05) * (1 - .25 * hpp.camK); const [g, w
   // round the figure's own middle, c over its feet, so it stays where it is in the air)
   if (sk.saltoTh) { const a = sk.saltoTh * hpp.side, c = .7; sk.rig.quaternion.premultiply(hpSalto.setFromAxisAngle(hpZ, a)); sk.rig.position.x += c * Math.sin(a); sk.rig.position.y += c * (1 - Math.cos(a)); }
   // (the pet: looking after the figure, a happy hop when a star is taken)
-  if (hpp.pet) { const pg = hpp.pet.group, p = hpp.petG.position; pg.rotation.y = Math.atan2(hpp.x - p.x, -p.z) * .8; hpp.hop = Math.max(0, hpp.hop - dt); pg.position.y = hpp.hop > 0 ? .12 * Math.abs(Math.sin(hpp.hop * Math.PI * 4)) : 0; }
+  if (hpp.pet) { const pg = hpp.pet.group, p = hpp.petG.position; pg.rotation.y = Math.atan2(hpp.x - p.x, -p.z) * .8; const was = hpp.hop; hpp.hop = Math.max(0, hpp.hop - dt); pg.position.y = hpp.hop > 0 ? petHopPose(hpp.pet, 1 - hpp.hop / .85, pg) * .8 : 0; if (was > 0 && !hpp.hop) petHopRest(hpp.pet); }
   hpCam(dt); }
 // (the camera: the whole ramp in the picture, following the figure a little; up in the air with a trick it glides nearer -
 // the skate park's soft camera, SKATE_CAM - and back out on landing)
@@ -9891,6 +9904,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; glb && (glb.rotation.y = spinAngle);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.25.0 (481626f)</div>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.25.0 (3792885)</div>
 </body>
 </html>
