@@ -5886,16 +5886,21 @@ function patArm() { if (!pat.on || !pat.ready || !pet?.model) return; const a = 
   // (where on the head: the palm's own place, kept within reach of the head's middle)
   const off = new THREE.Vector2(patV.x - head.x, patV.z - head.z); if (off.length() > PAT.reach) off.setLength(PAT.reach); const tx = head.x + off.x, tz = head.z + off.y;
   patRay.set(new THREE.Vector3(tx, head.y + 1, tz), new THREE.Vector3(0, -1, 0)); const hit = patRay.intersectObject(pet.model.group, true).find(h => h.object.isMesh && h.object.visible); const ty = (hit ? hit.point.y : head.y + .06) + PAT.lift;
-  const S = sh.getWorldPosition(new THREE.Vector3()), want = new THREE.Vector3(tx, ty, tz).sub(S), r = new THREE.Vector3();
-  // (round: the turn about up that brings the palm over the spot; then up or down about the level axis square to the arm -
-  // three times, as each turn moves the other a little; the whole turn kept within a little over a quarter)
-  // (first the elbow: bent or stretched so the palm is as far from the shoulder as the spot - the shoulder alone cannot
-  // bring it nearer or further; the law of cosines on the upper arm and the forearm-to-palm)
-  const el = bone('RightForeArm'); let sy = 0, sp = 0; for (let k = 0; k < 3; k++) { if (el) { const E = el.getWorldPosition(new THREE.Vector3()); palm(); const u = S.clone().sub(E), v = patV.clone().sub(E), A = u.length(), B = v.length(), dw = Math.max(Math.abs(A - B) + .02, Math.min(A + B - .01, want.length()));
-      const now = u.angleTo(v), to = Math.acos(Math.max(-1, Math.min(1, (A * A + B * B - dw * dw) / (2 * A * B)))), n = u.clone().cross(v); if (n.lengthSq() > 1e-10) { el.updateMatrixWorld(); turnBone('RightForeArm', n.normalize(), Math.max(-.8, Math.min(.8, to - now)) * w); glb.updateMatrixWorld(true); } }
-    palm(); r.copy(patV).sub(S); let yaw = Math.atan2(want.x, want.z) - Math.atan2(r.x, r.z); yaw = Math.max(-.7 - sy, Math.min(.7 - sy, Math.atan2(Math.sin(yaw), Math.cos(yaw)))) * w; sy += yaw; turnBone('RightArm', petUp, yaw); glb.updateMatrixWorld(true);
-    palm(); r.copy(patV).sub(S); let pitch = Math.asin(Math.max(-1, Math.min(1, want.y / want.length()))) - Math.asin(Math.max(-1, Math.min(1, r.y / r.length()))); pitch = Math.max(-.8 - sp, Math.min(.8 - sp, pitch)) * w; sp += pitch;
-    turnBone('RightArm', r.clone().cross(petUp).normalize(), pitch); glb.updateMatrixWorld(true); } }
+  armIK('Right', new THREE.Vector3(tx, ty, tz), w); }
+// (two-joint IK for an arm, side 'Left' or 'Right' - LC-009: the palm brought to a point, w how much (0-1). First the
+// elbow, bent or stretched so the palm is as far from the shoulder as the point - the shoulder alone cannot bring it nearer
+// or further; the law of cosines on the upper arm and the forearm-to-palm; then the shoulder turned round (about up) and
+// up or down (about the level line square to the arm); three times, as each turn moves the others a little; laid over the
+// movement like the other overlays, put back after the picture)
+const ikV = new THREE.Vector3(), ikV2 = new THREE.Vector3();
+function armIK(side, target, w) { const sh = bone(side + 'Arm'), el = bone(side + 'ForeArm'), hand = bone(side + 'Hand'), mid = bone(side + 'HandMiddle1'); if (!sh || !hand || w < .01) return; glb.updateMatrixWorld(true);
+  const palm = () => { hand.getWorldPosition(ikV); if (mid) { mid.getWorldPosition(ikV2); ikV.lerp(ikV2, .6); } return ikV; };
+  const S = sh.getWorldPosition(new THREE.Vector3()), want = target.clone().sub(S), r = new THREE.Vector3(); let sy = 0, sp = 0;
+  for (let k = 0; k < 3; k++) { if (el) { const E = el.getWorldPosition(new THREE.Vector3()); palm(); const u = S.clone().sub(E), v = ikV.clone().sub(E), A = u.length(), B = v.length(), dw = Math.max(Math.abs(A - B) + .02, Math.min(A + B - .01, want.length()));
+      const now = u.angleTo(v), to = Math.acos(Math.max(-1, Math.min(1, (A * A + B * B - dw * dw) / (2 * A * B)))), n = u.clone().cross(v); if (n.lengthSq() > 1e-10) { turnBone(side + 'ForeArm', n.normalize(), Math.max(-.8, Math.min(.8, to - now)) * w); glb.updateMatrixWorld(true); } }
+    palm(); r.copy(ikV).sub(S); let yaw = Math.atan2(want.x, want.z) - Math.atan2(r.x, r.z); yaw = Math.max(-.7 - sy, Math.min(.7 - sy, Math.atan2(Math.sin(yaw), Math.cos(yaw)))) * w; sy += yaw; turnBone(side + 'Arm', petUp, yaw); glb.updateMatrixWorld(true);
+    palm(); r.copy(ikV).sub(S); let pitch = Math.asin(Math.max(-1, Math.min(1, want.y / want.length()))) - Math.asin(Math.max(-1, Math.min(1, r.y / r.length()))); pitch = Math.max(-.8 - sp, Math.min(.8 - sp, pitch)) * w; sp += pitch;
+    turnBone(side + 'Arm', r.clone().cross(petUp).normalize(), pitch); glb.updateMatrixWorld(true); } }
 // (a tap - not a drag - on the pet)
 { let s = null; const ray = new THREE.Raycaster(), at = new THREE.Vector2();
   renderer.domElement.addEventListener('pointerdown', e => { s = { x: e.clientX, y: e.clientY, t: performance.now() }; });
@@ -6001,11 +6006,25 @@ function makeItem(kind) {
     const drum = new THREE.Group(); g.add(drum); it.drum = drum; add(new THREE.CylinderGeometry(.13, .13, .12, 32, 1, true), new THREE.MeshStandardMaterial({ map: tx, roughness: .5, side: THREE.DoubleSide }), 0, 0, 0, 1, 1, 1, drum);
     const white = mat('#FFFFFF', .45); add(new THREE.CylinderGeometry(.128, .128, .118, 32), mat('#F7F1E4', .7), 0, 0, 0, 1, 1, 1, drum); for (const yy of [-.06, .06]) add(new THREE.TorusGeometry(.131, .012, 8, 36), white, 0, yy, 0, 1, 1, 1, drum).rotation.x = Math.PI / 2;
     it.straps = [0, 1].map(() => add(stick(.009, 1, 6), mat('#3D8BFF', .6))); }
-  if (kind === 'kikkert') { // (binoculars held by the bridge, looking forwards)
-    const b = new THREE.Group(); b.position.y = -.05; g.add(b); const body = mat('#2FB872', .5, '#2FB872'), dark = mat('#26232E', .4);
-    for (const sx of [-1, 1]) { add(new THREE.CylinderGeometry(.03, .034, .12, 20), body, sx * .042, 0, 0, 1, 1, 1, b).rotation.x = Math.PI / 2; add(new THREE.CylinderGeometry(.022, .022, .03, 16), dark, sx * .042, 0, -.07, 1, 1, 1, b).rotation.x = Math.PI / 2;
-      add(new THREE.CylinderGeometry(.029, .029, .004, 20), mat('#7FD4FF', .1), sx * .042, 0, .061, 1, 1, 1, b).rotation.x = Math.PI / 2; }
-    add(new THREE.BoxGeometry(.05, .026, .05), dark, 0, .03, 0, 1, 1, 1, b); }
+  if (kind === 'kikkert') { // (binoculars held by the bridge, looking forwards: two tubes wider at the front, big blue lenses in black rims,
+    // black rubber eyecups at the back, a black grip band round each tube, the hinge between them with a focus wheel on top and a strap -
+    // the owner 6-12-2026: the two plain green tubes looked like water bottles)
+    const b = new THREE.Group(); b.position.y = -.05; g.add(b); const body = mat('#2FB872', .5, '#2FB872'), dark = mat('#26232E', .55), rim = mat('#1B1A20', .3), lens = new THREE.MeshPhysicalMaterial({ color: '#3D8BFF', roughness: .05, metalness: .1, clearcoat: 1, clearcoatRoughness: .05, emissive: '#123A80', emissiveIntensity: .35 }), shine = mat('#FFFFFF', .2);
+    const tube = (geo, m, x, z) => { const o = add(geo, m, x, 0, z, 1, 1, 1, b); o.rotation.x = Math.PI / 2; return o; };
+    for (const sx of [-1, 1]) { const x = sx * .046;
+      tube(new THREE.CylinderGeometry(.037, .029, .1, 24), body, x, .005); tube(new THREE.CylinderGeometry(.0375, .0375, .022, 24), body, x, .062);
+      tube(new THREE.CylinderGeometry(.0315, .033, .03, 24), dark, x, .0); // (the grip band)
+      const r = add(new THREE.TorusGeometry(.034, .0065, 10, 28), rim, x, 0, .075, 1, 1, 1, b); // (the rim round the big lens)
+      tube(new THREE.CylinderGeometry(.031, .031, .004, 24), lens, x, .0745); add(ball(.007, 12), shine, x - .012, .012, .077, 1, 1, .3, b);
+      tube(new THREE.CylinderGeometry(.022, .026, .025, 20), dark, x, -.055); tube(new THREE.CylinderGeometry(.024, .022, .022, 20, 1, true), dark, x, -.077); // (the eyecup)
+      tube(new THREE.CylinderGeometry(.013, .013, .003, 16), lens, x, -.068);
+      add(new THREE.TorusGeometry(.006, .0018, 6, 12), dark, sx * .083, .012, -.035, 1, 1, 1, b).rotation.y = Math.PI / 2; } // (the strap's eyes)
+    tube(new THREE.CylinderGeometry(.013, .013, .12, 16), dark, 0, -.005); // (the hinge)
+    for (const z of [-.04, .03]) add(new THREE.BoxGeometry(.06, .016, .022), body, 0, 0, z, 1, 1, 1, b); // (the bridges to the hinge)
+    const wheel = add(new THREE.CylinderGeometry(.016, .016, .018, 20), dark, 0, .02, -.045, 1, 1, 1, b); wheel.rotation.z = Math.PI / 2; // (the focus wheel)
+    for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; add(new THREE.BoxGeometry(.02, .003, .003), rim, 0, .02 + Math.cos(a) * .016, -.045 + Math.sin(a) * .016, 1, 1, 1, b).rotation.x = -a; }
+    const strap = new THREE.CatmullRomCurve3([[-.083, .012, -.035], [-.1, -.03, -.06], [-.07, -.12, -.09], [0, -.15, -.1], [.07, -.12, -.09], [.1, -.03, -.06], [.083, .012, -.035]].map(v => new THREE.Vector3(...v)));
+    add(new THREE.TubeGeometry(strap, 40, .0035, 6), mat('#E8384F', .6), 0, 0, 0, 1, 1, 1, b); }
   // (things in the hand bigger - at their own sizes they were small beside the child, smaller than in the app)
   g.scale.setScalar({ bamse: 1.6, dino: 1.6, enhjoerning: 1.6, dukke: 1.6, bil: 1.6, tryllestav: 1.9, is: 1.55, blomst: 1.9, bold: 1.35, bobler: 1.9, vindmoelle: 1.9, spand: 1.6, kikkert: 2.2, tromme: 1.6 }[kind] || 1);
   g.visible = false; scene.add(g); return it; }
@@ -6067,7 +6086,7 @@ function fistAt(P, curl, lift, twist) {
 // the figure is)
 const iv = new THREE.Vector3(), iw = new THREE.Vector3(), iq = new THREE.Quaternion(), iUp = new THREE.Vector3(0, 1, 0), iBones = {};
 const bone = n => iBones[n] ??= (() => { let b = null; glb.traverse(o => { if (o.isBone && o.name.endsWith(n) && !b) b = o; }); return b; })();
-function holdItem(t) { bubbleTick(t); if (glb && (!item || item.ground || item.ring)) unfist(); // (nothing in the hand: open again)
+function holdItem(t) { bubbleTick(t); if (drumStick && drumStick !== item?.stick2) { drumStick.visible = false; drumStick = item?.stick2 || null; } /* (the drum's second stick away with the drum) */ if (glb && (!item || item.ground || item.ring)) unfist(); // (nothing in the hand: open again)
   if (!item || !glb) return; const g = item.group; glb.getWorldQuaternion(iq);
   if (item.ground) { const f = bone('RightFoot'); f.getWorldPosition(iv); g.position.copy(iw.set(-.05, 0, .2).applyQuaternion(iq)).add(iv); g.position.y = item.ground; g.quaternion.copy(iq); return; }
   if (item.ring) { bone('Hips').getWorldPosition(iv); g.position.copy(iv); g.position.y += .05; g.quaternion.copy(iq); item.ring.rotation.set(Math.PI / 2 + .12 * Math.sin(t * 5), .12 * Math.cos(t * 5), 0); return; }
@@ -6078,6 +6097,7 @@ function holdItem(t) { bubbleTick(t); if (glb && (!item || item.ground || item.r
     g.position.copy(h.lerp(m, .75)).addScaledVector(p.palm, ITEM_FIT.ball); g.quaternion.copy(iq); return; }
   // (the ice cream's cone held round its waffle, the fingers outside it: the hand less closed, the cone held low down -
   // in a full fist the hand went into the cone)
+  if (item.kind === 'tromme' && drumHold(t)) return;
   const grip = fist(item.kind === 'is' ? .55 : 1, ['ballon', 'tryllestav', 'is', 'blomst', 'bobler', 'vindmoelle', 'tromme', 'drage'].includes(item.kind) ? .45 : 0); iv.copy(grip.at); g.position.copy(iv);
   // (a stick - the wand, the flower, the ice cream's cone - through the fist from the little finger's side to the
   // thumb's, its top out at the thumb, tipped up a little; the teddy hangs from it, upright)
@@ -6090,6 +6110,9 @@ function holdItem(t) { bubbleTick(t); if (glb && (!item || item.ground || item.r
     if (item.lastQ && t !== item.lastT) g.quaternion.copy(item.lastQ.slerp(g.quaternion, .5)); item.lastQ = g.quaternion.clone(); item.lastT = t;
     if (item.kind === 'is') g.position.addScaledVector(iw, .06); itemExtras(t); return; }
   g.quaternion.copy(iq);
+  // (the bucket's handle along the fist, from the little finger to the forefinger - the owner, 6-12-2026: it came out
+  // between the fingers. Turned about up so its line lies along the hand's across-line, the nearer of the two ways)
+  if (item.kind === 'spand') { const a = grip.across.clone(); a.y = 0; const x = iw.set(1, 0, 0).applyQuaternion(iq); x.y = 0; if (a.lengthSq() > 1e-6 && x.lengthSq() > 1e-6) { a.normalize(); x.normalize(); let ang = Math.atan2(x.z * a.x - x.x * a.z, x.dot(a)); if (ang > Math.PI / 2) ang -= Math.PI; if (ang < -Math.PI / 2) ang += Math.PI; g.quaternion.premultiply(xq.setFromAxisAngle(iUp, ang)); } }
   // (a soft toy hanging from the hand held out clear of a dress or skirt - the user, 24-11-2026: the unicorn went into the
   // skirt as the figure stood and swayed. Out from the hips, sideways, as far as the skirt is wide)
   if (['bamse', 'dino', 'enhjoerning', 'dukke', 'bil', 'spand', 'kikkert'].includes(item.kind) && GARMENTS.dress.shown) { const d = GARMENTS.dress.items.find(i => i[0] === GARMENTS.dress.shown)?.[2] || {}, h = bone('Hips');
@@ -6113,7 +6136,42 @@ function itemExtras(t) { const g = item.group, dt = itemDt;
     const at = bone('Hips').getWorldPosition(new THREE.Vector3()).addScaledVector(fw, DRUM_AT.f).add(new THREE.Vector3(0, DRUM_AT.up, 0)); item.drum.position.copy(at.clone().applyMatrix4(inv)); item.drum.quaternion.copy(gq).multiply(iq).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), DRUM_AT.tip));
     const chest = bone('Spine2').getWorldPosition(new THREE.Vector3()).addScaledVector(fw, DRUM_AT.chest), sh = (bone('RightShoulder') || bone('Spine2')).getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, .05, 0)), from = at.clone().addScaledVector(side, -.13 * k).add(new THREE.Vector3(0, .05 * k, 0));
     [[from, chest], [chest, sh]].forEach(([a, b], i) => { const s = item.straps[i], la = a.clone().applyMatrix4(inv), lb = b.clone().applyMatrix4(inv), d = lb.clone().sub(la); s.position.copy(la).lerp(lb, .5); s.scale.set(1, d.length(), 1); s.quaternion.setFromUnitVectors(iUp, d.normalize()); }); } }
-const DRUM_AT = { f: .2, up: .12, tip: .35, chest: .16 };
+const DRUM_AT = { f: .34, up: .12, tip: .35, chest: .16 }; // (f: out in front of the hips - .2 had half the drum in the tummy, the owner 6-12-2026)
+// ---- The drum played (the owner, 6-12-2026: "a drumstick in one hand - why? can one play on it?"). A stick in each hand,
+// both resting on the drum's skin; a tap on the drum (or the figure) and it plays a roll, the hands taking turns, each beat
+// a thud and the skin giving a little. The hands are brought to the drum by armIK, only standing or waving - in a dance
+// the sticks are just held. (rest: where the stick's tip rests, out from the middle of the skin to each side; up: the
+// stick's slope down to the skin; len: from the fist to the tip; lift: how far the stick swings up for a beat; beat:
+// seconds between beats; n: beats in a roll) ----
+const DRUMS = { rest: .07, up: .55, len: .3, lift: .75, beat: .2, n: 8 };
+const drumQ = new THREE.Quaternion(), drumV = new THREE.Vector3();
+function drumSkin() { const fw = new THREE.Vector3(0, 0, 1).applyQuaternion(iq), side = new THREE.Vector3(1, 0, 0).applyQuaternion(iq), up = new THREE.Vector3(0, 1, 0).applyQuaternion(iq);
+  const k = item.group.scale.x, tip = new THREE.Quaternion().setFromAxisAngle(side, DRUM_AT.tip), n = up.clone().applyQuaternion(tip);
+  const at = bone('Hips').getWorldPosition(new THREE.Vector3()).addScaledVector(fw, DRUM_AT.f).add(new THREE.Vector3(0, DRUM_AT.up, 0)).addScaledVector(n, .06 * k); return { at, n, fw, side }; }
+// (each frame while the drum is held: the arms to it, the fists round the sticks, the sticks to the skin; false = not now)
+let drumStick = null;
+function drumHold(t) { const ok = !game.on && !md.on && [...MOVES.staa, ...MOVES.vink].some(m => m[0] === anim) && !pat.on; item.dw = (item.dw || 0) + ((ok ? 1 : 0) - (item.dw || 0)) * Math.min(1, itemDt * 5);
+  // (the right hand's stick: a copy of the left's, the same size)
+  if (!item.stick2) { const g2 = new THREE.Group(); for (const c of item.group.children.slice(0, 2)) g2.add(c.clone()); g2.scale.copy(item.group.scale); scene.add(g2); item.stick2 = drumStick = g2; }
+  if (item.dw < .02) { item.stick2.visible = false; item.roll = null; return false; } item.stick2.visible = item.group.visible;
+  const S = drumSkin(), w = item.dw, R = item.roll; let beatL = 0, beatR = 0;
+  if (R) { R.t += itemDt; const k = Math.floor(R.t / DRUMS.beat), f = R.t / DRUMS.beat - k; if (k >= DRUMS.n) { item.roll = null; sfx('tromme'); } else {
+      // (each beat: the stick up and down again, hitting the skin as the next begins - the left hand first)
+      const up = f < .55 ? Math.sin(f / .55 * Math.PI / 2) : Math.cos((f - .55) / .45 * Math.PI / 2); if (k % 2) beatR = up; else beatL = up; if (k !== R.k) { R.k = k; if (k) sfx('tromme'); } } }
+  const dirs = {};
+  for (const [side, sg, lift] of [['Left', 1, beatL], ['Right', -1, beatR]]) { const spot = S.at.clone().addScaledVector(S.side, sg * DRUMS.rest);
+    // (the stick from the fist down to the spot; swung up about the line across the figure for a beat, the hand a little up with it)
+    const dir = S.fw.clone().multiplyScalar(Math.cos(DRUMS.up)).addScaledVector(S.n, -Math.sin(DRUMS.up)).normalize().applyAxisAngle(S.side, -lift * DRUMS.lift), palm = spot.clone().addScaledVector(dir, -DRUMS.len).addScaledVector(S.n, .04 * lift);
+    armIK(side, palm, w); dirs[side] = dir; }
+  const gl = fist(1, 0), gr = gripHand('Right', .9); glb.updateMatrixWorld(true);
+  for (const [m, at, d] of [[item.group, gl.at, dirs.Left], [item.stick2, gr?.at, dirs.Right]]) { if (!at) continue; m.position.copy(at); m.quaternion.setFromUnitVectors(iUp, d); }
+  itemExtras(t); return true; }
+// (a tap on the drum or on the figure plays a roll)
+{ let s = null; const ray = new THREE.Raycaster(), at = new THREE.Vector2();
+  renderer.domElement.addEventListener('pointerdown', e => { s = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+  renderer.domElement.addEventListener('pointerup', e => { const d = s; s = null; if (!d || game.on || item?.kind !== 'tromme' || !item.group.visible || !(item.dw > .5) || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 10 || performance.now() - d.t > 450) return;
+    const r = renderer.domElement.getBoundingClientRect(); at.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(at, camera);
+    if (ray.intersectObject(item.drum, true).length) { soundOut()?.resume(); item.roll = { t: 0, k: -1 }; } }); }
 // (soap bubbles: blown from the wand's ring now and then, floating up and off, wobbling, gone after a while)
 const bubbles = []; let bubbleT = 0, itemDt = 0, itemLastT = 0, bubbleMat = null;
 function bubbleTick(t) { itemDt = Math.min(.1, Math.max(0, t - (itemLastT || t))); itemLastT = t; const dt = itemDt, on = item?.kind === 'bobler' && item.group.visible && !!glb;
@@ -9971,7 +10029,7 @@ function keys(ctx, t, f, len, vol) { const lp = ctx.createBiquadFilter(), g = ct
 // (the game's sounds: a boing up as it jumps, a wobbly boing down as it stumbles over a ball - always, music or not)
 function sfx(kind, later = 0) { const ctx = game.audio; if (!sound.sfx || !ctx || ctx.state !== 'running') return; const t = ctx.currentTime + later, o = ctx.createOscillator(), g = ctx.createGain(), lfo = ctx.createOscillator(), wob = ctx.createGain();
   // (from, to, how long, wobble speed, wobble size, loudness - a ding for a star caught, a swish for a lane changed)
-  const [from, to, len, wf, wa, vol] = { boing: [180, 620, .28, 22, 25, .28], bonk: [520, 110, .5, 14, 60, .28], ding: [990, 1480, .22, 6, 8, .18], swish: [420, 250, .13, 30, 20, .12], plask: [700, 140, .35, 45, 160, .2], rap: [640, 420, .13, 55, 140, .22] }[kind] || [400, 400, .1, 1, 0, .1];
+  const [from, to, len, wf, wa, vol] = { boing: [180, 620, .28, 22, 25, .28], bonk: [520, 110, .5, 14, 60, .28], ding: [990, 1480, .22, 6, 8, .18], swish: [420, 250, .13, 30, 20, .12], plask: [700, 140, .35, 45, 160, .2], rap: [640, 420, .13, 55, 140, .22], tromme: [150, 52, .22, 1, 0, .55] }[kind] || [400, 400, .1, 1, 0, .1];
   o.type = 'sine'; lfo.frequency.value = wf; wob.gain.value = wa; lfo.connect(wob).connect(o.frequency);
   o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + len);
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0008, t + len); o.connect(g).connect(ctx.destination); for (const x of [o, lfo]) { x.start(t); x.stop(t + len + .02); } }
@@ -10166,6 +10224,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; let patY = 0; try { patY = patTick(dt); } catch (e) { console.error(e); } glb && (glb.rotation.y = spinAngle + patY);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } try { patArm(); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.25.0 (83ba471)</div>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.25.0 (433bd90)</div>
 </body>
 </html>
