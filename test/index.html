@@ -5835,25 +5835,67 @@ function petTick(dt) { leashWant = null; if (!pet) { for (const o of [bowl, wate
 // down on its heels and pats it on the head with its right hand (Mixamo's "Petting Animal" with the animal's size at 0 -
 // it crouches all the way down), and gets up again; the pet comes to stand with its head under the hand, facing the
 // figure, and stays still till it is over. Then the movement from before goes on ----
-// (turn: how far the figure turns to the pet - near a quarter, so it is seen from the side and not hidden behind the pet;
-// face: the pet's way, against the figure's - it looks out at the one playing, its body going back from the hand, not
-// out of the picture to the side; hand: where the right hand pats, in the figure's own place before it turns, measured on the movement 2.5-9.5 s;
-// speed: the movement a little quicker than Mixamo's 11.5 s)
-const PAT = { id: 'klap-dyr', turn: -.9, face: .75, hand: [-.25, .85], speed: 1.15 };
-const pat = { on: false, turn: 0, back: 'staa', headF: .2 }, patV = new THREE.Vector3();
-// (where the pet stands: its head under the hand)
-function patSpot() { const a = spinAngle + pat.turn, c = Math.cos(a), s = Math.sin(a), [hx, hz] = PAT.hand, wx = hx * c + hz * s, wz = -hx * s + hz * c, face = a + PAT.face;
-  return { x: petAt.x + wx - Math.sin(face) * pat.headF, z: petAt.z + wz - Math.cos(face) * pat.headF, face }; }
+// Overhaled 06-12-2026 (the owner: the pet was not where the hand came down - sitting in the basket, the hand patting the
+// air; too near, the hand went through its head; and with the picture turned it did not fit). Now:
+// - the figure turns to the side the one playing sees from the side - from where the camera is now - left or right, the
+//   one nearer the pet whose spot is free of the basket and the bowls; the spot is worked out once and the pet walks to it
+//   (out of the basket first, if it lay there);
+// - the figure waits, standing, till the pet stands there (at most 5 s, else it is given up), and only then goes down;
+// - while it pats, the right arm is turned a little at the shoulder so the palm lies on top of the pet's head, found by a
+//   ray down onto the pet - wherever the head is, and however tall the pet ('patArm').
+// (turn: the figure's turn from facing the camera - near a quarter, so it is seen from the side; face: the pet's way
+// against the figure's - it looks out at the one playing; hand: where the right hand pats in the figure's own place,
+// measured on the movement 2.5-9.5 s; speed: the movement a little quicker than Mixamo's 11.5 s; wait: the standing
+// moment the movement is held at while the pet comes; pat: the part of it where the hand is on the head, eased in and
+// out; reach: how far the palm may stroke from the head's middle; lift: the palm's thickness over the fur)
+const PAT = { id: 'klap-dyr', turn: .9, face: .75, hand: [-.25, .85], speed: 1.15, wait: .6, pat: [1.2, 1.9, 9.4, 10.1], reach: .07, lift: .035, maxWait: 5 };
+const pat = { on: false, turn: 0, turnTo: 0, back: 'staa', headF: .2, spot: null, ready: false, waitT: 0 }, patV = new THREE.Vector3(), patV2 = new THREE.Vector3(), patV3 = new THREE.Vector3(), patRay = new THREE.Raycaster();
+// (the spot for a turn of the figure a (its facing, world): the pet's head under the hand)
+function patSpotFor(a) { const c = Math.cos(a), s = Math.sin(a), [hx, hz] = PAT.hand, wx = hx * c + hz * s, wz = -hx * s + hz * c, face = a + PAT.face;
+  return { x: petAt.x + wx - Math.sin(face) * pat.headF, z: petAt.z + wz - Math.cos(face) * pat.headF, face, a }; }
+// (free: not in or by the basket, not on a bowl)
+function patFree(p) { if (bed?.visible) { bed.updateMatrixWorld(); bed.worldToLocal(patV.set(p.x, 0, p.z)); if (Math.hypot(patV.x / .35, patV.z / (.35 * 1.25)) < 1.45) return false; }
+  for (const [o, q] of [[bowl, toyBowl], [water, toyWater]]) if (o?.visible && Math.hypot(p.x - q.x, p.z - q.z) < .45) return false; return true; }
+function patSpot() { return pat.spot; }
 async function patStart() { if (pat.on || game.on || !pet?.model || !glb || !holder.visible || md.on || ![...MOVES.staa, ...MOVES.vink].some(m => m[0] === anim)) return;
   const back = anim, a = await loadMove(PAT.id); if (!a || game.on || anim !== back || !pet?.model) return;
+  if (spin) document.getElementById('spin').click(); // (not while it goes round by itself)
   // (how far the head is in front of the pet's middle - measured now, as it stands)
   const g = pet.group; g.updateWorldMatrix(true, true); pet.model.head.b.getWorldPosition(patV); pat.headF = Math.max(.05, (patV.x - g.position.x) * Math.sin(pet.face) + (patV.z - g.position.z) * Math.cos(pet.face));
-  if (petJob.kind === 'ball') throwHome(petJob.toy); petJob.kind = 'pat'; pat.on = true; pat.back = back; anim = PAT.id;
-  Object.values(glbActions).forEach(x => x !== a && x.fadeOut(.3)); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.timeScale = PAT.speed; a.reset().fadeIn(.3).play(); sfx('ding'); }
-// (each frame: done when the movement is over, or when something else was chosen; the turn there and back, smoothly)
-function patTick(dt) { if (pat.on) { const a = glbActions[PAT.id]; if (anim !== PAT.id || game.on || !pet) { pat.on = false; if (petJob.kind === 'pat') petJob.kind = ''; }
-    else if (!a.isRunning() || a.time > a.getClip().duration - .05) { pat.on = false; if (petJob.kind === 'pat') petJob.kind = ''; playMove(pat.back); } }
-  const a = glbActions[PAT.id], t = pat.on && a ? a.time / a.getClip().duration : 1, want = pat.on && t < .9 ? PAT.turn : 0; pat.turn += (want - pat.turn) * Math.min(1, dt * 3); if (Math.abs(pat.turn) < .001) pat.turn = 0; return pat.turn; }
+  // (the side: facing the camera turned a quarter left or right, and a little more or less if that spot is taken)
+  holder.getWorldPosition(petAt); const cam = Math.atan2(camera.position.x - petAt.x, camera.position.z - petAt.z), from = [g.position.x, g.position.z];
+  let best = null, bd = 1e9; for (const side of [-1, 1]) for (const extra of [0, .35, -.35, .7]) { const p = patSpotFor(cam + side * (PAT.turn + extra)); if (!patFree(p)) continue; const d = Math.hypot(p.x - from[0], p.z - from[1]) + Math.abs(extra) * .6; if (d < bd) { bd = d; best = p; } }
+  if (!best) return; pat.spot = best; let tt = best.a - spinAngle; pat.turnTo = Math.atan2(Math.sin(tt), Math.cos(tt));
+  if (petJob.kind === 'ball') throwHome(petJob.toy); petJob.kind = 'pat'; pat.on = true; pat.ready = false; pat.waitT = 0; pat.back = back; anim = PAT.id;
+  Object.values(glbActions).forEach(x => x !== a && x.fadeOut(.3)); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.reset(); a.time = 0; a.timeScale = 1; a.fadeIn(.3).play(); sfx('ding'); }
+const patEnd = back => { pat.on = false; pat.spot = null; if (petJob.kind === 'pat') petJob.kind = ''; if (back) playMove(pat.back); };
+// (each frame: waiting for the pet, then the movement; done when it is over, or when something else was chosen; the turn there and back)
+function patTick(dt) { const a = glbActions[PAT.id];
+  if (pat.on) { if (anim !== PAT.id || game.on || !pet) patEnd(false);
+    else if (!pat.ready) { pat.waitT += dt; const g = pet.group, s = pat.spot, there = Math.hypot(g.position.x - s.x, g.position.z - s.z) < .07 && !pet.bh && (pet.model?.lieW || 0) < .1, d = Math.atan2(Math.sin(s.face - pet.face), Math.cos(s.face - pet.face));
+      if (a.time > PAT.wait) { a.time = PAT.wait; a.timeScale = 0; }
+      if (there && Math.abs(d) < .2 && Math.abs(pat.turn - pat.turnTo) < .1) { pat.ready = true; a.timeScale = PAT.speed; } else if (pat.waitT > PAT.maxWait) patEnd(true); }
+    else if (!a.isRunning() || a.time > a.getClip().duration - .05) patEnd(true); }
+  const t = pat.on && a ? a.time / a.getClip().duration : 1, want = pat.on && t < .9 ? pat.turnTo : 0; let d = want - pat.turn; pat.turn += d * Math.min(1, dt * 3); if (!pat.on && Math.abs(pat.turn) < .001) pat.turn = 0; return pat.turn; }
+// (the palm onto the head: the upper arm turned at the shoulder - up or down, and round - so the palm comes to lie on the
+// pet's head, a little stroke to and fro left in it; eased in as the hand comes down and out as it goes up)
+function patArm() { if (!pat.on || !pat.ready || !pet?.model) return; const a = glbActions[PAT.id], t = a.time, [t0, t1, t2, t3] = PAT.pat, ss = (x, y) => { const u = Math.max(0, Math.min(1, (t - x) / (y - x))); return u * u * (3 - 2 * u); }, w = ss(t0, t1) * (1 - ss(t2, t3)); if (w < .01) return;
+  const sh = bone('RightArm'), hand = bone('RightHand'), mid = bone('RightHandMiddle1'); if (!sh || !hand) return; glb.updateMatrixWorld(true);
+  const palm = () => { hand.getWorldPosition(patV); if (mid) { mid.getWorldPosition(patV2); patV.lerp(patV2, .6); } return patV; };
+  const head = pet.model.head.b.getWorldPosition(patV3); palm();
+  // (where on the head: the palm's own place, kept within reach of the head's middle)
+  const off = new THREE.Vector2(patV.x - head.x, patV.z - head.z); if (off.length() > PAT.reach) off.setLength(PAT.reach); const tx = head.x + off.x, tz = head.z + off.y;
+  patRay.set(new THREE.Vector3(tx, head.y + 1, tz), new THREE.Vector3(0, -1, 0)); const hit = patRay.intersectObject(pet.model.group, true).find(h => h.object.isMesh && h.object.visible); const ty = (hit ? hit.point.y : head.y + .06) + PAT.lift;
+  const S = sh.getWorldPosition(new THREE.Vector3()), want = new THREE.Vector3(tx, ty, tz).sub(S), r = new THREE.Vector3();
+  // (round: the turn about up that brings the palm over the spot; then up or down about the level axis square to the arm -
+  // three times, as each turn moves the other a little; the whole turn kept within a little over a quarter)
+  // (first the elbow: bent or stretched so the palm is as far from the shoulder as the spot - the shoulder alone cannot
+  // bring it nearer or further; the law of cosines on the upper arm and the forearm-to-palm)
+  const el = bone('RightForeArm'); let sy = 0, sp = 0; for (let k = 0; k < 3; k++) { if (el) { const E = el.getWorldPosition(new THREE.Vector3()); palm(); const u = S.clone().sub(E), v = patV.clone().sub(E), A = u.length(), B = v.length(), dw = Math.max(Math.abs(A - B) + .02, Math.min(A + B - .01, want.length()));
+      const now = u.angleTo(v), to = Math.acos(Math.max(-1, Math.min(1, (A * A + B * B - dw * dw) / (2 * A * B)))), n = u.clone().cross(v); if (n.lengthSq() > 1e-10) { el.updateMatrixWorld(); turnBone('RightForeArm', n.normalize(), Math.max(-.8, Math.min(.8, to - now)) * w); glb.updateMatrixWorld(true); } }
+    palm(); r.copy(patV).sub(S); let yaw = Math.atan2(want.x, want.z) - Math.atan2(r.x, r.z); yaw = Math.max(-.7 - sy, Math.min(.7 - sy, Math.atan2(Math.sin(yaw), Math.cos(yaw)))) * w; sy += yaw; turnBone('RightArm', petUp, yaw); glb.updateMatrixWorld(true);
+    palm(); r.copy(patV).sub(S); let pitch = Math.asin(Math.max(-1, Math.min(1, want.y / want.length()))) - Math.asin(Math.max(-1, Math.min(1, r.y / r.length()))); pitch = Math.max(-.8 - sp, Math.min(.8 - sp, pitch)) * w; sp += pitch;
+    turnBone('RightArm', r.clone().cross(petUp).normalize(), pitch); glb.updateMatrixWorld(true); } }
 // (a tap - not a drag - on the pet)
 { let s = null; const ray = new THREE.Raycaster(), at = new THREE.Vector2();
   renderer.domElement.addEventListener('pointerdown', e => { s = { x: e.clientX, y: e.clientY, t: performance.now() }; });
@@ -10123,7 +10165,7 @@ addEventListener('resize', resize); resize(); new ResizeObserver(resize).observe
 renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElapsedTime();
   if (spin) spinAngle += dt * 1.2; let patY = 0; try { patY = patTick(dt); } catch (e) { console.error(e); } glb && (glb.rotation.y = spinAngle + patY);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
-  try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.25.0 (8d7ec3b)</div>
+  try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } try { patArm(); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.25.0 (83ba471)</div>
 </body>
 </html>
