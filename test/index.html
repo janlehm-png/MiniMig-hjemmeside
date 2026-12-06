@@ -5551,7 +5551,7 @@ function makeFrisbee() { const g = new THREE.Group(), y = ilM('#FFC233', .35); i
 function leashTick(on, g) { const c = on && g.visible && pet?.collar; if (!c) { if (leash) leash.visible = false; if (leashLoop) leashLoop.visible = false; return; } const L = bone('LeftHand'), R = bone('RightHand'); if (!L || !R) return; const leftBusy = !!(item && !item.ground && !item.ring);
   // (held by a loop round the wrist - the owner, 4-12-2026: it came out between the fingers. The loop square to the forearm,
   // and the lead goes from the point on it nearest the pet)
-  c.getWorldPosition(leashB); const cc = leashB.clone(); L.getWorldPosition(leashA); R.getWorldPosition(leashH); const right = leftBusy || leashH.distanceTo(leashB) < leashA.distanceTo(leashB); if (right) leashA.copy(leashH);
+  c.getWorldPosition(leashB); const cc = leashB.clone(); L.getWorldPosition(leashA); R.getWorldPosition(leashH); const right = !pat.on && (leftBusy || leashH.distanceTo(leashB) < leashA.distanceTo(leashB)); /* (patting the pet with the right hand: the lead in the left) */ if (right) leashA.copy(leashH);
   const lr = LEASH.loop * (GARMENTS.gloves.shown || GARMENTS.suit.shown ? LEASH.thick : 1), arm = leashA.clone().sub(bone(right ? 'RightForeArm' : 'LeftForeArm').getWorldPosition(leashH)).normalize(), wrist = leashA.clone().addScaledVector(arm, -LEASH.up);
   if (!leashLoop) { leashLoop = new THREE.Mesh(new THREE.TorusGeometry(1, LEASH.r / LEASH.loop, 8, 28), ilM('#E8384F', .5)); leashLoop.castShadow = true; scene.add(leashLoop); }
   // (asleep in the basket the figure lets go - the owner, 4-12-2026: held, the lead went into the dog's forehead whichever
@@ -5766,7 +5766,7 @@ function petTick(dt) { leashWant = null; if (!pet) { for (const o of [bowl, wate
   // other side - it rolled over the cat - and during one it goes a little further off and sits looking on; the user, 04-11-2026)
   const rolling = !mode && MOVES.kolboette.some(m => m[0] === anim), runMove = !mode && MOVES.loeb.some(m => m[0] === anim);
   // (the things: the collar with it everywhere; the bowl and the ball by the figure outside the games, and its errands to them)
-  const hasBowl = petToys.includes('dyr-skaal'), hasWater = petToys.includes('dyr-vand'), hasBed = petToys.includes('dyr-kurv'), toysOut = !mode && holder.visible && !rolling && [...MOVES.staa, ...MOVES.vink].some(m => m[0] === anim); if (pet.collar) pet.collar.visible = petToys.includes('dyr-halsbaand') || petToys.includes('dyr-snor');
+  const hasBowl = petToys.includes('dyr-skaal'), hasWater = petToys.includes('dyr-vand'), hasBed = petToys.includes('dyr-kurv'), toysOut = !mode && holder.visible && !rolling && ([...MOVES.staa, ...MOVES.vink].some(m => m[0] === anim) || anim === PAT.id); if (pet.collar) pet.collar.visible = petToys.includes('dyr-halsbaand') || petToys.includes('dyr-snor');
   if (hasBowl && !bowl) { bowl = makeBowl(); bowl.position.set(toyBowl.x, 0, toyBowl.z); } if (bowl) bowl.visible = hasBowl && toysOut;
   if (hasWater && !water) { water = makeWaterBowl(); water.position.set(toyWater.x, 0, toyWater.z); } if (water) water.visible = hasWater && toysOut;
   if (hasBed && !bed) { bed = makeBed(); bed.position.set(toyBed.x, 0, toyBed.z); bed.rotation.y = .5; } if (bed) bed.visible = hasBed && toysOut;
@@ -5778,6 +5778,7 @@ function petTick(dt) { leashWant = null; if (!pet) { for (const o of [bowl, wate
   if (J.kind === 'eat') { tx = toyBowl.x + petEat().d / 3; tz = toyBowl.z - petEat().d; face = Math.atan2(toyBowl.x - tx, toyBowl.z - tz); }
   else if (J.kind === 'drink') { tx = toyWater.x + petEat().d / 3; tz = toyWater.z - petEat().d; face = Math.atan2(toyWater.x - tx, toyWater.z - tz); }
   else if (J.kind === 'sleep') { tx = toyBed.x; tz = toyBed.z; face = .5; }
+  else if (J.kind === 'pat') { const p = patSpot(); tx = p.x; tz = p.z; face = p.face; }
   // (fetch - the owner, 4-12-2026: it runs to the toy, puts its head down and picks it up in its mouth, trots back to the
   // figure, stands a little with it in its mouth and drops it at the figure's feet. The cat pats the yarn about with its
   // paw instead, three times; the dog jumps up and catches the frisbee in the air)
@@ -5820,6 +5821,35 @@ function petTick(dt) { leashWant = null; if (!pet) { for (const o of [bowl, wate
     // (picking it up: it stays on the floor while the head goes down, then rises with the mouth - the owner, 4-12-2026: it jumped into the mouth)
     if (J.floor) { const u = Math.max(0, Math.min(1, (J.t - .55) / .45)), e = u * u * (3 - 2 * u); tm.position.lerpVectors(J.floor, tm.position, e); if (e < .5) tm.scale.setScalar(1 + (tm.scale.x - 1) * e * 2), tm.rotation.set(0, 0, 0); } } if (throwMesh['dyr-garn']) yarnRoll(throwMesh['dyr-garn'], THROWS['dyr-garn'], dt, petAt);
   if (pet.model) collarFollow(pet.model.collar); leashWant = [petToys.includes('dyr-snor') && !rolling, g]; zzzTick(J.zz, g, t); }
+// ---- LC-009 del 2 (06-12-2026): hug og klap dyret. A tap on the pet outside the games: the figure turns towards it, goes
+// down on its heels and pats it on the head with its right hand (Mixamo's "Petting Animal" with the animal's size at 0 -
+// it crouches all the way down), and gets up again; the pet comes to stand with its head under the hand, facing the
+// figure, and stays still till it is over. Then the movement from before goes on ----
+// (turn: how far the figure turns to the pet - near a quarter, so it is seen from the side and not hidden behind the pet;
+// face: the pet's way, against the figure's - it looks out at the one playing, its body going back from the hand, not
+// out of the picture to the side; hand: where the right hand pats, in the figure's own place before it turns, measured on the movement 2.5-9.5 s;
+// speed: the movement a little quicker than Mixamo's 11.5 s)
+const PAT = { id: 'klap-dyr', turn: -.9, face: .75, hand: [-.25, .85], speed: 1.15 };
+const pat = { on: false, turn: 0, back: 'staa', headF: .2 }, patV = new THREE.Vector3();
+// (where the pet stands: its head under the hand)
+function patSpot() { const a = spinAngle + pat.turn, c = Math.cos(a), s = Math.sin(a), [hx, hz] = PAT.hand, wx = hx * c + hz * s, wz = -hx * s + hz * c, face = a + PAT.face;
+  return { x: petAt.x + wx - Math.sin(face) * pat.headF, z: petAt.z + wz - Math.cos(face) * pat.headF, face }; }
+async function patStart() { if (pat.on || game.on || !pet?.model || !glb || !holder.visible || md.on || ![...MOVES.staa, ...MOVES.vink].some(m => m[0] === anim)) return;
+  const back = anim, a = await loadMove(PAT.id); if (!a || game.on || anim !== back || !pet?.model) return;
+  // (how far the head is in front of the pet's middle - measured now, as it stands)
+  const g = pet.group; g.updateWorldMatrix(true, true); pet.model.head.b.getWorldPosition(patV); pat.headF = Math.max(.05, (patV.x - g.position.x) * Math.sin(pet.face) + (patV.z - g.position.z) * Math.cos(pet.face));
+  if (petJob.kind === 'ball') throwHome(petJob.toy); petJob.kind = 'pat'; pat.on = true; pat.back = back; anim = PAT.id;
+  Object.values(glbActions).forEach(x => x !== a && x.fadeOut(.3)); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.timeScale = PAT.speed; a.reset().fadeIn(.3).play(); sfx('ding'); }
+// (each frame: done when the movement is over, or when something else was chosen; the turn there and back, smoothly)
+function patTick(dt) { if (pat.on) { const a = glbActions[PAT.id]; if (anim !== PAT.id || game.on || !pet) { pat.on = false; if (petJob.kind === 'pat') petJob.kind = ''; }
+    else if (!a.isRunning() || a.time > a.getClip().duration - .05) { pat.on = false; if (petJob.kind === 'pat') petJob.kind = ''; playMove(pat.back); } }
+  const a = glbActions[PAT.id], t = pat.on && a ? a.time / a.getClip().duration : 1, want = pat.on && t < .9 ? PAT.turn : 0; pat.turn += (want - pat.turn) * Math.min(1, dt * 3); if (Math.abs(pat.turn) < .001) pat.turn = 0; return pat.turn; }
+// (a tap - not a drag - on the pet)
+{ let s = null; const ray = new THREE.Raycaster(), at = new THREE.Vector2();
+  renderer.domElement.addEventListener('pointerdown', e => { s = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+  renderer.domElement.addEventListener('pointerup', e => { const d = s; s = null; if (!d || game.on || !pet?.model || !pet.group.visible || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 10 || performance.now() - d.t > 450) return;
+    const r = renderer.domElement.getBoundingClientRect(); at.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(at, camera);
+    if (ray.intersectObject(pet.model.group, true).some(h => h.object.isMesh && h.object.visible)) patStart(); }); }
 // (a saved figure's dropped thing - the umbrella - becomes none)
 function setItem(name) { if (!ITEMS.some(i => i[0] === name)) name = ''; itemNow = name;
   // (in the game Bold and Fodbold are the balls rolling in - not one in the hand and one more in the game - and Ingen
@@ -10067,9 +10097,9 @@ addEventListener('resize', resize); resize(); new ResizeObserver(resize).observe
 // (the game and the kick's ball each in a guard: an error in one of them must never stop the picture - three.js asks for
 // the next frame only after this one, so one error froze the figure for good)
 renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElapsedTime();
-  if (spin) spinAngle += dt * 1.2; glb && (glb.rotation.y = spinAngle);
+  if (spin) spinAngle += dt * 1.2; let patY = 0; try { patY = patTick(dt); } catch (e) { console.error(e); } glb && (glb.rotation.y = spinAngle + patY);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.25.0 (0f1a28d)</div>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.25.0 (3c95157)</div>
 </body>
 </html>
