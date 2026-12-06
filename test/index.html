@@ -5531,15 +5531,25 @@ function makeBed() { const g = new THREE.Group(), wick = ilM('#B07A45', .9), ova
 // (over the basket's edge - the owner, 4-12-2026: going into the basket the pet walked through its side. It hops over the
 // rim, and stands and lies on the cushion inside, up off the floor. How far from the middle in the oval's own sizes:
 // inside under 1)
-const BED_HOP = { in: .12, time: .85, start: 1.7, len: .75 }, bedV = new THREE.Vector3();
+// LC-009 del 4 (06-12-2026): the hop into the basket lands where the pet is to lie - before, it was a hop of a set length
+// (at most .75) that came down anywhere on the way and slid the rest, at one set height. Now it is aimed at the spot it goes
+// to (the middle, where it sleeps), as long as it must be - a longer hop takes a little longer - and it lands at the
+// cushion's own height there; on the cushion it follows its round top. Out again: a hop just over the rim, as before.
+// (in: how far down into the soft cushion it sinks; time: the hop's time for len; long: the longest hop - from further out
+// it walks nearer first; out: the hop out's length)
+const BED_HOP = { sink: .04, time: .85, start: 1.7, len: .75, long: .85, out: .75 }, bedV = new THREE.Vector3();
+// (the cushion's height at a place on the floor: the flattened ball in the oval, the basket's bottom round it; 0 outside)
+function bedTop(x, z) { bed.worldToLocal(bedV.set(x, 0, z)); const ox = bedV.x, oz = bedV.z / 1.25, r = Math.hypot(ox / .35, oz / .35); if (r >= 1) return 0;
+  const q = (ox * ox + oz * oz) / (.31 * .31), y = q < 1 ? .06 + .31 * .16 * Math.sqrt(1 - q) : .05; return Math.max(0, y * bed.scale.y - BED_HOP.sink); }
 function bedLift(g, dt) { return pet.bedY || 0; }
 function bedHopTick(g, dt, tx, tz, x0, z0) { const m = pet.model; if (!bed?.visible || !m) { if (pet.bh && m) { m.posed = false; petHopRest(m); } pet.bh = null; pet.bedY = 0; return; }
   bed.updateMatrixWorld(); const rOf = (x, z) => { bed.worldToLocal(bedV.set(x, 0, z)); return Math.hypot(bedV.x / .35, bedV.z / (.35 * 1.25)); }, H = BED_HOP;
-  if (!pet.bh) { const r = rOf(x0, z0), inT = rOf(tx, tz) < 1, inside = r < 1;
-    // (going in: from where it stands just outside the rim, to well inside; going out: from inside to well outside)
-    if (!inside && inT && r < H.start || inside && !inT) { const dx = tx - x0, dz = tz - z0, d = Math.hypot(dx, dz) || 1, len = Math.min(d, H.len); pet.bh = { p: 0, x0, z0, x1: x0 + dx / d * len, z1: z0 + dz / d * len, y0: inside ? H.in : 0, face: Math.atan2(dx, dz) }; pet.bh.y1 = rOf(pet.bh.x1, pet.bh.z1) < 1 ? H.in : 0; m.posed = true; } }
-  if (!pet.bh) { g.position.y; pet.bedY = rOf(g.position.x, g.position.z) < 1 ? H.in : 0; return; }
-  const b = pet.bh; b.p = Math.min(1, b.p + dt / H.time); const u = Math.max(0, Math.min(1, (b.p - .3) / .52)), e = u * u * (3 - 2 * u); g.position.x = b.x0 + (b.x1 - b.x0) * e; g.position.z = b.z0 + (b.z1 - b.z0) * e; pet.bedY = b.y0 + (b.y1 - b.y0) * e;
+  if (!pet.bh) { const r = rOf(x0, z0), inT = rOf(tx, tz) < 1, inside = r < 1, dx = tx - x0, dz = tz - z0, d = Math.hypot(dx, dz) || 1;
+    // (going in: from just outside the rim, once the spot is near enough for one hop - straight onto it; going out: over the rim)
+    if (!inside && inT && r < H.start && d < H.long || inside && !inT) { const len = inside ? Math.min(d, H.out) : d;
+      pet.bh = { p: 0, x0, z0, x1: x0 + dx / d * len, z1: z0 + dz / d * len, y0: bedTop(x0, z0), face: Math.atan2(dx, dz), time: H.time * Math.sqrt(Math.max(1, len / H.len)) }; pet.bh.y1 = bedTop(pet.bh.x1, pet.bh.z1); m.posed = true; } }
+  if (!pet.bh) { pet.bedY = bedTop(g.position.x, g.position.z); return; }
+  const b = pet.bh; b.p = Math.min(1, b.p + dt / b.time); const u = Math.max(0, Math.min(1, (b.p - .3) / .52)), e = u * u * (3 - 2 * u); g.position.x = b.x0 + (b.x1 - b.x0) * e; g.position.z = b.z0 + (b.z1 - b.z0) * e; pet.bedY = b.y0 + (b.y1 - b.y0) * e;
   if (b.p >= 1) { pet.bh = null; m.posed = false; petHopRest(m); } }
 // (a ball of yarn: red wool wound round it every way, a loose end)
 function makeYarn() { const g = new THREE.Group(), wool = ilM('#E8384F', .95), r = .085; ilMesh(new THREE.SphereGeometry(r * .96, 18, 14), wool, 0, 0, 0, g);
@@ -10114,6 +10124,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; let patY = 0; try { patY = patTick(dt); } catch (e) { console.error(e); } glb && (glb.rotation.y = spinAngle + patY);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.25.0 (6309e65)</div>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.25.0 (8d7ec3b)</div>
 </body>
 </html>
