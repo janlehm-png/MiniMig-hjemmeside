@@ -7443,11 +7443,25 @@ function skatePose() { glb.updateMatrixWorld(true); glb.getWorldQuaternion(skAxe
   const feet = ['LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase'].map(at);
   glb.position.y += SKATE.deck + .02 - Math.min(...feet.map(p => p.y)); sk.board.position.x = (feet[0].x + feet[1].x) / 2; sk.board.position.z = (feet[0].z + feet[1].z) / 2; }
 // (w: how much of the pose - it grows in as the figure turns across the board after a push)
-function skateOwnPose(fwd, right, up, w = 1) {
-  for (const [n, s] of [['LeftUpLeg', 1], ['RightUpLeg', -1]]) { turnBone(n, fwd, s * .3 * w); turnBone(n, right, .5 * w); }
-  glb.updateMatrixWorld(true); for (const n of ['LeftLeg', 'RightLeg']) turnBone(n, right, -.85 * w); glb.updateMatrixWorld(true); for (const n of ['LeftFoot', 'RightFoot']) turnBone(n, right, .38 * w);
+function skateOwnPose(fwd, right, up, w = 1) { const kn = sk.knee || 0; // (LC-009 del 3: the knees' spring, see skKnee)
+  for (const [n, s] of [['LeftUpLeg', 1], ['RightUpLeg', -1]]) { turnBone(n, fwd, s * .3 * w); turnBone(n, right, (.5 + KNEE.thigh * kn) * w); }
+  glb.updateMatrixWorld(true); for (const n of ['LeftLeg', 'RightLeg']) turnBone(n, right, (-.85 + KNEE.shin * kn) * w); glb.updateMatrixWorld(true); for (const n of ['LeftFoot', 'RightFoot']) turnBone(n, right, (.38 + KNEE.foot * kn) * w);
   for (const [n, s] of [['LeftArm', 1], ['RightArm', -1]]) turnBone(n, fwd, (s * 1.05 + (sk.arm || 0)) * w); glb.updateMatrixWorld(true); for (const [n, s] of [['LeftForeArm', 1], ['RightForeArm', -1]]) turnBone(n, fwd, s * .25 * w);
-  turnBone('Spine', right, -.12 * w); turnBone('Spine2', up, .35 * w); glb.updateMatrixWorld(true); turnBone('Neck', up, .4 * w); glb.updateMatrixWorld(true); turnBone('Head', up, .45 * w); glb.updateMatrixWorld(true); }
+  turnBone('Spine', right, (-.12 - KNEE.lean * kn) * w); turnBone('Spine2', up, .35 * w); glb.updateMatrixWorld(true); turnBone('Neck', up, .4 * w); glb.updateMatrixWorld(true); turnBone('Head', up, .45 * w); glb.updateMatrixWorld(true); }
+// ---- LC-009 del 3 (06-12-2026): the knees on the board - skateboard, snowboard and the halfpipe. Before, the figure stood in
+// one bend the whole time and a jump only lifted it all. Now the knees are a spring (sk.knee: 0 the riding bend, more is
+// deeper, less is straighter): it sinks down as a ramp or the edge comes near (the run-up), stretches up at the take-off,
+// draws the knees up in the air, and lands soft, down in the knees and up again. The feet stay flat on the board: the
+// shin turns back as much as the thigh and the foot turn forward together ----
+// (thigh, shin, foot: each joint's turn for knee 1; lean: the back over forward with it; k, c: the spring's stiffness and
+// its damping; pre: the bend at the ramp; tuck: in the air; pop: the stretch at take-off; land: the push down on landing)
+const KNEE = { thigh: .55, shin: -1.1, foot: .55, lean: .3, k: 70, c: 12, pre: .55, tuck: .5, pop: -6, land: 7, min: -.45, max: 1.05 };
+// (each frame: want - the bend it is drawn to now; the take-off and the landing found by the board leaving and meeting the ground)
+function skKnee(dt, pre) { const air = sk.jy > 0, kick = air && !sk.kneeAir ? KNEE.pop : !air && sk.kneeAir ? KNEE.land : 0; sk.kneeAir = air;
+  const want = air ? ((hpp.on ? hpp.vy : sk.jv) > 0 ? -.1 : KNEE.tuck) : pre; sk.kneeV = (sk.kneeV || 0) + kick; dt = Math.min(dt, .05);
+  for (let i = 0; i < 2; i++) { sk.kneeV += (KNEE.k * (want - (sk.knee || 0)) - KNEE.c * sk.kneeV) * dt / 2; sk.knee = Math.max(KNEE.min, Math.min(KNEE.max, (sk.knee || 0) + sk.kneeV * dt / 2)); } }
+// (the run-up on the road: a ramp coming in the figure's lane, the last 2.5 m - deeper the nearer it is)
+function skRampNear() { let n = 0; for (const it of sk.live) if (it.kind === 'rampe' && !it.done && it.u > 0 && it.u < 2.5 && Math.abs(laneX(sk.lane) - it.x) < it.half + .18) n = Math.max(n, 1 - it.u / 2.5); return n * n; }
 function skateTick(dt) { if (hpp.on) { hpTick(dt); return; } dt = Math.min(dt, .1) * (1 - .3 * (sk.camK || 0)); // (a little slow motion while the camera is out at the side)
   // (never a long jump after a pause: everything by the road was passed at once and it lay bare for a while)
   seaT.value = performance.now() / 1000; const L = skateLevel(); sk.slow = Math.max(0, sk.slow - dt); sk.wobble = Math.max(0, sk.wobble - dt); sk.rampWait = Math.max(0, (sk.rampWait || 0) - dt); sk.wallT = Math.max(0, (sk.wallT || 0) - dt);
@@ -7477,7 +7491,7 @@ function skateTick(dt) { if (hpp.on) { hpTick(dt); return; } dt = Math.min(dt, .
   { const P = sk.road.geometry.attributes.position, pk = skBumpy(); for (let i = 0; i < P.count; i++) { P.setX(i, sk.roadX[i] + skBend(26 + P.getY(i)) + skShift(sk.roadX[i], 26 + P.getY(i))); if (pk) P.setZ(i, skHump(26 + P.getY(i), sk.roadX[i] * sk.road.scale.x) * skEdge(sk.roadX[i])); else if (sk.roadBumped) P.setZ(i, 0); }
     P.needsUpdate = true; if (pk || sk.roadBumped) { sk.road.geometry.computeVertexNormals(); skShade(pk); sk.roadBumped = pk; } }
   for (const b of sk.bits) if (b.mesh.visible) { b.v.y -= 9.8 * dt; b.mesh.position.addScaledVector(b.v, dt); if ((b.life -= dt) <= 0 || b.mesh.position.y < 0) b.mesh.visible = false; }
-  { const rt = sk.road.material.map; rt.offset.y = (rt.offset.y + v * dt / 3) % 1; } skForkTick(dt, v); skWorldTick(dt, v); skatePose(); skTrickPose(); skChalTick(dt, v); skCamCut(dt);
+  { const rt = sk.road.material.map; rt.offset.y = (rt.offset.y + v * dt / 3) % 1; } skForkTick(dt, v); skWorldTick(dt, v); skKnee(dt, KNEE.pre * skRampNear()); skatePose(); skTrickPose(); skChalTick(dt, v); skCamCut(dt);
   // (the first row near: down the far end of the road it took 7 seconds on the easiest level before anything happened, the
   // user 05-11-2026)
   // (no row of things where a fork's island is: the fork has its own)
@@ -7666,7 +7680,7 @@ function hpTick(dt) { dt = Math.min(dt, .05) * (1 - .25 * hpp.camK); const [g, w
   let d = hpp.th - hpp.tilt.rotation.z; hpp.tilt.rotation.z += d * Math.min(1, dt * 20); hpp.tilt.position.set(hpp.x, hpp.y, 0);
   sk.rig.position.set(0, 0, 0); sk.rig.rotation.set(0, -Math.PI / 2 + (sk.trick === 'spin' ? sk.spin : sk.trick === 'dobbelt' ? 2 * sk.spin : 0), 0);
   { const q = 1 - Math.min(1, Math.abs(hpp.th) / 1.6); sk.arm = .07 * Math.sin(now * 1.9) + (hpp.phase === 'air' ? .35 * Math.sin(now * 6) : .15 * q * Math.sin(now * 2.6)); }
-  sk.lean = 0; hpp.tilt.updateMatrixWorld(true); skatePose(); skTrickPose(); { const pz = sk.rig.position.z; sk.rig.position.z = 0; sk.rig.position.x = -pz; }
+  sk.lean = 0; { const Lt2 = hpLen(), d = hpp.phase === 'ride' ? (hpp.dir > 0 ? Lt2 - hpp.s : hpp.s) : 9, near = Math.max(0, 1 - d / 2.4); skKnee(dt, KNEE.pre * near); } /* (the run-up: deeper the last 2.4 m up the wall - it goes fast there) */ hpp.tilt.updateMatrixWorld(true); skatePose(); skTrickPose(); { const pz = sk.rig.position.z; sk.rig.position.z = 0; sk.rig.position.x = -pz; }
   // (the flip in the halfpipe: head over heels backwards round the line of the lip - seen from the side, as a real one - and
   // round the figure's own middle, c over its feet, so it stays where it is in the air)
   if (sk.saltoTh) { const a = sk.saltoTh * hpp.side, c = .7; sk.rig.quaternion.premultiply(hpSalto.setFromAxisAngle(hpZ, a)); sk.rig.position.x += c * Math.sin(a); sk.rig.position.y += c * (1 - Math.cos(a)); }
@@ -10100,6 +10114,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; let patY = 0; try { patY = patTick(dt); } catch (e) { console.error(e); } glb && (glb.rotation.y = spinAngle + patY);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.25.0 (3c95157)</div>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.25.0 (6309e65)</div>
 </body>
 </html>
