@@ -5417,7 +5417,10 @@ function earPieces(E, geo) { const of = new Map(), tris = [...new Set(Array.from
 // shape well - pressed in against the head and this set on it. Rings from the bowl's middle out to the rim, then round
 // behind it and into the head. Its skin is the body's own picture at one spot of the cheek, so it follows the skin colour;
 // the depths darkened by the point's own colour. o: s size, out turned away from the head, elf drawn up into a point)
-function buildEar(s, o) { const { a, mx, ey, ez, inv, M } = earData, E = earData.sides[s], body = hairBase.body, NR = 120, NT = 320, NB = 18, S = (x, p, q) => { const t = Math.min(1, Math.max(0, (x - p) / (q - p))); return t * t * (3 - 2 * t); };
+// (07-12-2026, heavy on older iPads: each ear was 88.000 triangles - more than a whole hairstyle - for a few pixels on the
+// screen. Now half as many rings and points round (a quarter of the triangles); its shape is worked out from the same sums,
+// and the smoothing of its front a quarter as many rounds, as each round now reaches twice as far. Side by side close up: the same)
+function buildEar(s, o) { const { a, mx, ey, ez, inv, M } = earData, E = earData.sides[s], body = hairBase.body, NR = 60, NT = 160, NB = 9, S = (x, p, q) => { const t = Math.min(1, Math.max(0, (x - p) / (q - p))); return t * t * (3 - 2 * t); };
   const headAt = (y, z) => earHead(E, y, z);
   const P = [], C = [], size = o.s || 1, lean = .2, cl = Math.cos(lean), sl = Math.sin(lean), cz = ez - .85 * a, cy = ey - .07 * a, W = .27 * a, H = .335 * a; let lobe = null;
   const place = (u, v, level, top, back = 0) => { let pu = u * W * (1 + .17 * v), pv = v * H; const low = v < 0 && size > 1 ? 1 - .35 * (size - 1) / .4 * S(-v, 0, 1) : 1; // (a big ear not drawn as far down: the lobe stuck out as a tip)
@@ -5438,7 +5441,7 @@ function buildEar(s, o) { const { a, mx, ey, ez, inv, M } = earData, E = earData
   // (the front, where the ear goes over into the cheek, smoothed out: it lay crumpled after the head's own uneven skin
   // there - the user 09-11-2026, wanting the inner ear soft as in a photo; then kept off the head again)
   { const m = new Float32Array((NR + 1) * NT); for (let r = 1; r < NR; r++) for (let q = 0; q < NT; q++) { const th = q / NT * Math.PI * 2, u = r / NR * Math.cos(th), v = r / NR * Math.sin(th); m[r * NT + q] = S(390 + u * 294 - v * 74, 500, 590); }
-    for (let it = 0; it < 90; it++) { const X = P.slice(0, (NR + 1) * NT * 3); for (let r = 1; r < NR; r++) for (let q = 0; q < NT; q++) { const k = r * NT + q, w = m[k]; if (!w) continue;
+    for (let it = 0; it < 23; it++) { const X = P.slice(0, (NR + 1) * NT * 3); for (let r = 1; r < NR; r++) for (let q = 0; q < NT; q++) { const k = r * NT + q, w = m[k]; if (!w) continue;
       const av = (X[((r - 1) * NT + q) * 3] + X[((r + 1) * NT + q) * 3] + X[(r * NT + (q + 1) % NT) * 3] + X[(r * NT + (q + NT - 1) % NT) * 3]) / 4; P[k * 3] += (av - X[k * 3]) * .6 * w; } }
     for (let k = 0; k < (NR + 1) * NT; k++) if (m[k]) P[k * 3] = mx + s * Math.max((P[k * 3] - mx) * s, headAt(P[k * 3 + 1], P[k * 3 + 2]) + .008 * a - .3 * a * (1 - S(Math.floor(k / NT) / NR, .66, .8))); }
   const idx = []; for (let r = 0; r < NR + NB; r++) for (let q = 0; q < NT; q++) { const i = r * NT + q, j = r * NT + (q + 1) % NT, k = i + NT, l = j + NT; if (s < 0) idx.push(i, j, k, j, l, k); else idx.push(i, k, j, j, k, l); }
@@ -5460,7 +5463,8 @@ function buildEar(s, o) { const { a, mx, ey, ez, inv, M } = earData, E = earData
   g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
   if (E.part) { E.part.geometry.dispose(); E.part.geometry = g; return; }
   const m = body.material.clone(); m.vertexColors = true;
-  const sm = new THREE.SkinnedMesh(g, m); sm.castShadow = true; sm.frustumCulled = false; sm.position.copy(body.position); sm.quaternion.copy(body.quaternion); sm.scale.copy(body.scale); body.parent.add(sm); sm.bind(body.skeleton, body.bindMatrix); E.part = sm; earsUnderHair(); }
+  // (no shadow of its own: the ear lies inside the head's shadow on the floor, and was drawn a second time for nothing - 07-12-2026)
+  const sm = new THREE.SkinnedMesh(g, m); sm.castShadow = false; sm.frustumCulled = false; sm.position.copy(body.position); sm.quaternion.copy(body.quaternion); sm.scale.copy(body.scale); body.parent.add(sm); sm.bind(body.skeleton, body.bindMatrix); E.part = sm; earsUnderHair(); }
 function earLight(E, geo) { const A = geo.attributes.position, N = geo.attributes.normal, sum = new Float32Array(E.groups * 3), p = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], e = new THREE.Vector3(), f = new THREE.Vector3();
   for (const c of E.tris) { for (let i = 0; i < 3; i++) p[i].fromBufferAttribute(A, c + i); e.subVectors(p[1], p[0]); f.subVectors(p[2], p[0]); e.cross(f); for (let i = 0; i < 3; i++) { const g = E.group.get(c + i) * 3; sum[g] += e.x; sum[g + 1] += e.y; sum[g + 2] += e.z; } }
   const v = new THREE.Vector3(), o = new THREE.Vector3();
@@ -10288,6 +10292,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; let patY = 0; try { patY = patTick(dt); } catch (e) { console.error(e); } glb && (glb.rotation.y = spinAngle + patY);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } try { patArm(); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); qualTick(dt); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.25.0 (e2b011d)</div>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.25.0 (8f51dbe)</div>
 </body>
 </html>
