@@ -2858,14 +2858,25 @@ function hairOverEar(g, W, outlines) { if (!outlines.length) return; const idx =
 // them. Now wearFigure asks for all of them first, and they are put on one by one as before, in the same order. Not
 // there: null, as when it was asked whether it was there first; anything failing is asked for again the next time) ----
 const figFiles = new Map();
+// (07-12-2026, the owner: heavy on older iPads and tablets - the hair and the clothes came as .json, numbers written out as
+// text, 1,4-15,7 MB each, read before anything could be shown. Now packed by pak-figurdele.py as <name>-p.glb, about a
+// quarter of the size and read at once: positions as 16-bit steps inside the part's box, normals as 8-bit, uv as 16-bit,
+// the index as 16 or 32 bit. A part not packed yet is still read from its .json)
+function unpackFig(buf) { const dv = new DataView(buf), jl = dv.getUint32(12, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jl)));
+  let at = 20 + jl + 8; const n = h.n, take = (T, len) => { const a = new T(buf, at, len); at += Math.ceil(a.byteLength / 4) * 4; return a; };
+  const P = take(Uint16Array, n * 3), N = take(Int8Array, n * 3), U = take(Uint16Array, n * 2), I = take(h.i16 ? Uint16Array : Uint32Array, h.ic);
+  const position = new Float32Array(n * 3), normal = new Float32Array(n * 3), uv = new Float32Array(n * 2), lo = h.pmin, sp = h.pmax.map((v, k) => (v - lo[k]) || 1);
+  for (let i = 0; i < n * 3; i++) { const k = i % 3; position[i] = lo[k] + P[i] / 65535 * sp[k]; normal[i] = N[i] / 127; }
+  for (let i = 0; i < n * 2; i++) uv[i] = U[i] / 65535;
+  return { ...h, position, normal, uv, index: new THREE.BufferAttribute(h.i16 ? new Uint16Array(I) : new Uint32Array(I), 1) }; }
 function fetchFig(file) { let p = figFiles.get(file); if (p) return p;
-  p = fetch(`${file}.json${FIGUR_V}`).then(r => r.ok ? Promise.all([r.json(),
+  p = fetch(`${file}-p.glb${FIGUR_V}`).then(r => r.ok ? r.arrayBuffer().then(unpackFig) : fetch(`${file}.json${FIGUR_V}`).then(r => r.ok ? r.json() : null)).then(d => d ? Promise.all([d,
     new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = `${file}.jpg${FIGUR_V}`; })]) : null);
   figFiles.set(file, p); p.then(v => { if (!v) figFiles.delete(file); }, () => figFiles.delete(file)); return p; }
 // (the files a figure will be dressed in: its hair and every garment worn that is loaded rather than made by the page)
 function fetchFigure(f) { try { if (f.hair && !hairMeshes[f.hair]) fetchFig(f.hair).catch(() => {});
   for (const [p, n] of Object.entries(f.wear || {})) { const G = GARMENTS[p], o = n && G?.items.find(i => i[0] === n)?.[2] || {};
-    if (!n || !G || G.meshes[n] || G.loading[n] || o.nisse || o.gevir || o.pack || o.skimask || o.helmet || o.made) continue; fetchFig(o.file || n).catch(() => {}); } } catch (e) {} }
+    if (!n || !G || G.meshes[n] || G.loading[n] || o.nisse || o.gevir || o.pack || o.skimask || o.helmet || o.made || o.scarf || o.beanie) continue; fetchFig(o.file || n).catch(() => {}); } } catch (e) {} }
 async function loadHair(name, list = hairTexs, colourPart = 'hair', extra = {}) {
   const opts = HAIRS.find(h => h[0] === name)?.[2] || extra;
   if (!hairBase) return null; const got = await fetchFig(name); if (!got) return null; const [d, img] = got;
@@ -10277,6 +10288,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; let patY = 0; try { patY = patTick(dt); } catch (e) { console.error(e); } glb && (glb.rotation.y = spinAngle + patY);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } try { patArm(); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); qualTick(dt); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.25.0 (e9dc14e)</div>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.25.0 (e2b011d)</div>
 </body>
 </html>
