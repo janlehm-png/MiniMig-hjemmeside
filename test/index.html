@@ -1206,6 +1206,22 @@ if (LANG === 'en') { const walk = document.createTreeWalker(document.body, NodeF
 const canvas = document.getElementById('scene');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+// (lighter drawing on slow devices - the owner 07-12-2026: testers find the game heavy on older iPads and Android tablets.
+// The time between pictures is watched: slow for two stretches of two seconds in a row (under ~40 pictures a second), and
+// the picture is drawn at a lower resolution and the floor's shadow worked out more seldom - one step at a time, never
+// back up while the game is open (no flicker), and the step kept on the device, so the next start begins there. Not
+// while the busy star shows - fetching and building make slow pictures of their own)
+const QUAL_KEY = 'minimig-test.kvalitet', QUAL = { ratio: [Math.min(devicePixelRatio, 2), Math.min(devicePixelRatio, 1.5), 1, .8], shadow: [1, 2, 3, 4], lvl: 0, acc: 0, n: 0, slow: 0, frame: 0, wait: 3 };
+try { QUAL.lvl = Math.min(3, Math.max(0, +localStorage.getItem(QUAL_KEY) || 0)); } catch (e) {}
+renderer.setPixelRatio(QUAL.ratio[QUAL.lvl]); renderer.shadowMap.autoUpdate = false;
+function qualTick(dt) { if (++QUAL.frame % QUAL.shadow[QUAL.lvl] === 0) renderer.shadowMap.needsUpdate = true;
+  if (QUAL.lvl >= 2 && key.shadow.mapSize.x > 512) { key.shadow.mapSize.set(512, 512); key.shadow.map?.dispose(); key.shadow.map = null; } /* (a smaller shadow picture from step 2) */
+  if (document.hidden || dt > .4 || busyN) { QUAL.acc = QUAL.n = 0; QUAL.wait = Math.max(QUAL.wait, 1); return; } if ((QUAL.wait -= dt) > 0) return;
+  QUAL.acc += dt; QUAL.n++; if (QUAL.acc < 2) return; const avg = QUAL.acc / QUAL.n, slow = avg > 1 / 40; QUAL.acc = QUAL.n = 0;
+  // (fast for a whole minute at a lower step - a slow moment, Low Power Mode - and the next start goes one step up again)
+  if (avg < 1 / 55 && QUAL.lvl && (QUAL.fast = (QUAL.fast || 0) + 2) >= 60) { QUAL.fast = -1e9; try { localStorage.setItem(QUAL_KEY, QUAL.lvl - 1); } catch (e) {} }
+  if (!slow || QUAL.lvl >= 3) { QUAL.slow = 0; return; } if (++QUAL.slow < 2) return;
+  QUAL.slow = 0; QUAL.lvl++; QUAL.wait = 1; renderer.setPixelRatio(QUAL.ratio[QUAL.lvl]); try { localStorage.setItem(QUAL_KEY, QUAL.lvl); } catch (e) {} }
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -10260,7 +10276,7 @@ addEventListener('resize', resize); resize(); new ResizeObserver(resize).observe
 renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElapsedTime();
   if (spin) spinAngle += dt * 1.2; let patY = 0; try { patY = patTick(dt); } catch (e) { console.error(e); } glb && (glb.rotation.y = spinAngle + patY);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
-  try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } try { patArm(); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.25.0 (83966e6)</div>
+  try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } try { patArm(); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); qualTick(dt); renderer.render(scene, camera); takeOffOverlays(); });</script>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.25.0 (e9dc14e)</div>
 </body>
 </html>
