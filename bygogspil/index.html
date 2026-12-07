@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>MiniMig™ – byg og spil i 3D</title>
-<meta name="minimig-version" content="0.25.0">
+<meta name="minimig-version" content="0.26.0">
 <!-- (the number of this version, shown under the i - see VERSIONER.md - raised for each package and each fix put out) -->
 <!-- (the same icon as version 1 on a home screen, under the name MiniMig 2 - the icons lie in the website's billeder/;
      the user, 03-11-2026, sharing version 2 with testers) -->
@@ -94,6 +94,13 @@
     .parts { flex-direction: row; overflow-x: auto; flex: none; scrollbar-width: none; align-items: flex-start; }
     .tabgroup { flex-wrap: nowrap; flex: none; align-items: flex-start; }
     .tabgroup button { width: 54px; flex: none; }
+    /* (the owner, 7-12-2026: on an upright phone a sideways swipe on the groups also took the chosen group's tabs and the
+       choices out to the side - the tabs' row was wider than the screen and pushed the whole panel wide, so the panel
+       scrolled sideways. Now that row scrolls on its own, and the panel only up and down) */
+    .panel { overflow-x: hidden; }
+    #subs { overflow-x: auto; scrollbar-width: none; max-width: 100%; overscroll-behavior-x: contain; }
+    .parts { overscroll-behavior-x: contain; }
+    #subs::-webkit-scrollbar, .parts::-webkit-scrollbar { display: none; }
   }
   /* the name tab: the name written in a box, the badges as round buttons under it (as in the app) */
   .namebox { display: flex; flex-direction: column; align-items: center; gap: 8px; }
@@ -269,6 +276,21 @@
   .ww-go button { border: 0; border-radius: 16px; padding: 14px 18px; font: 800 1.1rem system-ui, sans-serif; cursor: pointer; }
   .ww-next { background: #2FB872; color: #FFFFFF; } .ww-next[hidden] { display: none; }
   .ww-stay { background: #F4F0FF; color: #2B2153; }
+  /* (Pynt brættet - the owner, 4-12-2026: the skateboard and the snowboard in one's own colours and patterns, with one's name) */
+  .bd-card { max-width: 470px; width: 92vw; max-height: 92vh; overflow-y: auto; padding: 16px 18px; }
+  .bd-card h2 { margin: 0 0 8px; }
+  .bd-prev { display: block; width: 100%; height: auto; margin: 0 auto 6px; }
+  .bd-lbl { margin: 8px 0 4px; font: 700 .85rem system-ui, sans-serif; color: #6B6191; text-align: left; }
+  .bd-row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+  .bd-row .sw { width: 36px; height: 36px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 2px #D9D2F2; cursor: pointer; padding: 0; }
+  .bd-row .sw.on { box-shadow: 0 0 0 3px var(--accent); transform: scale(1.12); }
+  .bd-row .pt { width: 64px; height: 44px; padding: 0; border-radius: 12px; border: 3px solid transparent; background: #F4F0FF; cursor: pointer; overflow: hidden; }
+  .bd-row .pt.on { border-color: var(--accent); }
+  .bd-row .pt canvas { width: 100%; height: 100%; display: block; pointer-events: none; }
+  .bd-name { margin-top: 10px; width: 100%; border: 3px solid transparent; border-radius: 16px; padding: 10px 14px; font: 800 1.05rem system-ui, sans-serif; background: #F4F0FF; color: #2B2153; cursor: pointer; }
+  .bd-name.on { border-color: var(--accent); background: #fff; }
+  .bd-name:disabled { opacity: .6; font-weight: 600; font-size: .85rem; cursor: default; }
+  .bd-card .ww-go { margin-top: 12px; }
   .stage.playing .tap-hint { bottom: max(18px, env(safe-area-inset-bottom)); }
   .hud-left { display: flex; align-items: center; gap: 6px; }
   .record { background: var(--tile); border-radius: 999px; padding: 4px 11px; font: 700 15px/1.2 system-ui, sans-serif; box-shadow: 0 2px 10px rgba(58, 46, 92, .15); }
@@ -810,7 +832,7 @@
 <!-- (the levels - and in Hop over bolden the three ways to play - chosen without leaving the game: the user, 11-11-2026) -->
 <div class="lvl-pop" id="lvlPop" hidden></div>
 <!-- (a world won: the cup, and the gate to the next world - the user, 18-11-2026) -->
-<div class="navn-draw" id="navnDraw" hidden><div class="nd-card"><div class="nd-letters" id="ndLetters" aria-hidden="true"></div><canvas id="ndCanvas" aria-label="Skriv bogstavet med fingeren"></canvas><div class="nd-go"><button id="ndAgain" aria-label="Forfra">↺</button><button id="ndClose" aria-label="Luk">✕</button></div></div></div><div class="klok-pause" id="klokPause" hidden><div class="kp-card"><div class="kp-stars" id="kpStars" aria-hidden="true"></div><div class="kp-go"><button id="kpSkate" aria-label="Skateparken" hidden><img src="ikoner/spil-skate.png" alt=""></button><button id="kpAgain" aria-label="En runde til">▶</button><button id="kpDone" aria-label="Færdig">✕</button></div></div></div><div class="world-win" id="worldWin" hidden><div class="ww-card"><div class="ww-cup" aria-hidden="true">🏆</div><h2 id="wwTitle"></h2><p id="wwText"></p><div class="ww-go"><button class="ww-next" id="wwNext"></button><button class="ww-stay" id="wwStay"></button></div></div></div>
+<div class="navn-draw" id="navnDraw" hidden><div class="nd-card"><div class="nd-letters" id="ndLetters" aria-hidden="true"></div><canvas id="ndCanvas" aria-label="Skriv bogstavet med fingeren"></canvas><div class="nd-go"><button id="ndAgain" aria-label="Forfra">↺</button><button id="ndClose" aria-label="Luk">✕</button></div></div></div><div class="klok-pause" id="klokPause" hidden><div class="kp-card"><div class="kp-stars" id="kpStars" aria-hidden="true"></div><div class="kp-go"><button id="kpSkate" aria-label="Skateparken" hidden><img src="ikoner/spil-skate.png" alt=""></button><button id="kpAgain" aria-label="En runde til">▶</button><button id="kpDone" aria-label="Færdig">✕</button></div></div></div><div class="world-win" id="worldWin" hidden><div class="ww-card"><div class="ww-cup" aria-hidden="true">🏆</div><h2 id="wwTitle"></h2><p id="wwText"></p><div class="ww-go"><button class="ww-next" id="wwNext"></button><button class="ww-stay" id="wwStay"></button></div></div></div><div class="world-win" id="boardWin" hidden><div class="ww-card bd-card" id="bdCard"></div></div>
 <div class="tap-hint" id="tapHint" hidden>👆 Tryk for at hoppe</div>
 <!-- (Cypher: the round's four parts chosen one at a time - the user, 15-11-2026) -->
 <div class="cy-pick" id="cyPick" hidden><div class="cy-title" id="cyTitle"></div><div class="cy-opts" id="cyOpts"></div></div>
@@ -1059,6 +1081,7 @@
       <button class="sound-opt" data-sound="voice"><span>🗣️ Stemmen, der siger navnet</span><b></b></button>
     </div>
     <div class="sound-all"><button class="share-off" data-sound-all="0">Slå al lyd fra</button><button class="share-off" data-sound-all="1">Slå al lyd til</button></div>
+    <p class="note">Stemmerne i spillene er computerstemmer lavet med kunstig intelligens (Microsoft Azure AI Speech). De er lavet på forhånd ud fra faste sætninger – barnets navn sendes ingen steder hen.</p>
   </div>
 </div>
 <!-- Hele MiniMig, for grown-ups (behind the sum): what the full version holds, and the purchase - the user, 17-11-2026 -->
@@ -1150,8 +1173,8 @@ const EN = {
   'Nissehue': 'Santa hat', 'Rensdyrgevir': 'Reindeer antlers', 'Julemønster': 'Christmas pattern', 'Julemønster med rensdyr': 'Christmas pattern with reindeer', 'Juleaften': 'Christmas Eve',
   'Ingen hat': 'No hat', 'Kasket': 'Cap', 'Krone': 'Crown', 'Kaninører': 'Bunny ears', 'Sløjfe': 'Bow', 'Ingen briller': 'No glasses', 'Svømmebriller': 'Swim goggles', 'Snorkel': 'Snorkel', 'Rumdragt': 'Space suit', 'Rumhjelm': 'Space helmet', 'Rumstøvler': 'Space boots', 'Sne': 'Snow', 'Skihop': 'Ski jump', 'Dansestudie': 'Dance studio', '▶ Vis dansen!': '▶ Show the dance!', '🎵 Sæt din dans sammen': '🎵 Put your dance together', 'Sjov': 'Fun', 'Kyllingedans': 'Chicken dance', 'Ned i gulvet': 'Down to the floor', 'Hurtigt ned': 'Quick drop', 'Håndstand-spin': 'Handstand spin', 'Op på hænder': 'Up on the hands', 'Bevægelser': 'Moves', 'Danse': 'Dances', '🎵 Vælg fire trin til din runde': '🎵 Pick four moves for your round', '👆 Tryk for at køre – og tryk igen ved kanten for at hoppe!': '👆 Tap to go – and tap again at the edge to jump!', 'Skidragt': 'Ski suit', 'Vintertøj': 'Winter clothes', 'Vinterhue': 'Winter hat', 'Halstørklæde': 'Scarf', 'Intet halstørklæde': 'No scarf', 'Vanter': 'Gloves', 'Luffer': 'Mittens', 'Vinterstøvler': 'Winter boots', 'Flyverdragt': 'Snowsuit', 'Skihjelm': 'Ski helmet', 'Skibriller': 'Ski goggles', 'Skihandsker': 'Ski gloves', 'Skistøvler': 'Ski boots', 'Jetpack': 'Jetpack', 'Ingen jetpack': 'No jetpack', 'Rumrejse': 'Space trip', 'Rumrejse': 'Space trip', '👆 Tryk – så flyver du derhen. To hurtige tryk giver fart 🚀': '👆 Tap – and you fly there. Two quick taps give a boost 🚀', 'Skaterhjelm': 'Skate helmet', 'Knæbeskyttere': 'Knee pads', 'Albuebeskyttere': 'Elbow pads', 'Handsker': 'Gloves', 'Ingen knæbeskyttere': 'No knee pads', 'Ingen albuebeskyttere': 'No elbow pads', 'Ingen handsker': 'No gloves', 'Ansigt': 'Face', 'Tøj': 'Clothes', 'Mere': 'More', 'Svømning': 'Swimming', 'Start': 'Start', 'Ingen svømmebriller': 'No goggles', 'Runde': 'Round', 'Solbriller': 'Sunglasses', 'Hjerte': 'Heart',
   // (things, pets, backgrounds)
-  'Ballon': 'Balloon', 'Bamse': 'Teddy bear', 'Dinosaur': 'Dinosaur', 'Enhjørning': 'Unicorn', 'Dukke': 'Doll', 'Legetøjsbil': 'Toy car', 'Tryllestav': 'Magic wand', 'Is': 'Ice cream', 'Blomst': 'Flower', 'Bold': 'Ball', 'Fodbold': 'Soccer ball', 'Hulahopring': 'Hula hoop',
-  'Intet dyr': 'No pet', 'Kat': 'Cat', 'Hund': 'Dog', 'Kanin': 'Rabbit', 'Halsbånd': 'Collar', 'Madskål': 'Food bowl', 'Legebold': 'Play ball',
+  'Ballon': 'Balloon', 'Bamse': 'Teddy bear', 'Dinosaur': 'Dinosaur', 'Enhjørning': 'Unicorn', 'Dukke': 'Doll', 'Legetøjsbil': 'Toy car', 'Tryllestav': 'Magic wand', 'Is': 'Ice cream', 'Blomst': 'Flower', 'Bold': 'Ball', 'Fodbold': 'Soccer ball', 'Hulahopring': 'Hula hoop', 'Sæbebobler': 'Soap bubbles', 'Drage': 'Kite', 'Vindmølle': 'Pinwheel', 'Spand og skovl': 'Bucket and spade', 'Tromme': 'Drum', 'Kikkert': 'Binoculars',
+  'Intet dyr': 'No pet', 'Kat': 'Cat', 'Hund': 'Dog', 'Kanin': 'Rabbit', 'Halsbånd': 'Collar', 'Madskål': 'Food bowl', 'Legebold': 'Play ball', 'Snor': 'Lead', 'Vandskål': 'Water bowl', 'Kurv': 'Basket', 'Garnnøgle': 'Ball of yarn', 'Frisbee': 'Frisbee',
   'Sol': 'Sun', 'Have': 'Garden', 'Strand': 'Beach', 'Skov': 'Forest', 'Slot': 'Palace', 'Ridderborg': 'Castle', 'Havbund': 'Ocean floor', 'Slikland': 'Candy world', 'Vinter': 'Winter', 'Rummet': 'Space', 'Fodboldbane': 'Soccer field', 'Gymnastiksal': 'Gym', 'Dansesal': 'Dance studio',
   // (movements, games)
   'Hænder i siden': 'Hands on hips', 'Glad hop': 'Happy jump', 'Højt hop': 'High jump', 'Lille løbehop': 'Small leap', 'Langt løbehop': 'Long leap', 'Hiphop': 'Hip hop', 'Hiphop 2': 'Hip hop 2', 'Hiphop 3': 'Hip hop 3', 'Hiphop 4': 'Hip hop 4', 'Fjollet': 'Silly', 'Armdans': 'Arm dance', 'Sjovt løb': 'Funny run', 'Løb stærkt': 'Run fast',
@@ -1172,7 +1195,7 @@ const EN = {
   'Skal barnet kunne dele billeder uden at spørge?': 'May the child share pictures without asking?', 'Nej, spørg hver gang': 'No, ask every time', 'Ja, i 1 time': 'Yes, for 1 hour', 'Ja, resten af i dag': 'Yes, for the rest of today', 'Ja, indtil jeg slår det fra igen': 'Yes, until I turn it off', '(kræver et sværere regnestykke)': '(needs a harder math problem)', 'Gælder kun på denne enhed. Et navn på trøjen kommer med på billedet.': 'Applies to this device only. A name on the top will be in the picture.',
   'Spørg en voksen': 'Ask a grown-up', 'Stjernerne fra spillene bliver til mønter – jo sværere niveau, jo flere. For mønterne får du ting i butikken.': 'The stars from the games become coins in your account – the harder the level, the more. With the coins you buy things in the shop.', '🏆 = din rekord i det spil på det niveau.': '🏆 = your record in that game at that level.', '🔒 Stjernebutik': '🔒 Star shop', '🏆 Pokalhylden': '🏆 Trophy shelf', 'Fyld stjernekrukken i en verden, så får du en pokal på hylden.': 'Fill the star jar in a world, and you get a cup on the shelf.', 'Tryk på en ting med 🔒, og betal med mønter. Hvert barn køber for sig selv.': 'Tap a thing with 🔒 and pay with coins. Each child buys for themselves.', '🧾 Det har du købt': '🧾 What you have bought',
   'Køb': 'Buy', '🤝 Hjælp': '🤝 Help', 'Betal ✓': 'Pay ✓', 'Børn og spillere': 'Children and players', 'Hvert barn har sin egen MiniMig og sine egne stjerner. Byg barnets figur, og tryk 📷 – så gemmes figuren på skærmen som barnets MiniMig. Under Mine figurer trykker barnet bare på sit billede. Gemmes kun på denne enhed.': 'Each child has their own MiniMig and their own stars. Build the child’s figure and tap 📷 – the figure on the screen is then saved as the child’s MiniMig. Under My figures the child just taps their picture. Kept on this device only.', '➕ Ny spiller': '➕ New player',
-  'For voksne: vælg hvilke lyde MiniMig må lave. Valget huskes på denne enhed.': 'For grown-ups: choose which sounds MiniMig may make. The choice is remembered on this device.', '🎮 Musik i spillene': '🎮 Music in the games', '💃 Musik til dansene': '💃 Music for the dances', '🔔 Lydeffekter – boing, bonk og ta-da': '🔔 Sound effects – boing, bonk and ta-da', '🗣️ Stemmen, der siger navnet': '🗣️ The voice saying the name', 'Slå al lyd fra': 'All sound off', 'Slå al lyd til': 'All sound on',
+  'For voksne: vælg hvilke lyde MiniMig må lave. Valget huskes på denne enhed.': 'For grown-ups: choose which sounds MiniMig may make. The choice is remembered on this device.', '🎮 Musik i spillene': '🎮 Music in the games', '💃 Musik til dansene': '💃 Music for the dances', '🔔 Lydeffekter – boing, bonk og ta-da': '🔔 Sound effects – boing, bonk and ta-da', '🗣️ Stemmen, der siger navnet': '🗣️ The voice saying the name', 'Slå al lyd fra': 'All sound off', 'Stemmerne i spillene er computerstemmer lavet med kunstig intelligens (Microsoft Azure AI Speech). De er lavet på forhånd ud fra faste sætninger – barnets navn sendes ingen steder hen.': 'The voices in the games are computer voices made with artificial intelligence (Microsoft Azure AI Speech). They were made in advance from fixed sentences – the child’s name is never sent anywhere.', 'Slå al lyd til': 'All sound on',
   'Tid': 'Time', 'For voksne: hvor længe må der spilles om dagen? Når tiden er brugt, holder MiniMig pause til i morgen. Valget huskes på denne enhed.': 'For grown-ups: how long may MiniMig be played each day? When the time is used up, MiniMig takes a break until tomorrow. The choice is remembered on this device.',
   '➕ 10 minutter mere i dag': '➕ 10 more minutes today', '🔄 Start dagen forfra': '🔄 Start the day over', 'Nu skal MiniMig hvile sig': 'Time for MiniMig to rest', 'Vi ses i morgen!': 'See you tomorrow!', '🔒 Voksen': '🔒 Grown-up',
   'Ingen grænse': 'No limit', '⏱️ Hold knappen inde i 3 sekunder': '⏱️ Hold the button down for 3 seconds',
@@ -1195,6 +1218,22 @@ if (LANG === 'en') { const walk = document.createTreeWalker(document.body, NodeF
 const canvas = document.getElementById('scene');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+// (lighter drawing on slow devices - the owner 07-12-2026: testers find the game heavy on older iPads and Android tablets.
+// The time between pictures is watched: slow for two stretches of two seconds in a row (under ~40 pictures a second), and
+// the picture is drawn at a lower resolution and the floor's shadow worked out more seldom - one step at a time, never
+// back up while the game is open (no flicker), and the step kept on the device, so the next start begins there. Not
+// while the busy star shows - fetching and building make slow pictures of their own)
+const QUAL_KEY = 'minimig3d.kvalitet', QUAL = { ratio: [Math.min(devicePixelRatio, 2), Math.min(devicePixelRatio, 1.5), 1, .8], shadow: [1, 2, 3, 4], lvl: 0, acc: 0, n: 0, slow: 0, frame: 0, wait: 3 };
+try { QUAL.lvl = Math.min(3, Math.max(0, +localStorage.getItem(QUAL_KEY) || 0)); } catch (e) {}
+renderer.setPixelRatio(QUAL.ratio[QUAL.lvl]); renderer.shadowMap.autoUpdate = false;
+function qualTick(dt) { if (++QUAL.frame % QUAL.shadow[QUAL.lvl] === 0) renderer.shadowMap.needsUpdate = true;
+  if (QUAL.lvl >= 2 && key.shadow.mapSize.x > 512) { key.shadow.mapSize.set(512, 512); key.shadow.map?.dispose(); key.shadow.map = null; } /* (a smaller shadow picture from step 2) */
+  if (document.hidden || dt > .4 || busyN) { QUAL.acc = QUAL.n = 0; QUAL.wait = Math.max(QUAL.wait, 1); return; } if ((QUAL.wait -= dt) > 0) return;
+  QUAL.acc += dt; QUAL.n++; if (QUAL.acc < 2) return; const avg = QUAL.acc / QUAL.n, slow = avg > 1 / 40; QUAL.acc = QUAL.n = 0;
+  // (fast for a whole minute at a lower step - a slow moment, Low Power Mode - and the next start goes one step up again)
+  if (avg < 1 / 55 && QUAL.lvl && (QUAL.fast = (QUAL.fast || 0) + 2) >= 60) { QUAL.fast = -1e9; try { localStorage.setItem(QUAL_KEY, QUAL.lvl - 1); } catch (e) {} }
+  if (!slow || QUAL.lvl >= 3) { QUAL.slow = 0; return; } if (++QUAL.slow < 2) return;
+  QUAL.slow = 0; QUAL.lvl++; QUAL.wait = 1; renderer.setPixelRatio(QUAL.ratio[QUAL.lvl]); try { localStorage.setItem(QUAL_KEY, QUAL.lvl); } catch (e) {} }
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -1318,9 +1357,10 @@ function renderStyles() { const all = typeof styleLists === 'undefined' ? null :
 // (prices in kroner since 04-11-2026, paid in coins - see askBuy; the child's account: score.kr, the stars won become
 // kroner by the level - starWorth - and what there was before, one krone to a star)
 const SHOP = { 'hat-krone': 40, 'kjole-prinsesse': 60, 'kjole-havfrue': 60, 'sko-hoej': 30, 'briller-hjerte': 20, 'briller-stjerne': 20,
-  'ting-tryllestav': 30, 'bg-slot': 30, 'bg-slikland': 40, 'bg-rummet': 40, 'dyr-kat': 100, 'dyr-hund': 100, 'dyr-kanin': 100, 'dyr-halsbaand': 30, 'dyr-skaal': 40, 'dyr-bold': 40,
+  'ting-tryllestav': 30, 'bg-slot': 30, 'bg-slikland': 40, 'bg-rummet': 40, 'dyr-kat': 100, 'dyr-hund': 100, 'dyr-kanin': 100, 'dyr-halsbaand': 30, 'dyr-skaal': 40, 'dyr-bold': 40, 'dyr-snor': 30, 'dyr-vand': 30, 'dyr-kurv': 50, 'dyr-garn': 30, 'dyr-frisbee': 40,
   // (the new ones after Trine's test, 23-11-2026 - something more to save the coins for)
-  'nederdel-prinsesse': 40, 'stroemper-strompebukser': 20, 'ting-dino': 30, 'ting-enhjoerning': 40, 'ting-dukke': 30, 'ting-bil': 30 };
+  'nederdel-prinsesse': 40, 'stroemper-strompebukser': 20, 'ting-dino': 30, 'ting-enhjoerning': 40, 'ting-dukke': 30, 'ting-bil': 30,
+  'ting-bobler': 30, 'ting-drage': 40, 'ting-vindmoelle': 30, 'ting-spand': 30, 'ting-tromme': 40, 'ting-kikkert': 30 };
 const krOf = s => s.kr ??= Math.max(0, (s.total || 0) - (s.spent || 0));
 // ---- Basis and Hele MiniMig (the user, 17-11-2026): the app is free, with one purchase - Hele MiniMig. What is not in
 // the free Basis is hidden from the children - no locks, no "buy" - and shown to the grown-ups under Hele MiniMig, behind
@@ -2830,14 +2870,25 @@ function hairOverEar(g, W, outlines) { if (!outlines.length) return; const idx =
 // them. Now wearFigure asks for all of them first, and they are put on one by one as before, in the same order. Not
 // there: null, as when it was asked whether it was there first; anything failing is asked for again the next time) ----
 const figFiles = new Map();
+// (07-12-2026, the owner: heavy on older iPads and tablets - the hair and the clothes came as .json, numbers written out as
+// text, 1,4-15,7 MB each, read before anything could be shown. Now packed by pak-figurdele.py as <name>-p.glb, about a
+// quarter of the size and read at once: positions as 16-bit steps inside the part's box, normals as 8-bit, uv as 16-bit,
+// the index as 16 or 32 bit. A part not packed yet is still read from its .json)
+function unpackFig(buf) { const dv = new DataView(buf), jl = dv.getUint32(12, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jl)));
+  let at = 20 + jl + 8; const n = h.n, take = (T, len) => { const a = new T(buf, at, len); at += Math.ceil(a.byteLength / 4) * 4; return a; };
+  const P = take(Uint16Array, n * 3), N = take(Int8Array, n * 3), U = take(Uint16Array, n * 2), I = take(h.i16 ? Uint16Array : Uint32Array, h.ic);
+  const position = new Float32Array(n * 3), normal = new Float32Array(n * 3), uv = new Float32Array(n * 2), lo = h.pmin, sp = h.pmax.map((v, k) => (v - lo[k]) || 1);
+  for (let i = 0; i < n * 3; i++) { const k = i % 3; position[i] = lo[k] + P[i] / 65535 * sp[k]; normal[i] = N[i] / 127; }
+  for (let i = 0; i < n * 2; i++) uv[i] = U[i] / 65535;
+  return { ...h, position, normal, uv, index: new THREE.BufferAttribute(h.i16 ? new Uint16Array(I) : new Uint32Array(I), 1) }; }
 function fetchFig(file) { let p = figFiles.get(file); if (p) return p;
-  p = fetch(`${file}.json${FIGUR_V}`).then(r => r.ok ? Promise.all([r.json(),
+  p = fetch(`${file}-p.glb${FIGUR_V}`).then(r => r.ok ? r.arrayBuffer().then(unpackFig) : fetch(`${file}.json${FIGUR_V}`).then(r => r.ok ? r.json() : null)).then(d => d ? Promise.all([d,
     new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = `${file}.jpg${FIGUR_V}`; })]) : null);
   figFiles.set(file, p); p.then(v => { if (!v) figFiles.delete(file); }, () => figFiles.delete(file)); return p; }
 // (the files a figure will be dressed in: its hair and every garment worn that is loaded rather than made by the page)
 function fetchFigure(f) { try { if (f.hair && !hairMeshes[f.hair]) fetchFig(f.hair).catch(() => {});
   for (const [p, n] of Object.entries(f.wear || {})) { const G = GARMENTS[p], o = n && G?.items.find(i => i[0] === n)?.[2] || {};
-    if (!n || !G || G.meshes[n] || G.loading[n] || o.nisse || o.gevir || o.pack || o.skimask || o.helmet || o.made) continue; fetchFig(o.file || n).catch(() => {}); } } catch (e) {} }
+    if (!n || !G || G.meshes[n] || G.loading[n] || o.nisse || o.gevir || o.pack || o.skimask || o.helmet || o.made || o.scarf || o.beanie) continue; fetchFig(o.file || n).catch(() => {}); } } catch (e) {} }
 async function loadHair(name, list = hairTexs, colourPart = 'hair', extra = {}) {
   const opts = HAIRS.find(h => h[0] === name)?.[2] || extra;
   if (!hairBase) return null; const got = await fetchFig(name); if (!got) return null; const [d, img] = got;
@@ -3238,7 +3289,10 @@ async function setGarment(part, name) { const G = GARMENTS[part], ask = ++dressi
   { const sn = !!GARMENTS.glasses.items.find(i => i[0] === GARMENTS.glasses.shown)?.[2]?.snorkel; if (sn !== snorkelOn) { snorkelOn = sn; redrawBody(); } }
   const shirt = !!(GARMENTS.dress.now && !isSkirt(GARMENTS.dress.now) || GARMENTS.shirt.now || GARMENTS.suit.now), pants = !!(GARMENTS.dress.now || GARMENTS.pants.now || GARMENTS.suit.now);
   if (tex && (!!tex.covered[PARTS.shirt] !== shirt || !!tex.covered[PARTS.pants] !== pants)) { tex.covered = { [PARTS.shirt]: shirt, [PARTS.pants]: pants }; redrawBody(); }
-  for (const g of Object.values(GARMENTS)) for (const [n, m] of Object.entries(g.meshes)) if (m) m.visible = n === g.shown;
+  // (the space suit has its own gloves - gloves or mittens chosen with it are kept, but not shown: they came out through its
+  // fingers in red, the owner 4-12-2026)
+  const handsIn = GARMENTS.suit.shown === 'dragt-rum';
+  for (const g of Object.values(GARMENTS)) for (const [n, m] of Object.entries(g.meshes)) if (m) m.visible = n === g.shown && !(handsIn && g === GARMENTS.gloves);
   wearUnder(); hideBody(); layer(); tuckIn(); hatHair(); chestName(); try { paintAllPatterns(); } catch (e) { console.warn(e); } if (part === 'shirt' || part === 'pants' || part === 'shoe' || part === 'suit') showPatterns(false); }
 // (trousers tucked into tall boots: long trousers over the rubber boots - the boots' blue came out through the trouser
 // legs, they being wider, the user said 18-11-2026. Below a little under the boots' top the trouser legs are left out, as
@@ -3897,6 +3951,9 @@ function makeCloth(name, part, opts) {
     // (the snowsuit's sleeves end at the wrists, a cuff turned up - the user, 01-12-2026: it went over the hands as the space
     // suit does, so the mittens were inside it and could not be seen, nor taken off)
     if (opts.puffy) edges.push({ f: p => side(p) - (K.wristX - .006 * H), bare: .006 * H });
+    // (the ski suit's sleeves end at the wrists too, turned up a little - the owner, 4-12-2026: it went over the hands, so
+    // the ski gloves were inside it and the mittens came out through its fingers in red)
+    else if (opts.plain) edges.push({ f: p => side(p) - (K.wristX - .006 * H), fold: .008 * H, bare: .006 * H });
     // (and its legs right down to the feet - they were too short)
     if (opts.puffy) edges[1] = { f: p => .048 * H - p[1], fold: .012 * H, bare: .008 * H }; }
   // (gloves: the hands and a little of the wrist, close on the skin, their end turned up as a cuff)
@@ -4961,6 +5018,10 @@ async function greetName(n, own = voiceFor(n)) { const rec = LANG !== 'en' && VO
 // a name, which cannot be recorded beforehand, the device's own voice, made lighter - a little less for the boy)
 // (the grown-up man's voice - recorded on minimig.dk/optag/, 29-11-2026 - the first: WAV, 24 kHz; æ, ø, å as ae, oe, aa in
 // the file names. The grown-up woman's voice the same way, 30-11-2026. A voice not yet recorded uses the device's own)
+// (07-12-2026, the owner after a listening test: the recorded voices are replaced by Azure AI Speech - Christel in
+// lyd/stemme-kvinde, Jeppe in lyd/stemme-mand, tempo 1,0, made once on the PC by lav-stemmer.py from stemmer-tekst.json,
+// MP3 24 kHz, the silence before and after cut down to about 0,05 and 0,12 s. Only fixed lines; a child's name is never sent - it is
+// said by the device or the child's own recording. The child still chooses the woman's or the man's voice)
 const VOICE_KIND_KEY = 'minimig3d.stemme', VOICE_CLIPS = { pige: false, dreng: false, mand: true, kvinde: true };
 // (the letters' sounds, lyd-<letter> - so far only the man's voice has all 29, 1-12-2026)
 // (the letters' sounds off for now - the user, 1-12-2026: they were not good enough yet; a better way to make them is to be
@@ -4975,7 +5036,7 @@ function ttsUnlock() { if (ttsOpen || !window.speechSynthesis) return; ttsOpen =
 for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, ttsUnlock, { capture: true, passive: true });
 // (clipMiss: a line not recorded yet is asked for once only - the test 03-12-2026)
 const clipMiss = new Set();
-const clipUrl = k => `lyd/stemme-${voiceKind}/${k.replace(/æ/g, 'ae').replace(/ø/g, 'oe').replace(/å/g, 'aa')}.wav`, clipBufs = new Map();
+const clipUrl = k => `lyd/stemme-${voiceKind}/${k.replace(/æ/g, 'ae').replace(/ø/g, 'oe').replace(/å/g, 'aa')}.mp3`, clipBufs = new Map();
 // (one grown-up voice for the whole game - the owner 03-12-2026: the girl's and the boy's voice were never recorded, only
 // the device's own, and one clear voice is best for learning the sounds. The girl's and boy's buttons are gone; a choice of
 // either kept on a device becomes the woman's voice)
@@ -5368,7 +5429,10 @@ function earPieces(E, geo) { const of = new Map(), tris = [...new Set(Array.from
 // shape well - pressed in against the head and this set on it. Rings from the bowl's middle out to the rim, then round
 // behind it and into the head. Its skin is the body's own picture at one spot of the cheek, so it follows the skin colour;
 // the depths darkened by the point's own colour. o: s size, out turned away from the head, elf drawn up into a point)
-function buildEar(s, o) { const { a, mx, ey, ez, inv, M } = earData, E = earData.sides[s], body = hairBase.body, NR = 120, NT = 320, NB = 18, S = (x, p, q) => { const t = Math.min(1, Math.max(0, (x - p) / (q - p))); return t * t * (3 - 2 * t); };
+// (07-12-2026, heavy on older iPads: each ear was 88.000 triangles - more than a whole hairstyle - for a few pixels on the
+// screen. Now half as many rings and points round (a quarter of the triangles); its shape is worked out from the same sums,
+// and the smoothing of its front a quarter as many rounds, as each round now reaches twice as far. Side by side close up: the same)
+function buildEar(s, o) { const { a, mx, ey, ez, inv, M } = earData, E = earData.sides[s], body = hairBase.body, NR = 60, NT = 160, NB = 9, S = (x, p, q) => { const t = Math.min(1, Math.max(0, (x - p) / (q - p))); return t * t * (3 - 2 * t); };
   const headAt = (y, z) => earHead(E, y, z);
   const P = [], C = [], size = o.s || 1, lean = .2, cl = Math.cos(lean), sl = Math.sin(lean), cz = ez - .85 * a, cy = ey - .07 * a, W = .27 * a, H = .335 * a; let lobe = null;
   const place = (u, v, level, top, back = 0) => { let pu = u * W * (1 + .17 * v), pv = v * H; const low = v < 0 && size > 1 ? 1 - .35 * (size - 1) / .4 * S(-v, 0, 1) : 1; // (a big ear not drawn as far down: the lobe stuck out as a tip)
@@ -5389,7 +5453,7 @@ function buildEar(s, o) { const { a, mx, ey, ez, inv, M } = earData, E = earData
   // (the front, where the ear goes over into the cheek, smoothed out: it lay crumpled after the head's own uneven skin
   // there - the user 09-11-2026, wanting the inner ear soft as in a photo; then kept off the head again)
   { const m = new Float32Array((NR + 1) * NT); for (let r = 1; r < NR; r++) for (let q = 0; q < NT; q++) { const th = q / NT * Math.PI * 2, u = r / NR * Math.cos(th), v = r / NR * Math.sin(th); m[r * NT + q] = S(390 + u * 294 - v * 74, 500, 590); }
-    for (let it = 0; it < 90; it++) { const X = P.slice(0, (NR + 1) * NT * 3); for (let r = 1; r < NR; r++) for (let q = 0; q < NT; q++) { const k = r * NT + q, w = m[k]; if (!w) continue;
+    for (let it = 0; it < 23; it++) { const X = P.slice(0, (NR + 1) * NT * 3); for (let r = 1; r < NR; r++) for (let q = 0; q < NT; q++) { const k = r * NT + q, w = m[k]; if (!w) continue;
       const av = (X[((r - 1) * NT + q) * 3] + X[((r + 1) * NT + q) * 3] + X[(r * NT + (q + 1) % NT) * 3] + X[(r * NT + (q + NT - 1) % NT) * 3]) / 4; P[k * 3] += (av - X[k * 3]) * .6 * w; } }
     for (let k = 0; k < (NR + 1) * NT; k++) if (m[k]) P[k * 3] = mx + s * Math.max((P[k * 3] - mx) * s, headAt(P[k * 3 + 1], P[k * 3 + 2]) + .008 * a - .3 * a * (1 - S(Math.floor(k / NT) / NR, .66, .8))); }
   const idx = []; for (let r = 0; r < NR + NB; r++) for (let q = 0; q < NT; q++) { const i = r * NT + q, j = r * NT + (q + 1) % NT, k = i + NT, l = j + NT; if (s < 0) idx.push(i, j, k, j, l, k); else idx.push(i, k, j, j, k, l); }
@@ -5411,7 +5475,8 @@ function buildEar(s, o) { const { a, mx, ey, ez, inv, M } = earData, E = earData
   g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
   if (E.part) { E.part.geometry.dispose(); E.part.geometry = g; return; }
   const m = body.material.clone(); m.vertexColors = true;
-  const sm = new THREE.SkinnedMesh(g, m); sm.castShadow = true; sm.frustumCulled = false; sm.position.copy(body.position); sm.quaternion.copy(body.quaternion); sm.scale.copy(body.scale); body.parent.add(sm); sm.bind(body.skeleton, body.bindMatrix); E.part = sm; earsUnderHair(); }
+  // (no shadow of its own: the ear lies inside the head's shadow on the floor, and was drawn a second time for nothing - 07-12-2026)
+  const sm = new THREE.SkinnedMesh(g, m); sm.castShadow = false; sm.frustumCulled = false; sm.position.copy(body.position); sm.quaternion.copy(body.quaternion); sm.scale.copy(body.scale); body.parent.add(sm); sm.bind(body.skeleton, body.bindMatrix); E.part = sm; earsUnderHair(); }
 function earLight(E, geo) { const A = geo.attributes.position, N = geo.attributes.normal, sum = new Float32Array(E.groups * 3), p = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], e = new THREE.Vector3(), f = new THREE.Vector3();
   for (const c of E.tris) { for (let i = 0; i < 3; i++) p[i].fromBufferAttribute(A, c + i); e.subVectors(p[1], p[0]); f.subVectors(p[2], p[0]); e.cross(f); for (let i = 0; i < 3; i++) { const g = E.group.get(c + i) * 3; sum[g] += e.x; sum[g + 1] += e.y; sum[g + 2] += e.z; } }
   const v = new THREE.Vector3(), o = new THREE.Vector3();
@@ -5463,8 +5528,13 @@ function setEarrings(name) { earringsNow = EARRINGS.some(e => e[0] === name) ? n
 const ITEMS = [['', 'Ingen'], ['ting-ballon', 'Ballon'], ['ting-bamse', 'Bamse'], ['ting-tryllestav', 'Tryllestav'], ['ting-is', 'Is'], ['ting-blomst', 'Blomst'],
   ['ting-bold', 'Bold'], ['ting-fodbold', 'Fodbold'], ['ting-hulahop', 'Hulahopring'],
   // (new toys - Trine, 23-11-2026: more to buy with the coins. Made at Meshy from drawings, carried as the teddy is)
-  ['ting-dino', 'Dinosaur'], ['ting-enhjoerning', 'Enhjørning'], ['ting-dukke', 'Dukke'], ['ting-bil', 'Legetøjsbil']]; // (Paraply dropped by the user)
+  ['ting-dino', 'Dinosaur'], ['ting-enhjoerning', 'Enhjørning'], ['ting-dukke', 'Dukke'], ['ting-bil', 'Legetøjsbil'],
+  // (six more - the owner, 4-12-2026: more to choose among under Mere. Made here, no Meshy)
+  ['ting-bobler', 'Sæbebobler'], ['ting-drage', 'Drage'], ['ting-vindmoelle', 'Vindmølle'], ['ting-spand', 'Spand og skovl'], ['ting-tromme', 'Tromme'], ['ting-kikkert', 'Kikkert']]; // (Paraply dropped by the user)
 let itemNow = '', item = null; const items = {};
+// (car: how far down under the fist - the owner, 4-12-2026: it hung in the air under the hand, now its roof is in the fist;
+// ball: how far out from the palm - it was too far into the hand)
+const ITEM_FIT = { car: -.1, ball: .145 };
 // ---- a pet (the user, 04-11-2026, the first new thing in the star shop): a cat, a dog or a rabbit of simple round shapes
 // that goes with the figure - sits beside it, runs along in the games, swims behind it, hops when it dances or cheers,
 // hides with it. Chosen under Ting, under the things; bought for stars, kept with the figure ----
@@ -5472,15 +5542,144 @@ const PETS = [['', 'Intet dyr'], ['dyr-kat', 'Kat'], ['dyr-hund', 'Hund'], ['dyr
 let petNow = '', pet = null; const pets = {};
 // (things for the pet, the user, 04-11-2026: a collar, a food bowl it goes to and eats from, and a ball to tap: it runs
 // after it and brings it back. Chosen in a third row under Ting, any of them or all; the bowl and the ball only outside the games)
-var petToys = []; const PET_TOYS = [['dyr-halsbaand', 'Halsbånd'], ['dyr-skaal', 'Madskål'], ['dyr-bold', 'Legebold']];
+// (Pas dit kæledyr - the owner, 4-12-2026: more to look after the pet with - a lead the figure holds it on, a water bowl,
+// a basket it sleeps in, a ball of yarn and a frisbee to throw, and in the food bowl the pet's own food: a bone for the dog,
+// a fish for the cat, carrots for the rabbit. Nothing it must have: it never gets hungry, sad or ill - looking after it is
+// for the fun of it, never a duty)
+var petToys = []; const PET_TOYS = [['dyr-halsbaand', 'Halsbånd'], ['dyr-snor', 'Snor'], ['dyr-skaal', 'Madskål'], ['dyr-vand', 'Vandskål'], ['dyr-kurv', 'Kurv'], ['dyr-bold', 'Legebold'], ['dyr-garn', 'Garnnøgle'], ['dyr-frisbee', 'Frisbee']];
 function PET_TOYS_LIST() { return [PET_TOYS, petToys, n => { petPick = true; petToys = petToys.includes(n) ? petToys.filter(x => x !== n) : [...petToys, n]; renderStyles(); showSwatches(); }]; }
-const toyBowl = { x: -.78, z: 1 }, toyRest = { x: .6, z: .95 }, petJob = { kind: '', t: 0, wait: 6, bx: 0, bz: 0, from: new THREE.Vector3(), flying: 0, eat: 0 };
-let bowl = null, ball = null; const toyRay = new THREE.Raycaster(), toyAt = new THREE.Vector2();
-function makeBowl() { const g = new THREE.Group(), blue = ilM('#3D8BFF', .45); const cup = ilMesh(new THREE.CylinderGeometry(.19, .14, .09, 28), blue, 0, .045, 0, g); cup.material.side = THREE.DoubleSide; ilMesh(new THREE.TorusGeometry(.185, .018, 10, 32), ilM('#FFFFFF', .4), 0, .092, 0, g).rotation.x = Math.PI / 2; ilMesh(new THREE.CylinderGeometry(.165, .165, .012, 24), ilM('#7A4A26', .9), 0, .083, 0, g); for (let k = 0; k < 14; k++) { const a = k * 2.4, r = .03 + k * .009; ilMesh(new THREE.SphereGeometry(.026, 8, 6), ilM(k % 3 ? '#9C6233' : '#C98B4F', .9), Math.cos(a) * r, .092, Math.sin(a) * r, g); } g.visible = false; scene.add(g); return g; }
+const toyBowl = { x: -.72, z: 1.05 }, toyWater = { x: -.3, z: 1.32 }, toyBed = { x: -.78, z: -.62 }, petJob = { kind: '', t: 0, wait: 6, bx: 0, bz: 0, from: new THREE.Vector3(), flying: 0, eat: 0, zz: 0, toy: '' };
+// (the things to throw: where each lies, how high, and the frisbee flat - it sails higher and further, spinning)
+// (hold: where in the mouth - forward of the mouth and up, and how big while carried)
+const THROWS = { 'dyr-bold': { rest: { x: .6, z: .95 }, y: .11, hold: [.06, -.03, .7], make: () => makePetBall() }, 'dyr-garn': { rest: { x: .64, z: 1.5 }, y: .085, hold: [.05, -.02, .8], make: () => makeYarn() }, 'dyr-frisbee': { rest: { x: .28, z: 1.2 }, y: .018, flat: true, hold: [.1, -.01, .85], make: () => makeFrisbee() } }, throwMesh = {};
+function throwHome(n) { const m = throwMesh[n], T = THROWS[n]; if (m && T) { m.position.set(T.rest.x, T.y, T.rest.z); m.rotation.set(0, 0, 0); m.scale.setScalar(1); m.userData.vx = m.userData.vz = 0; } }
+// (the toy in the pet's mouth: at the mouth point on its head, or, an animal without one, just in front of it)
+const mouthAt = new THREE.Vector3(), FETCH = { dir: new THREE.Vector3(-.67, 0, .74), clear: .34, legs: .3, turn: { 'dyr-bold': 0, 'dyr-garn': -.45, 'dyr-frisbee': .4 } };
+function toyInMouth(tm, T) { const M = pet.model, fx = Math.sin(pet.face), fz = Math.cos(pet.face), [f, u, k] = T.hold; if (M) M.mouth.getWorldPosition(mouthAt); else mouthAt.set(pet.group.position.x + fx * .3, .16, pet.group.position.z + fz * .3);
+  tm.position.set(mouthAt.x + fx * f, mouthAt.y + u, mouthAt.z + fz * f); tm.scale.setScalar(k); if (T.flat) tm.rotation.set(.08, pet.face, 0, 'YXZ'); else tm.rotation.set(0, pet.face, 0); }
+// (the cat's yarn rolls on after a pat of its paw, slowing down, and stays on the floor near the figure)
+function yarnRoll(tm, T, dt, fig) { const u = tm.userData; if (!u.vx && !u.vz) return; tm.position.x += u.vx * dt; tm.position.z += u.vz * dt; tm.rotation.x += u.vz * dt / T.y; tm.rotation.z -= u.vx * dt / T.y; const k = Math.exp(-dt * 2.4); u.vx *= k; u.vz *= k;
+  if (tm.position.x < -1.25 || tm.position.x > 1.1) { u.vx = -u.vx; tm.position.x = Math.min(1.1, Math.max(-1.25, tm.position.x)); } if (tm.position.z < -.1 || tm.position.z > 1.45) { u.vz = -u.vz; tm.position.z = Math.min(1.45, Math.max(-.1, tm.position.z)); } const dx = tm.position.x - fig.x, dz = tm.position.z - fig.z, d = Math.hypot(dx, dz), m = FETCH.legs; if (d < m) { const nx = dx / (d || 1), nz = dz / (d || 1), vn = u.vx * nx + u.vz * nz; tm.position.x = fig.x + nx * m; tm.position.z = fig.z + nz * m; if (vn < 0) { u.vx -= 1.6 * vn * nx; u.vz -= 1.6 * vn * nz; } }
+  if (Math.hypot(u.vx, u.vz) < .03) u.vx = u.vz = 0; }
+let bowl = null, water = null, bed = null, leash = null, leashLoop = null, zzz = null; const toyRay = new THREE.Raycaster(), toyAt = new THREE.Vector2(), leashA = new THREE.Vector3(), leashB = new THREE.Vector3(), leashH = new THREE.Vector3();
+// (the food bowl: the dry food, and on it the pet's own food - shown for the pet there is. It goes down as the pet eats and
+// is full again a while after)
+function makeBowl() { const g = new THREE.Group(), blue = ilM('#3D8BFF', .45); const cup = ilMesh(new THREE.CylinderGeometry(.19, .14, .09, 28), blue, 0, .045, 0, g); cup.material.side = THREE.DoubleSide; ilMesh(new THREE.TorusGeometry(.185, .018, 10, 32), ilM('#FFFFFF', .4), 0, .092, 0, g).rotation.x = Math.PI / 2; ilMesh(new THREE.CylinderGeometry(.165, .165, .012, 24), ilM('#7A4A26', .9), 0, .083, 0, g);
+  const food = new THREE.Group(); food.position.y = .06; g.add(food); for (let k = 0; k < 14; k++) { const a = k * 2.4, r = .03 + k * .009; ilMesh(new THREE.SphereGeometry(.026, 8, 6), ilM(k % 3 ? '#9C6233' : '#C98B4F', .9), Math.cos(a) * r, .032, Math.sin(a) * r, food); }
+  const own = {}, cream = ilM('#F4E9D4', .6), mk = k => (own[k] = new THREE.Group(), food.add(own[k]), own[k]);
+  // (the dog: a bone lying across)
+  { const b = mk('dyr-hund'); b.position.set(0, .06, 0); b.rotation.y = .5; ilMesh(new THREE.CylinderGeometry(.022, .022, .2, 12), cream, 0, 0, 0, b).rotation.z = Math.PI / 2; for (const sx of [-1, 1]) for (const sz of [-1, 1]) ilMesh(new THREE.SphereGeometry(.032, 12, 10), cream, sx * .1, 0, sz * .024, b); }
+  // (the cat: a little fish lying on its side)
+  { const f = mk('dyr-kat'), sil = ilM('#8FB3CC', .35); f.position.set(0, .052, 0); f.rotation.y = -.4; ilMesh(new THREE.SphereGeometry(.05, 16, 12), sil, 0, 0, 0, f).scale.set(1.9, .45, 1); const tail = ilMesh(new THREE.ConeGeometry(.05, .07, 3), sil, -.115, 0, 0, f); tail.rotation.z = -Math.PI / 2; tail.scale.set(1, 1, .35); ilMesh(new THREE.SphereGeometry(.009, 8, 6), ilM('#1C1A22', .3), .065, .02, .018, f); }
+  // (the rabbit: two carrots with their green tops and a lettuce leaf)
+  { const c = mk('dyr-kanin'), org = ilM('#FF8A1F', .55), grn = ilM('#4CAF50', .6); ilMesh(new THREE.SphereGeometry(.07, 14, 8), ilM('#8BD35B', .7), -.02, .045, -.03, c).scale.set(1.2, .25, 1); for (const [x, z, r] of [[.02, .03, .3], [-.03, -.02, -.5]]) { const k = new THREE.Group(); k.position.set(x, .07, z); k.rotation.y = r; c.add(k); ilMesh(new THREE.ConeGeometry(.022, .15, 10), org, 0, 0, 0, k).rotation.z = Math.PI / 2; for (const a of [-.4, 0, .4]) { const l = ilMesh(new THREE.CylinderGeometry(.005, .007, .07, 5), grn, -.1, 0, 0, k); l.rotation.z = Math.PI / 2 + a; l.position.y = Math.sin(a) * .03; } } }
+  g.userData = { food, own, fill: 1 }; g.scale.setScalar(1.3); g.visible = false; scene.add(g); return g; } // (the bowls bigger too - the owner, 4-12-2026)
+function bowlFood(b, kind, dt, eating) { const u = b.userData; u.fill = Math.min(1, Math.max(.3, u.fill + (eating ? -dt / 7 : dt / 40))); const w = .6 + .4 * u.fill; u.food.scale.set(w, u.fill, w); for (const [k, o] of Object.entries(u.own)) o.visible = k === kind; }
+// (the water bowl, turquoise, the water's level going down as it drinks)
+function makeWaterBowl() { const g = new THREE.Group(); const cup = ilMesh(new THREE.CylinderGeometry(.17, .13, .08, 28), ilM('#35C6B4', .45), 0, .04, 0, g); cup.material.side = THREE.DoubleSide; ilMesh(new THREE.TorusGeometry(.165, .016, 10, 32), ilM('#FFFFFF', .4), 0, .082, 0, g).rotation.x = Math.PI / 2;
+  const w = ilMesh(new THREE.CylinderGeometry(.15, .14, .008, 24), new THREE.MeshStandardMaterial({ color: '#7FD4FF', roughness: .05, metalness: .1, transparent: true, opacity: .85 }), 0, .07, 0, g, false); g.userData = { w, fill: 1 }; g.scale.setScalar(1.3); g.visible = false; scene.add(g); return g; }
+// (the basket: woven brown, oval, a soft pink cushion in it)
+function makeBed() { const g = new THREE.Group(), wick = ilM('#B07A45', .9), oval = new THREE.Group(); oval.scale.set(1, 1, 1.25); g.add(oval);
+  ilMesh(new THREE.CylinderGeometry(.36, .33, .05, 32), wick, 0, .025, 0, oval); const rim = ilMesh(new THREE.TorusGeometry(.35, .06, 12, 40), wick, 0, .1, 0, oval); rim.rotation.x = Math.PI / 2; rim.scale.z = 1.4;
+  for (let k = 0; k < 20; k++) { const a = k / 20 * Math.PI * 2; ilMesh(new THREE.TorusGeometry(.06, .012, 6, 12, Math.PI), ilM(k % 2 ? '#8E5E31' : '#C99359', .9), Math.cos(a) * .35, .1, Math.sin(a) * .35, oval, false).rotation.set(0, -a, Math.PI / 2); }
+  ilMesh(new THREE.SphereGeometry(.31, 24, 12), ilM('#FF9EC4', .9), 0, .06, 0, oval).scale.set(1, .16, 1); g.scale.setScalar(1.6); g.visible = false; scene.add(g); return g; } // (bigger - the owner, 4-12-2026: room for the pet lying down; and bigger again, by the ball)
+// (over the basket's edge - the owner, 4-12-2026: going into the basket the pet walked through its side. It hops over the
+// rim, and stands and lies on the cushion inside, up off the floor. How far from the middle in the oval's own sizes:
+// inside under 1)
+// LC-009 del 4 (06-12-2026): the hop into the basket lands where the pet is to lie - before, it was a hop of a set length
+// (at most .75) that came down anywhere on the way and slid the rest, at one set height. Now it is aimed at the spot it goes
+// to (the middle, where it sleeps), as long as it must be - a longer hop takes a little longer - and it lands at the
+// cushion's own height there; on the cushion it follows its round top. Out again: a hop just over the rim, as before.
+// (in: how far down into the soft cushion it sinks; time: the hop's time for len; long: the longest hop - from further out
+// it walks nearer first; out: the hop out's length)
+const BED_HOP = { sink: .04, time: .85, start: 1.7, len: .75, long: .85, out: .75 }, bedV = new THREE.Vector3();
+// (the cushion's height at a place on the floor: the flattened ball in the oval, the basket's bottom round it; 0 outside)
+function bedTop(x, z) { bed.worldToLocal(bedV.set(x, 0, z)); const ox = bedV.x, oz = bedV.z / 1.25, r = Math.hypot(ox / .35, oz / .35); if (r >= 1) return 0;
+  const q = (ox * ox + oz * oz) / (.31 * .31), y = q < 1 ? .06 + .31 * .16 * Math.sqrt(1 - q) : .05; return Math.max(0, y * bed.scale.y - BED_HOP.sink); }
+function bedLift(g, dt) { return pet.bedY || 0; }
+function bedHopTick(g, dt, tx, tz, x0, z0) { const m = pet.model; if (!bed?.visible || !m) { if (pet.bh && m) { m.posed = false; petHopRest(m); } pet.bh = null; pet.bedY = 0; return; }
+  bed.updateMatrixWorld(); const rOf = (x, z) => { bed.worldToLocal(bedV.set(x, 0, z)); return Math.hypot(bedV.x / .35, bedV.z / (.35 * 1.25)); }, H = BED_HOP;
+  if (!pet.bh) { const r = rOf(x0, z0), inT = rOf(tx, tz) < 1, inside = r < 1, dx = tx - x0, dz = tz - z0, d = Math.hypot(dx, dz) || 1;
+    // (going in: from just outside the rim, once the spot is near enough for one hop - straight onto it; going out: over the rim)
+    if (!inside && inT && r < H.start && d < H.long || inside && !inT) { const len = inside ? Math.min(d, H.out) : d;
+      pet.bh = { p: 0, x0, z0, x1: x0 + dx / d * len, z1: z0 + dz / d * len, y0: bedTop(x0, z0), face: Math.atan2(dx, dz), time: H.time * Math.sqrt(Math.max(1, len / H.len)) }; pet.bh.y1 = bedTop(pet.bh.x1, pet.bh.z1); m.posed = true; } }
+  if (!pet.bh) { pet.bedY = bedTop(g.position.x, g.position.z); return; }
+  const b = pet.bh; b.p = Math.min(1, b.p + dt / b.time); const u = Math.max(0, Math.min(1, (b.p - .3) / .52)), e = u * u * (3 - 2 * u); g.position.x = b.x0 + (b.x1 - b.x0) * e; g.position.z = b.z0 + (b.z1 - b.z0) * e; pet.bedY = b.y0 + (b.y1 - b.y0) * e;
+  if (b.p >= 1) { pet.bh = null; m.posed = false; petHopRest(m); } }
+// (a ball of yarn: red wool wound round it every way, a loose end)
+function makeYarn() { const g = new THREE.Group(), wool = ilM('#E8384F', .95), r = .085; ilMesh(new THREE.SphereGeometry(r * .96, 18, 14), wool, 0, 0, 0, g);
+  for (let k = 0; k < 9; k++) { const t = ilMesh(new THREE.TorusGeometry(r, .007, 6, 30), ilM(k % 2 ? '#C9283D' : '#FF5A6E', .95), 0, 0, 0, g); t.rotation.set(k * .7, k * 1.3, k * .4); }
+  ilMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0, -.02, r], [.03, -.07, r + .06], [.09, -.08, r + .12], [.16, -.085, r + .14]].map(p => new THREE.Vector3(...p))), 12, .006, 5), wool, 0, 0, 0, g); g.visible = false; scene.add(g); return g; }
+// (a frisbee: a flat yellow disc with a rim and a ring on top)
+function makeFrisbee() { const g = new THREE.Group(), y = ilM('#FFC233', .35); ilMesh(new THREE.CylinderGeometry(.15, .16, .025, 32), y, 0, 0, 0, g); ilMesh(new THREE.TorusGeometry(.155, .013, 8, 36), y, 0, -.004, 0, g).rotation.x = Math.PI / 2; ilMesh(new THREE.TorusGeometry(.085, .007, 6, 32), ilM('#3D8BFF', .4), 0, .013, 0, g).rotation.x = Math.PI / 2; g.visible = false; scene.add(g); return g; }
+// (the lead: from the figure's hand nearest the pet to its collar, hanging slack in a curve - it tightens as the pet goes off)
+function leashTick(on, g) { const c = on && g.visible && pet?.collar; if (!c) { if (leash) leash.visible = false; if (leashLoop) leashLoop.visible = false; return; } const L = bone('LeftHand'), R = bone('RightHand'); if (!L || !R) return; const leftBusy = !!(item && !item.ground && !item.ring);
+  // (held by a loop round the wrist - the owner, 4-12-2026: it came out between the fingers. The loop square to the forearm,
+  // and the lead goes from the point on it nearest the pet)
+  c.getWorldPosition(leashB); const cc = leashB.clone(); L.getWorldPosition(leashA); R.getWorldPosition(leashH); const right = !pat.on && (leftBusy || leashH.distanceTo(leashB) < leashA.distanceTo(leashB)); /* (patting the pet with the right hand: the lead in the left) */ if (right) leashA.copy(leashH);
+  const lr = LEASH.loop * (GARMENTS.gloves.shown || GARMENTS.suit.shown ? LEASH.thick : 1), arm = leashA.clone().sub(bone(right ? 'RightForeArm' : 'LeftForeArm').getWorldPosition(leashH)).normalize(), wrist = leashA.clone().addScaledVector(arm, -LEASH.up);
+  if (!leashLoop) { leashLoop = new THREE.Mesh(new THREE.TorusGeometry(1, LEASH.r / LEASH.loop, 8, 28), ilM('#E8384F', .5)); leashLoop.castShadow = true; scene.add(leashLoop); }
+  // (asleep in the basket the figure lets go - the owner, 4-12-2026: held, the lead went into the dog's forehead whichever
+  // way it was led. It lies on the cushion beside the dog, round towards its back, the loop at its end; taken up again when
+  // the dog gets up)
+  if ((pet.model?.lieW || 0) > .5 && bed?.visible) { const gp = pet.group.position, sd = new THREE.Vector3(Math.cos(pet.face), 0, -Math.sin(pet.face)), y = gp.y + .025, pts = [cc.clone(), cc.clone().addScaledVector(sd, .1).setY(Math.max(y + .06, cc.y - .1))];
+    for (let k = 0; k < 6; k++) { const a = -k * .36; pts.push(new THREE.Vector3(gp.x + (sd.x * Math.cos(a) - sd.z * Math.sin(a)) * LEASH.coil, y, gp.z + (sd.z * Math.cos(a) + sd.x * Math.sin(a)) * LEASH.coil)); }
+    const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, LEASH.r, 6); if (!leash) { leash = new THREE.Mesh(geo, ilM('#E8384F', .5)); leash.castShadow = true; leash.frustumCulled = false; scene.add(leash); } else { leash.geometry.dispose(); leash.geometry = geo; } leash.visible = true;
+    const end = pts[pts.length - 1], prev = pts[pts.length - 2], dir = end.clone().sub(prev).setY(0).normalize(); leashLoop.position.copy(end).addScaledVector(dir, LEASH.loop); leashLoop.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), petUp); leashLoop.scale.setScalar(LEASH.loop); leashLoop.visible = true; return; }
+  leashLoop.position.copy(wrist); leashLoop.quaternion.setFromUnitVectors(petUp.clone().set(0, 0, 1), arm); leashLoop.scale.setScalar(lr); leashLoop.visible = true;
+  const out = leashB.clone().sub(wrist); out.addScaledVector(arm, -out.dot(arm)); if (out.lengthSq() < 1e-8) out.set(0, -1, 0); leashA.copy(wrist).addScaledVector(out.normalize(), lr);
+  // (and from the loop on through the hand, out between thumb and index finger - the owner, 4-12-2026: as if held there)
+  // (LC-009 grip, the owner 6-12-2026: the fingers close round the lead, and it runs from the wrist loop in at the thumb's
+  // side of the fist, through it, and out under the little finger towards the pet - see gripHand)
+  if (leashA.distanceTo(leashB) > 2.45) { if (leash) leash.visible = false; leashLoop.visible = false; return; } // (too far off for the lead: hidden, and the hand left open)
+  const side = right ? 'Right' : 'Left', gr = LEASH.curl ? gripHand(side, LEASH.curl) : null; if (gr) glb.updateMatrixWorld(true);
+  const th = bone(side + 'HandThumb2'), ix = bone(side + 'HandIndex1'); let grip = null;
+  if (gr) { grip = gr.at.clone().addScaledVector(gr.across, -gr.w * LEASH.outK); const o2 = grip.clone().sub(wrist); o2.addScaledVector(arm, -o2.dot(arm)); if (o2.lengthSq() > 1e-8) leashA.copy(wrist).addScaledVector(o2.normalize(), lr); }
+  else if (th && ix) { grip = th.getWorldPosition(new THREE.Vector3()).lerp(ix.getWorldPosition(new THREE.Vector3()), LEASH.web); bone(side + 'Hand').getWorldPosition(leashH); grip.sub(leashH).multiplyScalar(lr / LEASH.loop * LEASH.out).add(leashH);
+    const o2 = grip.clone().sub(wrist); o2.addScaledVector(arm, -o2.dot(arm)); if (o2.lengthSq() > 1e-8) leashA.copy(wrist).addScaledVector(o2.normalize(), lr); }
+  const from = grip || leashA, d = from.distanceTo(leashB); if (d > 2.4) { leash.visible = leashLoop.visible = false; return; }
+  const mid = from.clone().lerp(leashB, .5); mid.y -= 2 * Math.max(.02, (1.3 - d) * .4); const path = new THREE.CurvePath();
+  if (grip && gr) { const inn = gr.at.clone().addScaledVector(gr.across, gr.w * LEASH.inK); path.add(new THREE.LineCurve3(leashA.clone(), inn)); path.add(new THREE.LineCurve3(inn.clone(), grip.clone())); }
+  else if (grip) path.add(new THREE.LineCurve3(leashA.clone(), grip.clone())); // (into the collar from above and behind the neck - the owner, 4-12-2026: lying down, the lead came out through the dog's
+  // forehead)
+  const cAxis = new THREE.Vector3(0, 0, 1).transformDirection(c.matrixWorld), cOut = from.clone().sub(cc); cOut.addScaledVector(cAxis, -cOut.dot(cAxis)); const cl = cOut.length(); cOut.y += LEASH.up2 * cl; cOut.addScaledVector(cAxis, -LEASH.backK * cl); cOut.normalize(); leashB.copy(cc).addScaledVector(cOut, (c.userData.r || 0) * c.getWorldScale(new THREE.Vector3()).x); const nape = leashB.clone().addScaledVector(cOut, LEASH.nape); /* (the lead leaves the collar on the side towards the hand, straight out from the neck and a little up, so it goes past the head, not through it - the owner, 4-12-2026: lying, it went into the forehead; drinking, it hung loose round the back of the neck) */ path.add(new THREE.CubicBezierCurve3(from.clone(), mid, nape, leashB.clone())); const geo = new THREE.TubeGeometry(path, 34, LEASH.r, 6);
+  if (!leash) { leash = new THREE.Mesh(geo, ilM('#E8384F', .5)); leash.castShadow = true; leash.frustumCulled = false; scene.add(leash); } else { leash.geometry.dispose(); leash.geometry = geo; } leash.visible = true; }
+const LEASH = { r: .008, loop: .038, up: .012, thick: 1.6, web: .45, out: 1, nape: .12, up2: .3, backK: 0, coil: .34, curl: .85, inK: .7, outK: .75 };
+let leashWant = null;
+// (LC-009 - living movement, shared with LP-005 MiniMig Skole: a hand closed round something thin - a lead, a rope, a
+// handle - after the movement has set its fingers. Either hand ('Left'/'Right'): each finger bent at its three joints
+// towards the palm and the thumb laid over, like fist() but without turning the wrist, and taken off again after the
+// frame (keepJoint). Returns where it holds - the hole through the fist - the line across it from the little finger to
+// the index finger, and the hand's width)
+function gripHand(side, curl = .85) { const H = side + 'Hand', P = n => bone(n).getWorldPosition(new THREE.Vector3()); if (!bone(H + 'Middle2') || !bone(H + 'Pinky1')) return null;
+  const q = new THREE.Quaternion(), r = new THREE.Quaternion(), m1 = P(H + 'Middle1'), dir = P(H + 'Middle2').sub(m1).normalize(), across = P(H + 'Index1').sub(P(H + 'Pinky1')); const w = across.length(); across.normalize();
+  const n = new THREE.Vector3().crossVectors(across, dir).normalize(); bone(H).getWorldQuaternion(q); gripHand.palm ??= {};
+  if (!gripHand.palm[side]) gripHand.palm[side] = (n.dot(P(H + 'Thumb2').sub(m1)) < 0 ? n.clone().negate() : n.clone()).applyQuaternion(q.clone().invert());
+  if (n.dot(gripHand.palm[side].clone().applyQuaternion(q)) < 0) n.negate(); const ax = new THREE.Vector3().crossVectors(dir, n).normalize();
+  const turns = []; for (const f of ['Index', 'Middle', 'Ring', 'Pinky']) for (const [k, a] of [[1, 1.25], [2, 1.45], [3, .9]]) turns.push([bone(`${H}${f}${k}`), a]);
+  const tb = [[H + 'Thumb1', .35], [H + 'Thumb2', .55], [H + 'Thumb3', .5]].map(([nm, a]) => [bone(nm), a]);
+  const axes = turns.map(([b]) => { if (!b) return null; b.getWorldQuaternion(q); return ax.clone().applyQuaternion(q.invert()); }), tAxes = tb.map(([b]) => { if (!b) return null; b.getWorldQuaternion(q); return dir.clone().negate().applyQuaternion(q.invert()); });
+  turns.forEach(([b, a], i) => { if (b) { keepJoint(b); b.quaternion.multiply(r.setFromAxisAngle(axes[i], a * curl)); } }); tb.forEach(([b, a], i) => { if (b) { keepJoint(b); b.quaternion.multiply(r.setFromAxisAngle(tAxes[i], a * curl)); } });
+  const at = m1.clone().addScaledVector(n, .026 + .05 * (1 - curl)).addScaledVector(dir, -.008 + .03 * (1 - curl)).addScaledVector(across, -.1 * w); return { at, across, palm: n, dir, w }; } // (thick: over gloves or a suit's cuff)
+// (asleep in the basket: three z's rising over its head and fading)
+function zzzTick(w, g, t) { if (w < .3) { if (zzz) zzz.visible = false; return; } if (!zzz) { zzz = new THREE.Group(); const cv = document.createElement('canvas'); cv.width = cv.height = 64; const c = cv.getContext('2d'); c.font = '900 52px ui-rounded, system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 8; c.strokeStyle = '#FFFFFF'; c.strokeText('z', 32, 34); c.fillStyle = '#3D5AFE'; c.fillText('z', 32, 34); const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+    for (let k = 0; k < 3; k++) zzz.add(new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }))); scene.add(zzz); }
+  zzz.visible = true; zzz.position.set(g.position.x + .1, g.position.y + .78, g.position.z + .1); zzz.children.forEach((sp, k) => { const u = (t * .45 + k / 3) % 1; sp.position.set(u * .22, u * .4, 0); sp.scale.setScalar(.07 + u * .1); sp.material.opacity = Math.min(1, u * 4) * (1 - u) * Math.min(1, (w - .3) * 3); }); }
 function makePetBall() { const cv = document.createElement('canvas'); cv.width = 128; cv.height = 64; const c = cv.getContext('2d'); ['#E8384F', '#FFD23F', '#3D8BFF', '#FFFFFF'].forEach((col, k) => { c.fillStyle = col; c.fillRect(k * 32, 0, 32, 64); }); const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.SphereGeometry(.11, 24, 16), new THREE.MeshStandardMaterial({ map: tex, roughness: .4 })); m.castShadow = true; m.visible = false; scene.add(m); return m; }
-function makeCollar(radius) { const g = new THREE.Group(); ilMesh(new THREE.TorusGeometry(radius, radius * .13, 10, 30), ilM('#E8384F', .5), 0, 0, 0, g); const bell = ilMesh(new THREE.SphereGeometry(radius * .24, 14, 10), new THREE.MeshStandardMaterial({ color: '#FFC233', roughness: .25, metalness: .7 }), 0, -radius * 1.1, radius * .1, g); ilMesh(new THREE.SphereGeometry(radius * .06, 8, 6), ilM('#5A3A00', .6), 0, -radius * .2, radius * .22, bell); g.visible = false; return g; }
+// (the collar stays round the neck when the head bends - the owner, 4-12-2026: the rabbit drinking, it hung loose round the back of its neck.
+// It sits on the head bone, so each frame it is set again across the way from chest to head, as when it was put on)
+const cfA = new THREE.Vector3(), cfB = new THREE.Vector3(), cfM = new THREE.Matrix4(), cfQ = new THREE.Quaternion(), cfZ = new THREE.Vector3(0, 0, 1), cfS = new THREE.Vector3(1, 1, 1);
+function collarFollow(c) { const u = c?.userData; if (!u?.ch || !c.visible) return; u.hd.updateWorldMatrix(true, false); u.ch.updateWorldMatrix(true, false); u.hd.getWorldPosition(cfA); u.ch.getWorldPosition(cfB); cfB.subVectors(cfA, cfB).normalize();
+  cfM.compose(cfA.addScaledVector(cfB, -u.drop), cfQ.setFromUnitVectors(cfZ, cfB), cfS).premultiply(u.hd.matrixWorld.clone().invert()); cfM.decompose(c.position, c.quaternion, c.scale); }
+function makeCollar(radius) { const g = new THREE.Group(); g.userData.r = radius; ilMesh(new THREE.TorusGeometry(radius, radius * .13, 10, 30), ilM('#E8384F', .5), 0, 0, 0, g); const bell = ilMesh(new THREE.SphereGeometry(radius * .24, 14, 10), new THREE.MeshStandardMaterial({ color: '#FFC233', roughness: .25, metalness: .7 }), 0, -radius * 1.1, radius * .1, g); ilMesh(new THREE.SphereGeometry(radius * .06, 8, 6), ilM('#5A3A00', .6), 0, -radius * .2, radius * .22, bell); g.visible = false; return g; }
 // (a tap on the ball throws it, a tap on the bowl sends the pet to eat)
-renderer.domElement.addEventListener('pointerdown', e => { if (game.on || !pet || (!bowl?.visible && !ball?.visible)) return; const r = renderer.domElement.getBoundingClientRect(); toyAt.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); toyRay.setFromCamera(toyAt, camera); if (ball?.visible && petJob.kind !== 'ball' && toyRay.intersectObject(ball).length) { petJob.kind = 'ball'; petJob.t = 0; petJob.flying = .55; petJob.from.copy(ball.position); petJob.bx = -.9 + Math.random() * 1.3; petJob.bz = .6 + Math.random() * .55; sfx('boing'); return; } if (bowl?.visible && toyRay.intersectObject(bowl, true).length && petJob.kind !== 'ball') { petJob.kind = 'eat'; petJob.t = 0; } });
+// (a tap on a thing to throw throws it, a tap on the food bowl sends the pet to eat, on the water to drink, on the basket to sleep)
+renderer.domElement.addEventListener('pointerdown', e => { if (game.on || !pet) return; const out = [bowl, water, bed, ...Object.values(throwMesh)].filter(o => o?.visible); if (!out.length) return; const r = renderer.domElement.getBoundingClientRect(); toyAt.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); toyRay.setFromCamera(toyAt, camera); const petHit = pet.model && pet.group.visible ? toyRay.intersectObject(pet.model.group, true).find(h => h.object.isMesh && h.object.visible)?.distance ?? Infinity : Infinity, hit = o => o?.visible && (toyRay.intersectObject(o, true)[0]?.distance ?? Infinity) < petHit; // (not when the pet is in front of it - a tap on the pet at the water bowl is for patting it, the owner, 7-12-2026)
+  // (the toy nearest the finger - the owner, 4-12-2026: the yarn was hard to get at with the ball in front of it. Each toy's
+  // middle against the ray, in its own sizes, a little more than the toy itself)
+  let best = null, bd = 1.7; if (petJob.kind !== 'ball') for (const [n, m] of Object.entries(throwMesh)) if (m.visible) { const r = n === 'dyr-frisbee' ? .16 : THROWS[n].y, d = toyRay.ray.distanceToPoint(m.position) / r; if (d < bd) { bd = d; best = n; } }
+  if (best) for (const [n, m] of [[best, throwMesh[best]]]) { petJob.kind = 'ball'; petJob.toy = n; petJob.t = 0; petJob.ph = ''; petJob.held = false; petJob.floor = null; petJob.catch = petNow === 'dyr-hund' && n === 'dyr-frisbee' && !!pet.model; petJob.fly = (THROWS[n].flat ? .9 : .55) * (petJob.catch ? 1.6 : 1); petJob.flying = petJob.fly; m.scale.setScalar(1); m.userData.vx = m.userData.vz = 0; petJob.from.copy(m.position); for (let k = 0; k < 30; k++) { petJob.bx = -.9 + Math.random() * 1.3; petJob.bz = .6 + Math.random() * .55; if (![[bowl, toyBowl], [water, toyWater]].some(([o, p]) => o?.visible && Math.hypot(petJob.bx - p.x, petJob.bz - p.z) < .36)) break; } /* (not into the bowls - the owner's yarn lay in the food) */ sfx('boing'); return; }
+  if (petJob.kind === 'ball') return; const job = hit(bowl) ? 'eat' : hit(water) ? 'drink' : hit(bed) ? 'sleep' : ''; if (job) { petJob.kind = job; petJob.t = 0; } });
 function makePet(kind) { const g = new THREE.Group(), C = { 'dyr-kat': ['#F2994A', '#FFE9CF', '#E8627A'], 'dyr-hund': ['#B57F4A', '#F3DDBB', '#2A1C17'], 'dyr-kanin': ['#F6F3EC', '#FFD3E2', '#E8627A'] }[kind], fur = ilM(C[0], .8), pale = ilM(C[1], .8), nose = ilM(C[2], .4), dark = ilM('#1C1A22', .25), S = (r, m, x, y, z, p = g) => ilMesh(new THREE.SphereGeometry(r, 18, 14), m, x, y, z, p);
   const simpleCollar = makeCollar(.115); simpleCollar.rotation.x = Math.PI / 2 - .35; simpleCollar.position.set(0, .34, .17); g.add(simpleCollar);
   S(.2, fur, 0, .24, 0).scale.set(.9, .85, 1.2); S(.15, pale, 0, .2, .08).scale.set(.75, .7, 1.05);
@@ -5529,6 +5728,36 @@ async function readGlb(url, texUrl) { const tex = await new THREE.TextureLoader(
   const bones = skin.joints.map(i => nodes[i]), ibm = read(skin.inverseBindMatrices).data, inverses = bones.map((_, i) => new THREE.Matrix4().fromArray(ibm, i * 16)), mesh = nodes.find(o => o.isSkinnedMesh); mesh.bind(new THREE.Skeleton(bones, inverses), new THREE.Matrix4());
   const clips = j.animations.map(A => new THREE.AnimationClip(A.name || 'walk', -1, A.channels.map(c => { const s = A.samplers[c.sampler], name = nodes[c.target.node].name, Track = { translation: THREE.VectorKeyframeTrack, rotation: THREE.QuaternionKeyframeTrack, scale: THREE.VectorKeyframeTrack }[c.target.path], prop = { translation: 'position', rotation: 'quaternion', scale: 'scale' }[c.target.path]; return new Track(name + '.' + prop, read(s.input).data, read(s.output).data, s.interpolation === 'STEP' ? THREE.InterpolateDiscrete : THREE.InterpolateLinear); })));
   return { inner, bones, mesh, clips }; }
+// (eyes shut when it sleeps - the owner, 4-12-2026: the zzz's are sweet, but then its eyes should be closed. The eyes are
+// painted on: the darkest spots on the head either side of the nose. Over each a lid, the eye's own triangles and a ring
+// round them, a hair out from the face in the fur's colour, with a dark curve across like a sleeping eye. On the head bone)
+function petLids(mesh, hd, mo) { const img = mesh.material.map?.image; if (!img) return null; const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height; const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(img, 0, 0); const px = cx.getImageData(0, 0, cv.width, cv.height).data;
+  const geo = mesh.geometry, pa = geo.attributes.position, uv = geo.attributes.uv, idx = geo.index.array, n = pa.count, P = new Float32Array(n * 3), lum = new Float32Array(n), col = new Float32Array(n * 3), v = new THREE.Vector3();
+  mesh.skeleton.update(); hd.updateWorldMatrix(true, false);
+  for (let i = 0; i < n; i++) { mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld); hd.worldToLocal(v); P[i * 3] = v.x; P[i * 3 + 1] = v.y; P[i * 3 + 2] = v.z; const x = Math.min(cv.width - 1, Math.floor(uv.getX(i) * cv.width)), y = Math.min(cv.height - 1, Math.floor(uv.getY(i) * cv.height)), j = (y * cv.width + x) * 4; col[i * 3] = px[j]; col[i * 3 + 1] = px[j + 1]; col[i * 3 + 2] = px[j + 2]; lum[i] = (px[j] + px[j + 1] + px[j + 2]) / 3; }
+  const up = new THREE.Vector3(0, 1, 0).transformDirection(hd.matrixWorld.clone().invert()), lidM = new THREE.MeshStandardMaterial({ roughness: .9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }), out = new THREE.Group(); out.visible = false; hd.add(out); let fur = [0, 0, 0, 0];
+  for (const side of [1, -1]) { const eye = []; for (let i = 0; i < n; i++) { const dx = (P[i * 3] - mo.x) * side; if (lum[i] < 50 && dx > .025 && Math.hypot(P[i * 3] - mo.x, P[i * 3 + 1] - mo.y, P[i * 3 + 2] - mo.z) < .22) eye.push(i); } if (eye.length < 3) continue;
+    // (the main patch: those near the middle of them)
+    const med = k => eye.map(i => P[i * 3 + k]).sort((a, b) => a - b)[eye.length >> 1], c0 = new THREE.Vector3(med(0), med(1), med(2)), inEye = new Uint8Array(n); const dd = i => Math.hypot(P[i * 3] - c0.x, P[i * 3 + 1] - c0.y, P[i * 3 + 2] - c0.z), main = eye.filter(i => dd(i) < .05), cm = new THREE.Vector3(); main.forEach(i => cm.add(v.set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]))); c0.copy(cm.divideScalar(main.length)); const er = Math.max(...main.map(dd)) * 1.3 + .004; for (let i = 0; i < n; i++) if (dd(i) < er && (P[i * 3] - mo.x) * side > 0) inEye[i] = 1; // (the whole eye, its coloured ring and shine too, not just the dark of it - the cat's showed through)
+    const tris = [], near = new Uint8Array(n); for (let t = 0; t < idx.length; t += 3) if (inEye[idx[t]] || inEye[idx[t + 1]] || inEye[idx[t + 2]]) for (let k = 0; k < 3; k++) near[idx[t + k]] = 1;
+    for (let t = 0; t < idx.length; t += 3) if (near[idx[t]] || near[idx[t + 1]] || near[idx[t + 2]]) tris.push(idx[t], idx[t + 1], idx[t + 2]);
+    const used = [...new Set(tris)], map = new Map(used.map((i, k) => [i, k])), pos = new Float32Array(used.length * 3), c = new THREE.Vector3(), nAvg = new THREE.Vector3(), nv = new THREE.Vector3();
+    used.forEach((i, k) => { pos[k * 3] = P[i * 3]; pos[k * 3 + 1] = P[i * 3 + 1]; pos[k * 3 + 2] = P[i * 3 + 2]; }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(tris.map(i => map.get(i))); g.computeVertexNormals(); const gn = g.attributes.normal; // (normals from the posed face itself - the file's own lie in another turn)
+    // (each point pushed out from a spot inside the head behind the eye, so the lid domes over the eye's bulge - the file's
+    // faces turn every which way, so their normals can't be trusted for it)
+    const ring = [], q = new THREE.Vector3(); let ne = 0; used.forEach((i, k) => { v.set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); if (inEye[i]) { c.add(v); nv.fromBufferAttribute(gn, k); nAvg.addScaledVector(nv, nv.dot(v) < 0 ? -1 : 1); ne++; } else if (lum[i] > 70 && lum[i] < 245) ring.push(i); });
+    c.divideScalar(ne); nAvg.normalize(); let er2 = 0; used.forEach(i => { er2 = Math.max(er2, Math.hypot(P[i * 3] - c.x, P[i * 3 + 1] - c.y, P[i * 3 + 2] - c.z)); }); q.copy(c).addScaledVector(nAvg, -er2 * 1.2);
+    used.forEach((i, k) => { v.set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); nv.subVectors(v, q).normalize(); pos[k * 3] += nv.x * .005; pos[k * 3 + 1] += nv.y * .005; pos[k * 3 + 2] += nv.z * .005; });
+    ring.sort((a, b) => lum[b] - lum[a]).slice(ring.length >> 2, Math.max(1, ring.length * 3 >> 2)).forEach(i => { fur[0] += col[i * 3]; fur[1] += col[i * 3 + 1]; fur[2] += col[i * 3 + 2]; fur[3]++; }); // (the fur's colour: the middle of the ring round the eye - not its shadow, not its shine)
+    g.attributes.position.needsUpdate = true; g.computeVertexNormals();
+    const lid = new THREE.Mesh(g, lidM); out.add(lid);
+    // (the sleeping eye's curve, lying on the lid: across the eye, its ends a little up)
+    const r = new THREE.Vector3(1, 0, 0).addScaledVector(nAvg, -nAvg.x).normalize(), u = up.clone().addScaledVector(nAvg, -up.dot(nAvg)).normalize(); r.crossVectors(u, nAvg).normalize(); let w = 0, h = 0;
+    used.forEach(i => { if (!inEye[i]) return; v.set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]).sub(c); w = Math.max(w, Math.abs(v.dot(r))); h = Math.max(h, Math.abs(v.dot(u))); });
+    const ray = new THREE.Raycaster(), pts = [], flat = new THREE.Mesh(g, lidM); flat.updateMatrixWorld(true);
+    for (let k = 0; k <= 12; k++) { const t = k / 6 - 1, p = c.clone().addScaledVector(r, t * w * .95).addScaledVector(u, h * (.25 * t * t - .15)); ray.set(p.clone().addScaledVector(nAvg, .05), nAvg.clone().negate()); const hit = ray.intersectObject(flat)[0]; pts.push(hit ? hit.point.clone().addScaledVector(nAvg, .0015) : p.addScaledVector(nAvg, .004)); }
+    out.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, Math.max(.0028, h * .11), 6), ilM('#3A2416', .6))); }
+  if (!out.children.length) return null; if (fur[3]) lidM.color.setRGB(fur[0] / fur[3] / 255, fur[1] / fur[3] / 255, fur[2] / fur[3] / 255, THREE.SRGBColorSpace); return out; }
 async function loadGlbPet(url, texUrl, height, collarSize, collarDrop) { const { inner, bones, mesh, clips } = await readGlb(url, texUrl), clip = clips[0]; clip.tracks = clip.tracks.filter(t => !t.name.endsWith('.scale')); // (walking, the animal keeps its size - it shrank: the walk set every bone's size too)
   const group = new THREE.Group(), turn = new THREE.Group(); turn.add(inner); group.add(turn); group.updateMatrixWorld(true); const bone = name => bones.find(b => b.name === name);
   const a = bone('head').getWorldPosition(new THREE.Vector3()), b = bone('Hips').getWorldPosition(new THREE.Vector3()); turn.rotation.y = -Math.atan2(a.x - b.x, a.z - b.z); group.updateMatrixWorld(true);
@@ -5537,18 +5766,31 @@ async function loadGlbPet(url, texUrl, height, collarSize, collarDrop) { const {
   group.updateMatrixWorld(true); const part = n => ({ b: bone(n), rest: bone(n).quaternion.clone() }), chain = pre => ['', '0', '1'].map(x => part(pre + x)), legH = bone('backleg').getWorldPosition(new THREE.Vector3()).y;
   // (the collar, where the neck is, across the way from chest to head, following the head: on the chest it cut across the
   // face when the animal sat)
-  const ch = bone('chest'), hd = bone('head'), hw = hd.getWorldPosition(new THREE.Vector3()), cw = ch.getWorldPosition(new THREE.Vector3()), along = hw.clone().sub(cw).normalize(), collar = makeCollar(collarSize), cm = new THREE.Matrix4().compose(hw.clone().addScaledVector(along, -collarDrop), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), along), new THREE.Vector3(1, 1, 1)); group.updateMatrixWorld(true); cm.premultiply(hd.matrixWorld.clone().invert()); cm.decompose(collar.position, collar.quaternion, collar.scale); hd.add(collar);
-  return { group, mixer, walk, swing, collar, walkW: 0, idle: 0, hopping: false, hopT: 0, sitW: 0, still: 0, legH, chest: part('chest'), head: swing[0], rear: ['backleg', 'R_backleg'].map(chain), front: ['frontleg', 'R_frontleg'].map(chain), tail: swing.slice(1) }; }
+  const ch = bone('chest'), hd = bone('head'), hw = hd.getWorldPosition(new THREE.Vector3()), cw = ch.getWorldPosition(new THREE.Vector3()), along = hw.clone().sub(cw).normalize(), collar = makeCollar(collarSize), cm = new THREE.Matrix4().compose(hw.clone().addScaledVector(along, -collarDrop), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), along), new THREE.Vector3(1, 1, 1)); group.updateMatrixWorld(true); cm.premultiply(hd.matrixWorld.clone().invert()); cm.decompose(collar.position, collar.quaternion, collar.scale); hd.add(collar); Object.assign(collar.userData, { ch, hd, drop: collarDrop });
+  // (its mouth, to carry a toy in - the owner, 4-12-2026: it picks the toy up and stands with it in its mouth. The front of
+  // the snout, low: the lowest point among the foremost few centimetres, kept on the head so it follows when the head bends)
+  const sv = new THREE.Vector3(), pa = mesh.geometry.attributes.position; mesh.skeleton.update(); let mz = -1e9, my = 1e9, mx = 0, mn = 0;
+  for (let i = 0; i < pa.count; i++) { mesh.getVertexPosition(i, sv).applyMatrix4(mesh.matrixWorld); if (sv.z > mz) mz = sv.z; }
+  for (let i = 0; i < pa.count; i++) { mesh.getVertexPosition(i, sv).applyMatrix4(mesh.matrixWorld); if (sv.z > mz - .035 * height) { my = Math.min(my, sv.y); mx += sv.x; mn++; } }
+  const mouth = new THREE.Object3D(); hd.add(mouth); mouth.position.copy(hd.worldToLocal(new THREE.Vector3(mx / mn, my + .012, mz - .025)));
+  const lids = petLids(mesh, hd, mouth.position);
+  return { group, mixer, walk, swing, collar, mouth, lids, mouthF: mz - .025, walkW: 0, idle: 0, hopping: false, hopT: 0, sitW: 0, still: 0, legH, chest: part('chest'), head: swing[0], rear: ['backleg', 'R_backleg'].map(chain), front: ['frontleg', 'R_frontleg'].map(chain), tail: swing.slice(1) }; }
 const petUp = new THREE.Vector3(0, 1, 0), petSide = new THREE.Vector3(), petQ = new THREE.Quaternion(), petQ2 = new THREE.Quaternion(), petQ3 = new THREE.Quaternion();
 const petBend = (e, axis, a) => { e.b.parent.getWorldQuaternion(petQ); e.b.quaternion.premultiply(petQ2.copy(petQ).invert().multiply(petQ3.setFromAxisAngle(axis, a)).multiply(petQ)); };
 // (a real cat's jump - the user, 04-11-2026: it hopped stiffly. It sinks on bent legs, pushes off with the hind legs
 // stretching back while the front ones reach forward, nose up; in the air the legs draw in; it comes down front paws
 // first, nose down, and takes the landing in bent legs. One whole jump at a time, its height the y it gives back)
-function petHop(m, dt, on, g) { if (m.walkW || m.sitW > .02) on = false; if (!m.hopping && !on) return 0; m.hopping = true; m.hopT += dt / .85;
-  if (m.hopT >= 1) { m.hopT -= 1; if (!on) { m.hopping = false; m.hopT = 0; for (const e of [...m.rear, ...m.front, m.chest].flat()) e.b.quaternion.copy(e.rest); m.group.position.y = 0; m.group.rotation.x = 0; return 0; } }
-  const p = m.hopT, ss = (a, b) => { const x = Math.max(0, Math.min(1, (p - a) / (b - a))); return x * x * (3 - 2 * x); };
-  const crouch = ss(0, .2) * (1 - ss(.2, .32)) + ss(.8, .88) * (1 - ss(.88, 1)), air = ss(.28, .36) * (1 - ss(.76, .84)), stretch = ss(.2, .32) * (1 - ss(.42, .6)), reach = ss(.58, .76) * (1 - ss(.84, .94));
-  const C = .62 * crouch + .3 * air * (1 - stretch), rearSwing = .6 * stretch - .22 * reach, frontSwing = -.75 * stretch - .4 * reach, pitch = -.38 * stretch + .32 * reach + .08 * crouch;
+function petHop(m, dt, on, g) { if (m.walkW || m.sitW > .02 || m.posed) on = false; if (!m.hopping && !on) return 0; m.hopping = true; m.hopT += dt / .85;
+  if (m.hopT >= 1) { m.hopT -= 1; if (!on) { m.hopping = false; m.hopT = 0; petHopRest(m); return 0; } }
+  return petHopPose(m, m.hopT, g); }
+// (the whole jump at p from 0 to 1 - crouch, push off, legs drawn in, reach, land - used for every jump an animal makes:
+// the hop for joy, over the basket's rim, up after the frisbee, in the games - the owner, 4-12-2026. Gives the height)
+const PET_TUCK = { c: .75, rear: .35, front: .35 };
+function petHopRest(m) { for (const e of [...m.rear, ...m.front, m.chest].flat()) e.b.quaternion.copy(e.rest); m.group.position.y = 0; m.group.rotation.x = 0; }
+function petHopPose(m, p, g) { const ss = (a, b) => { const x = Math.max(0, Math.min(1, (p - a) / (b - a))); return x * x * (3 - 2 * x); };
+  // (in the air all four paws gathered in under it, and stretched out again towards the landing - the owner, 4-12-2026)
+  const crouch = ss(0, .2) * (1 - ss(.2, .32)) + ss(.8, .88) * (1 - ss(.88, 1)), air = ss(.28, .36) * (1 - ss(.76, .84)), stretch = ss(.2, .3) * (1 - ss(.34, .46)), reach = ss(.6, .76) * (1 - ss(.84, .94)), tuck = air * ss(.36, .46) * (1 - ss(.56, .7));
+  const C = .62 * crouch + .2 * air * (1 - stretch) + PET_TUCK.c * tuck, rearSwing = .6 * stretch - .22 * reach - PET_TUCK.rear * tuck, frontSwing = -.75 * stretch - .4 * reach + PET_TUCK.front * tuck, pitch = -.38 * stretch + .32 * reach + .08 * crouch;
   g.updateWorldMatrix(true, false); petSide.set(1, 0, 0).transformDirection(g.matrixWorld);
   // (the back curved up as it pushes off, straight again by the landing - the user, 04-11-2026; head and front legs turned
   // back so they keep their way)
@@ -5561,14 +5803,22 @@ function petHop(m, dt, on, g) { if (m.walkW || m.sitW > .02) on = false; if (!m.
 // (sitting on its hind legs - the user, 04-11-2026 - body tipped up, front legs straight down, hind legs folded on the
 // floor, tail on the floor behind. During a kolbøtte, and when it has stood still a while)
 const PET_SIT = { tip: .72, thigh: -.5, shin: 2.3, foot: -2.35, front: .72, y: -.07, z: .14, tail: .55 };
-function petSit(m, dt, want, g) { if (!want && !m.sitW) return; m.sitW += ((want ? 1 : 0) - m.sitW) * Math.min(1, dt * (want ? 3.5 : 8)); if (!want && m.sitW < .02) { m.sitW = 0; for (const e of [...m.rear, ...m.front].flat()) e.b.quaternion.copy(e.rest); m.group.rotation.x = 0; m.group.position.set(0, 0, 0); return; }
-  const w = m.sitW * m.sitW * (3 - 2 * m.sitW), S = { ...PET_SIT, tip: m.sitTip ?? PET_SIT.tip, front: m.sitTip ?? PET_SIT.front }; g.updateWorldMatrix(true, false); petSide.set(1, 0, 0).transformDirection(g.matrixWorld); m.group.rotation.x = -S.tip * w; m.group.position.set(0, (m.sitY ?? S.y) * w, S.z * w); m.group.updateMatrixWorld(true);
-  for (const [a, b, c] of m.rear) { for (const e of [a, b, c]) e.b.quaternion.copy(e.rest); const f = m.sitLeg ?? 1; petBend(a, petSide, S.thigh * w * f); petBend(b, petSide, S.shin * w * f); petBend(c, petSide, S.foot * w * f * (m.sitFoot ?? 1)); }
-  for (const [a, b, c] of m.front) { for (const e of [a, b, c]) e.b.quaternion.copy(e.rest); petBend(a, petSide, S.front * w); }
-  petBend(m.head, petSide, S.tip * w); m.tail.forEach(e => petBend(e, petSide, S.tail * w * .5)); }
+// (lying down in the basket - the owner, 4-12-2026: it sits down in it first, and just after lies down. Body level and low,
+// the hind legs folded under it, the front legs stretched forward on the cushion, the head low between them. m.lieW from 0 to 1
+// takes it from the sitting to the lying - see petSit)
+// (eating and drinking with the nose right down in the bowl - the owner, 4-12-2026: it stood looking down into it and the
+// bone just went. Closer to the bowl, the chest and head bent further down, the front legs bent a little)
+const PET_EAT = { d: .38, chest: .45, head: 1.1, pitch: .25, drop: .12, fa: .6, fb: -1.7, ra: -.25, rb: 0 }, PET_EAT_KIND = { 'dyr-kanin': { d: .55, pitch: .35, drop: .15, fa: .75, fb: -2, ra: -.35, chest: .5, head: 1.3 } }, petEat = () => ({ ...PET_EAT, ...PET_EAT_KIND[petNow] });
+const PET_PAW = { a: -2.2, b: 1.6 };
+const PET_LIE = { thigh: -.9, shin: 2.4, foot: -1.9, fa: -1.3, fb: .6, fc: .5, y: -.8, head: .35, tail: .2 };
+function petSit(m, dt, want, g) { const L = m.lieW || 0; if (L > .01) want = true; if (!want && !m.sitW) return; m.sitW += ((want ? 1 : 0) - m.sitW) * Math.min(1, dt * (want ? 3.5 : 8)); if (!want && m.sitW < .02) { m.sitW = 0; for (const e of [...m.rear, ...m.front].flat()) e.b.quaternion.copy(e.rest); m.group.rotation.x = 0; m.group.position.set(0, 0, 0); return; }
+  const w = m.sitW * m.sitW * (3 - 2 * m.sitW), S = { ...PET_SIT, tip: m.sitTip ?? PET_SIT.tip, front: m.sitTip ?? PET_SIT.front }; g.updateWorldMatrix(true, false); petSide.set(1, 0, 0).transformDirection(g.matrixWorld); const ws = w * (1 - L), Z = PET_LIE; m.group.rotation.x = -S.tip * ws; m.group.position.set(0, (m.sitY ?? S.y) * ws + Z.y * m.legH * L, S.z * ws); m.group.updateMatrixWorld(true);
+  for (const [a, b, c] of m.rear) { for (const e of [a, b, c]) e.b.quaternion.copy(e.rest); const f = m.sitLeg ?? 1; petBend(a, petSide, S.thigh * ws * f + Z.thigh * L); petBend(b, petSide, S.shin * ws * f + Z.shin * L); petBend(c, petSide, S.foot * ws * f * (m.sitFoot ?? 1) + Z.foot * L); }
+  for (const [a, b, c] of m.front) { for (const e of [a, b, c]) e.b.quaternion.copy(e.rest); petBend(a, petSide, S.front * ws + Z.fa * L); petBend(b, petSide, Z.fb * L); petBend(c, petSide, Z.fc * L); }
+  petBend(m.head, petSide, S.tip * ws + Z.head * L); m.tail.forEach(e => petBend(e, petSide, S.tail * ws * .5 + Z.tail * L)); }
 // (the walk fades in when it moves. Standing still it looks about and swishes its tail - its own bones turned about the
 // world's up - and only then, for the walk's mixer leaves a bone alone when the walk has nothing new to say)
-function petModelTick(m, dt, moving, running, t) { m.idle += ((!moving && !m.walkW ? 1 : 0) - m.idle) * Math.min(1, dt * (moving ? 12 : 2)); m.walkW += ((moving && m.idle < .03 && !m.hopping && m.sitW < .02 ? 1 : 0) - m.walkW) * Math.min(1, dt * 8); if (m.walkW < .01 && !moving) m.walkW = 0;
+function petModelTick(m, dt, moving, running, t) { m.idle += ((!moving && !m.walkW ? 1 : 0) - m.idle) * Math.min(1, dt * (moving ? 12 : 2)); m.walkW += ((moving && m.idle < .03 && !m.hopping && !m.posed && m.sitW < .02 ? 1 : 0) - m.walkW) * Math.min(1, dt * 8); if (m.walkW < .01 && !moving) m.walkW = 0;
   m.walk.setEffectiveWeight(m.walkW); m.mixer.update(dt * (running ? 1.8 : 1.1)); if (m.walkW) return;
   // (the head's turn is kept for last, see petTick, so it turns on the neck as it is held then - it rolled; less on a short neck)
   m.headYaw = Math.sin(t * .7) * (m.headTurn ?? .3) * m.idle; m.swing.forEach(({ b, rest }, i) => { if (!i) { b.quaternion.copy(rest); return; } const a = Math.sin(t * 5 - i * .6) * .22 * m.idle; b.parent.getWorldQuaternion(petQ); b.quaternion.copy(rest).premultiply(petQ2.copy(petQ).invert().multiply(new THREE.Quaternion().setFromAxisAngle(petUp, a)).multiply(petQ)); }); }
@@ -5576,31 +5826,167 @@ const petAt = new THREE.Vector3();
 // (each moment: to its place beside the figure - a place of its own in each game - legs going when it moves)
 // (outside the games it keeps to where the figure stands, not to its hips - the user, 04-11-2026: a kolbøtte's hips moving
 // about sent it walking and turning)
-function petTick(dt) { if (!pet) { if (bowl) bowl.visible = false; if (ball) ball.visible = false; petJob.kind = ''; return; } const hb = bone('Hips'), g = pet.group, mode = game.on ? game.mode : ''; if (!hb) return; (mode ? hb : holder).getWorldPosition(petAt);
+function petTick(dt) { leashWant = null; if (!pet) { for (const o of [bowl, water, bed, leash, leashLoop, zzz, ...Object.values(throwMesh)]) if (o) o.visible = false; petJob.kind = ''; return; } const hb = bone('Hips'), g = pet.group, mode = game.on ? game.mode : ''; if (!hb) return; (mode ? hb : holder).getWorldPosition(petAt);
   // (it runs along when the figure runs on the spot. It stands on the figure's right: the kolbøtte reaches far out to the
   // other side - it rolled over the cat - and during one it goes a little further off and sits looking on; the user, 04-11-2026)
   const rolling = !mode && MOVES.kolboette.some(m => m[0] === anim), runMove = !mode && MOVES.loeb.some(m => m[0] === anim);
   // (the things: the collar with it everywhere; the bowl and the ball by the figure outside the games, and its errands to them)
-  const hasBowl = petToys.includes('dyr-skaal'), hasBall = petToys.includes('dyr-bold'), toysOut = !mode && holder.visible && !rolling && [...MOVES.staa, ...MOVES.vink].some(m => m[0] === anim); if (pet.collar) pet.collar.visible = petToys.includes('dyr-halsbaand'); if (hasBowl && !bowl) { bowl = makeBowl(); bowl.position.set(toyBowl.x, 0, toyBowl.z); } if (hasBall && !ball) { ball = makePetBall(); ball.position.set(toyRest.x, .11, toyRest.z); } if (bowl) bowl.visible = hasBowl && toysOut; if (ball) ball.visible = hasBall && toysOut; if (!toysOut || runMove) { if (petJob.kind === 'ball') ball?.position.set(toyRest.x, .11, toyRest.z); petJob.kind = ''; } if (!hasBowl && petJob.kind === 'eat' || !hasBall && petJob.kind === 'ball') petJob.kind = '';
+  const hasBowl = petToys.includes('dyr-skaal'), hasWater = petToys.includes('dyr-vand'), hasBed = petToys.includes('dyr-kurv'), toysOut = !mode && holder.visible && !rolling && ([...MOVES.staa, ...MOVES.vink].some(m => m[0] === anim) || anim === PAT.id); if (pet.collar) pet.collar.visible = petToys.includes('dyr-halsbaand') || petToys.includes('dyr-snor');
+  if (hasBowl && !bowl) { bowl = makeBowl(); bowl.position.set(toyBowl.x, 0, toyBowl.z); } if (bowl) bowl.visible = hasBowl && toysOut;
+  if (hasWater && !water) { water = makeWaterBowl(); water.position.set(toyWater.x, 0, toyWater.z); } if (water) water.visible = hasWater && toysOut;
+  if (hasBed && !bed) { bed = makeBed(); bed.position.set(toyBed.x, 0, toyBed.z); bed.rotation.y = .5; } if (bed) bed.visible = hasBed && toysOut;
+  for (const [n, T] of Object.entries(THROWS)) { const on = petToys.includes(n); if (on && !throwMesh[n]) { throwMesh[n] = T.make(); throwHome(n); } if (throwMesh[n]) throwMesh[n].visible = on && toysOut; }
+  if (!toysOut || runMove) { if (petJob.kind === 'ball') throwHome(petJob.toy); petJob.kind = ''; }
+  if ({ eat: !hasBowl, drink: !hasWater, sleep: !hasBed, ball: !petToys.includes(petJob.toy) }[petJob.kind]) { if (petJob.kind === 'ball') throwHome(petJob.toy); petJob.kind = ''; }
   let behind = mode === 'sea' ? -Math.sign(Math.sin(game.rotY ?? 0)) || -1 : 1, [ox, oz, face] = { '': rolling ? [-.88, .15, .45] : [-.62, .5, .5], side: [pet.model ? -.73 : -.9, .35, Math.PI / 2], back: [.75, .35, Math.PI], front: [.75, -.15, 0], skate: [0, 1.25, Math.PI], sea: [behind * 1, .2, null], island: [-.75, .5, null], hide: [.85, .5, 0], pk: [-.8, .3, Math.PI], klok: [-.8, .4, .4], navn: [-.8, .4, .4] }[mode] ?? [.62, .5, .5];
   const running = runMove || ['side', 'back', 'front', 'skate', 'snow'].includes(mode), floorY = mode === 'sea' ? petAt.y - .45 : 0; let tx = petAt.x + ox, tz = petAt.z + oz; const J = petJob;
-  if (J.kind === 'eat') { tx = toyBowl.x + .1; tz = toyBowl.z - .3; face = Math.atan2(toyBowl.x - tx, toyBowl.z - tz); }
-  else if (J.kind === 'ball') { if (J.flying > 0) { J.flying -= dt; const u = 1 - Math.max(0, J.flying) / .55; ball.position.set(J.from.x + (J.bx - J.from.x) * u, .11 + Math.sin(u * Math.PI) * .45, J.from.z + (J.bz - J.from.z) * u); ball.rotation.x += dt * 12; tx = J.bx; tz = J.bz; } else if (J.t === 0) { tx = J.bx; tz = J.bz; if (Math.hypot(g.position.x - tx, g.position.z - tz) < .3) { J.t = 1; sfx('ding'); } } else { tx = toyRest.x; tz = toyRest.z - .3; const fx = Math.sin(pet.face), fz = Math.cos(pet.face); ball.position.set(g.position.x + fx * .36, .11, g.position.z + fz * .36); if (Math.hypot(g.position.x - tx, g.position.z - tz) < .1) { J.kind = ''; ball.position.set(toyRest.x, .11, toyRest.z); } } }
+  if (J.kind === 'eat') { tx = toyBowl.x + petEat().d / 3; tz = toyBowl.z - petEat().d; face = Math.atan2(toyBowl.x - tx, toyBowl.z - tz); }
+  else if (J.kind === 'drink') { tx = toyWater.x + petEat().d / 3; tz = toyWater.z - petEat().d; face = Math.atan2(toyWater.x - tx, toyWater.z - tz); }
+  else if (J.kind === 'sleep') { tx = toyBed.x; tz = toyBed.z; face = .5; }
+  else if (J.kind === 'pat') { const p = patSpot(); tx = p.x; tz = p.z; face = p.face; }
+  // (fetch - the owner, 4-12-2026: it runs to the toy, puts its head down and picks it up in its mouth, trots back to the
+  // figure, stands a little with it in its mouth and drops it at the figure's feet. The cat pats the yarn about with its
+  // paw instead, three times; the dog jumps up and catches the frisbee in the air)
+  else if (J.kind === 'ball') { const tm = throwMesh[J.toy], T = THROWS[J.toy], fly = J.fly || .55, reach = pet.model ? pet.model.mouthF : .3; J.jy = 0;
+    if (J.flying > 0) { J.flying -= dt; const u = 1 - Math.max(0, J.flying) / fly; tm.position.set(J.from.x + (J.bx - J.from.x) * u, T.y + Math.sin(u * Math.PI) * (T.flat ? .75 : .45), J.from.z + (J.bz - J.from.z) * u); if (T.flat) tm.rotation.y += dt * 14; else tm.rotation.x += dt * 12; tx = J.bx; tz = J.bz;
+      if (J.catch && u > .62 && Math.hypot(g.position.x - J.bx, g.position.z - J.bz) < .5) { J.flying = 0; J.ph = 'jump'; J.t = 0; J.held = true; sfx('ding'); }
+      else if (J.flying <= 0) { J.ph = J.toy === 'dyr-garn' && petNow === 'dyr-kat' && pet.model ? 'bat' : 'go'; J.n = 3; J.t = 0; } }
+    else if (J.ph === 'go' || J.ph === 'bat') { const dx = tm.position.x - g.position.x, dz = tm.position.z - g.position.z, d = Math.hypot(dx, dz) || 1, r = J.ph === 'bat' ? reach * .85 : reach; tx = tm.position.x - dx / d * r; tz = tm.position.z - dz / d * r; face = Math.atan2(dx, dz);
+      if (Math.hypot(g.position.x - tx, g.position.z - tz) < .07 && !tm.userData.vx && !tm.userData.vz && Math.abs(Math.atan2(Math.sin(face - pet.face), Math.cos(face - pet.face))) < .25) { J.ph = J.ph === 'go' ? 'pick' : 'swipe'; J.t = 0; J.hit = false; } }
+    else if (J.ph === 'pick') { tx = g.position.x; tz = g.position.z; const fp = J.floor || tm.position; face = Math.atan2(fp.x - g.position.x, fp.z - g.position.z); /* (facing the toy while it bends down for it - the owner, 4-12-2026: the yarn jumped to its mouth; it had stopped with its back to it) */ J.t += dt; if (!J.floor) J.floor = tm.position.clone(); if (J.t > 1.1) { J.ph = 'carry'; J.t = 0; J.held = true; J.floor = null; sfx('ding'); } }
+    else if (J.ph === 'swipe') { tx = g.position.x; tz = g.position.z; face = null; J.t += dt; J.paw = Math.sin(Math.PI * Math.min(1, J.t / .45));
+      if (J.t > .22 && !J.hit) { J.hit = true; const a = pet.face + (Math.random() - .5) * 1.4, v = .9 + Math.random() * .5; tm.userData.vx = Math.sin(a) * v; tm.userData.vz = Math.cos(a) * v; sfx('boing'); }
+      if (J.t > .7) { J.paw = 0; if (--J.n > 0) J.ph = 'bat'; else { J.kind = ''; J.wait = Math.max(J.wait, 10); } } }
+    else if (J.ph === 'jump') { tx = J.bx; tz = J.bz; J.t += dt; if (J.t > .75) { J.ph = 'carry'; J.t = 0; } }
+    else if (J.ph === 'carry' || J.ph === 'hold') { const far = reach + T.hold[0] + FETCH.clear, a = FETCH.turn[J.toy] || 0, dx = FETCH.dir.x * Math.cos(a) + FETCH.dir.z * Math.sin(a), dz = FETCH.dir.z * Math.cos(a) - FETCH.dir.x * Math.sin(a); tx = petAt.x + dx * far; tz = petAt.z + dz * far; face = Math.atan2(petAt.x - tx, petAt.z - tz); if (J.ph === 'hold') { J.t += dt; if (J.t > 1.8) { J.ph = 'drop'; J.held = false; tm.scale.setScalar(1); if (T.flat) tm.rotation.set(0, 0, 0); } } else if (Math.hypot(g.position.x - tx, g.position.z - tz) < .07) { J.ph = 'hold'; J.t = 0; } }
+    else if (J.ph === 'drop') { tm.position.y = Math.max(T.y, tm.position.y - dt * 2.2); if (tm.position.y <= T.y) { J.kind = ''; J.wait = Math.max(J.wait, 10); } }
+    else { tx = J.bx; tz = J.bz; } }
   g.visible = holder.visible && mode !== 'sea' && mode !== 'space' && mode !== 'skate' && mode !== 'snow' && mode !== 'skihop' && mode !== 'cypher' && mode !== 'studio' && mode !== 'pk' && !(mode === 'hide' && !il.rig.visible); // (not in the sea - the user, 04-11-2026)
-  if (pet.snap) { g.position.set(tx, floorY, tz); pet.snap = false; } const x0 = g.position.x, z0 = g.position.z, k = 1 - Math.exp(-dt * (running ? 9 : J.kind === 'ball' ? (J.t ? 2.6 : 5) : 3.2)); g.position.x += (tx - x0) * k; g.position.z += (tz - z0) * k; pet.y = (pet.y ?? floorY) + (floorY - (pet.y ?? floorY)) * k;
+  if (pet.snap) { g.position.set(tx, floorY, tz); pet.snap = false; } const x0 = g.position.x, z0 = g.position.z, k = 1 - Math.exp(-dt * (running ? 9 : J.kind === 'ball' ? (/^(carry|hold)$/.test(J.ph) ? 2.6 : 5) : 3.2)); g.position.x += (tx - x0) * k; g.position.z += (tz - z0) * k; pet.y = (pet.y ?? floorY) + (floorY - (pet.y ?? floorY)) * k; bedHopTick(g, dt, tx, tz, x0, z0); if (pet.bh) { g.position.x = pet.bh.p < .3 ? x0 : g.position.x; g.position.z = pet.bh.p < .3 ? z0 : g.position.z; }
   const vx = g.position.x - x0, vz = g.position.z - z0, speed = dt ? Math.hypot(vx, vz) / dt : 0, moving = running || speed > .35, t = performance.now() / 1000;
-  const faceTo = !running && speed > .35 ? Math.atan2(vx, vz) : face ?? pet.face; let d = faceTo - pet.face; d = Math.atan2(Math.sin(d), Math.cos(d)); pet.face += d * Math.min(1, dt * 7); g.rotation.y = pet.face;
+  const faceTo = pet.bh ? pet.bh.face : J.kind === 'ball' && J.ph === 'jump' ? pet.face : !running && speed > .35 ? Math.atan2(vx, vz) : face ?? pet.face; let d = faceTo - pet.face; d = Math.atan2(Math.sin(d), Math.cos(d)); pet.face += d * Math.min(1, dt * 7); g.rotation.y = pet.face;
   pet.walk += ((moving ? 1 : 0) - pet.walk) * Math.min(1, dt * 8); pet.t += dt * (running ? 13 : 9); pet.legs.forEach((l, i) => { l.rotation.x = Math.sin(pet.t + (i === 0 || i === 3 ? 0 : Math.PI)) * .75 * pet.walk; });
   if (pet.model) petModelTick(pet.model, dt, moving, running, t);
+  // (the basket hop's and the frisbee jump's legs, over the walk's)
+  let poseY = 0; if (pet.model && pet.bh) poseY = petHopPose(pet.model, pet.bh.p, g); if (pet.model && J.kind === 'ball' && J.ph === 'jump') { pet.model.posed = true; poseY = petHopPose(pet.model, .28 + .72 * Math.min(1, J.t / .75), g) * 1.1; J.jumped = true; } else if (J.jumped && pet.model) { J.jumped = false; pet.model.posed = false; petHopRest(pet.model); }
   pet.tail.rotation.y = Math.sin(t * (moving ? 15 : 6)) * .5; pet.tail.rotation.x = -.5; pet.head.rotation.x = Math.sin(t * 2) * .05 + (moving ? Math.sin(pet.t * 2) * .05 : 0); pet.head.rotation.y = moving ? 0 : Math.sin(t * .7) * .3;
   // (a little hop in the cheers and dances - and while running; in the water bobbing)
   const happy = (typeof game.cheer === 'number' && game.cheer > 0) || MOVES.jubel.some(m => m[0] === anim) || MOVES.hop.some(m => m[0] === anim) || isDance(anim) || md.on, catHop = pet.model ? petHop(pet.model, dt, happy && !moving, g) : 0;
   // (it goes to the bowl by itself now and then when standing still, eats a while with its head down, and goes back)
-  const near = !moving && Math.hypot(g.position.x - tx, g.position.z - tz) < .08; pet.still = !moving && !happy && !J.kind ? (pet.still || 0) + dt : 0; J.wait -= dt; if (hasBowl && toysOut && !J.kind && !happy && pet.still > 2.5 && J.wait <= 0) { J.kind = 'eat'; J.t = 0; }
-  if (J.kind === 'eat' && near) { J.t += dt; if (J.t > 4.5) { J.kind = ''; J.wait = 22; } } J.eat += ((J.kind === 'eat' && near ? 1 : 0) - J.eat) * Math.min(1, dt * 5);
-  if (pet.model) { const m = pet.model, quiet = !moving && !happy && !m.hopping && !m.walkW && !J.kind; m.still = quiet ? m.still + dt : 0; petSit(m, dt, quiet && (rolling || m.still > 6), g); if (J.eat > .01 && !m.walkW && !m.hopping) { g.updateWorldMatrix(true, false); petSide.set(1, 0, 0).transformDirection(g.matrixWorld); m.chest.b.quaternion.copy(m.chest.rest); petBend(m.chest, petSide, .3 * J.eat); petBend(m.head, petSide, .95 * J.eat); J.bent = true; } else if (J.bent && !m.hopping) { m.chest.b.quaternion.copy(m.chest.rest); J.bent = false; } if (!m.walkW && m.headYaw) petBend(m.head, petUp, m.headYaw); }
+  const near = !moving && Math.hypot(g.position.x - tx, g.position.z - tz) < .08; pet.still = !moving && !happy && !J.kind ? (pet.still || 0) + dt : 0; J.wait -= dt; if (toysOut && !J.kind && !happy && pet.still > 2.5 && J.wait <= 0) { const can = [hasBowl && 'eat', hasWater && 'drink', hasBed && 'sleep'].filter(Boolean); if (can.length) { J.kind = can[Math.floor(Math.random() * can.length)]; J.t = 0; } }
+  if (J.kind && J.kind !== 'ball' && near) { J.t += dt; if (J.t > { eat: 4.5, drink: 3.5, sleep: 10 }[J.kind]) { J.kind = ''; J.wait = 22; } } J.eat += ((/^(eat|drink)$/.test(J.kind) && near || J.kind === 'ball' && J.ph === 'pick' ? 1 : 0) - J.eat) * Math.min(1, dt * 5); J.zz += ((J.kind === 'sleep' && near ? 1 : 0) - J.zz) * Math.min(1, dt * 2.5);
+  if (bowl) bowlFood(bowl, petNow, dt, J.kind === 'eat' && near); if (water) { const u = water.userData; u.fill = Math.min(1, Math.max(.3, u.fill + (J.kind === 'drink' && near ? -dt / 6 : dt / 40))); u.w.position.y = .028 + .044 * u.fill; }
+  if (pet.model) { const m = pet.model, quiet = !moving && !happy && !m.hopping && !m.walkW && !J.kind; m.still = quiet ? m.still + dt : 0; m.lieW = (m.lieW || 0) + ((J.kind === 'sleep' && near && J.t > 1.4 ? 1 : 0) - (m.lieW || 0)) * Math.min(1, dt * 1.6); if (m.lieW < .005) m.lieW = 0; if (m.lids) m.lids.visible = m.lieW > .8 && J.zz > .3; petSit(m, dt, quiet && (rolling || m.still > 6) || J.zz > .05, g); if (J.eat > .01 && !m.walkW && !m.hopping) { g.updateWorldMatrix(true, false); petSide.set(1, 0, 0).transformDirection(g.matrixWorld); m.chest.b.quaternion.copy(m.chest.rest); petBend(m.chest, petSide, petEat().chest * J.eat); petBend(m.head, petSide, petEat().head * J.eat); if (m.sitW < .02) { m.group.rotation.x = petEat().pitch * J.eat; m.group.position.y = -petEat().drop * m.legH * J.eat; for (const [a, b] of m.rear) { a.b.quaternion.copy(a.rest); b.b.quaternion.copy(b.rest); petBend(a, petSide, petEat().ra * J.eat); petBend(b, petSide, petEat().rb * J.eat); } } if (m.sitW < .02) for (const [a, b] of m.front) { a.b.quaternion.copy(a.rest); b.b.quaternion.copy(b.rest); petBend(a, petSide, petEat().fa * J.eat); petBend(b, petSide, petEat().fb * J.eat); } J.bent = true; } else if (J.bent && !m.hopping) { m.chest.b.quaternion.copy(m.chest.rest); if (m.sitW < .02) { for (const [a, b] of [...m.front, ...m.rear]) { a.b.quaternion.copy(a.rest); b.b.quaternion.copy(b.rest); } m.group.rotation.x = 0; m.group.position.y = 0; } J.bent = false; } if (!m.walkW && m.headYaw) petBend(m.head, petUp, m.headYaw);
+    // (the cat's paw pat: the front paw lifted forward and down onto the yarn; the dog's jump: nose up in the air)
+    if (J.paw > .01) { g.updateWorldMatrix(true, false); petSide.set(1, 0, 0).transformDirection(g.matrixWorld); const [a, b] = m.front[1]; a.b.quaternion.copy(a.rest); b.b.quaternion.copy(b.rest); petBend(a, petSide, PET_PAW.a * J.paw); petBend(b, petSide, PET_PAW.b * J.paw); J.pawBent = true; } else if (J.pawBent) { const [a, b] = m.front[1]; a.b.quaternion.copy(a.rest); b.b.quaternion.copy(b.rest); J.pawBent = false; }
+ }
   else pet.head.rotation.x += .85 * J.eat;
-  g.position.y = pet.y + (mode === 'sea' ? Math.sin(t * 2) * .05 : pet.model?.hopping ? catHop : happy ? Math.abs(Math.sin(t * 6)) * .2 : running ? Math.abs(Math.sin(pet.t)) * .06 : 0); }
+  g.position.y = pet.y + bedLift(g, dt) + poseY + (mode === 'sea' ? Math.sin(t * 2) * .05 : pet.model?.hopping ? catHop : happy ? Math.abs(Math.sin(t * 6)) * .2 : running ? Math.abs(Math.sin(pet.t)) * .06 : 0);
+  if (J.kind === 'ball' && throwMesh[J.toy] && (J.held || J.floor)) { g.updateMatrixWorld(true); const tm = throwMesh[J.toy]; toyInMouth(tm, THROWS[J.toy]);
+    // (picking it up: it stays on the floor while the head goes down, then rises with the mouth - the owner, 4-12-2026: it jumped into the mouth)
+    if (J.floor) { const u = Math.max(0, Math.min(1, (J.t - .55) / .45)), e = u * u * (3 - 2 * u); tm.position.lerpVectors(J.floor, tm.position, e); if (e < .5) tm.scale.setScalar(1 + (tm.scale.x - 1) * e * 2), tm.rotation.set(0, 0, 0); } } if (throwMesh['dyr-garn']) yarnRoll(throwMesh['dyr-garn'], THROWS['dyr-garn'], dt, petAt);
+  if (pet.model) collarFollow(pet.model.collar); leashWant = [petToys.includes('dyr-snor') && !rolling, g]; zzzTick(J.zz, g, t); }
+// ---- LC-009 del 2 (06-12-2026): hug og klap dyret. A tap on the pet outside the games: the figure turns towards it, goes
+// down on its heels and pats it on the head with its right hand (Mixamo's "Petting Animal" with the animal's size at 0 -
+// it crouches all the way down), and gets up again; the pet comes to stand with its head under the hand, facing the
+// figure, and stays still till it is over. Then the movement from before goes on ----
+// Overhaled 06-12-2026 (the owner: the pet was not where the hand came down - sitting in the basket, the hand patting the
+// air; too near, the hand went through its head; and with the picture turned it did not fit). Now:
+// - the figure turns to the side the one playing sees from the side - from where the camera is now - left or right, the
+//   one nearer the pet whose spot is free of the basket and the bowls; the spot is worked out once and the pet walks to it
+//   (out of the basket first, if it lay there);
+// - the figure waits, standing, till the pet stands there (at most 5 s, else it is given up), and only then goes down;
+// - while it pats, the right arm is turned a little at the shoulder so the palm lies on top of the pet's head, found by a
+//   ray down onto the pet - wherever the head is, and however tall the pet ('patArm').
+// (turn: the figure's turn from facing the camera - near a quarter, so it is seen from the side; face: the pet's way
+// against the figure's - it looks out at the one playing; hand: where the right hand pats in the figure's own place,
+// measured on the movement 2.5-9.5 s; speed: the movement a little quicker than Mixamo's 11.5 s; wait: the standing
+// moment the movement is held at while the pet comes; pat: the part of it where the hand is on the head, eased in and
+// out; reach: how far the palm may stroke from the head's middle; lift: the palm's thickness over the fur)
+const PAT = { id: 'klap-dyr', turn: .9, face: .75, hand: [-.25, .85], speed: 1.15, wait: .6, pat: [1.2, 1.9, 9.4, 10.1], reach: .07, lift: .035, maxWait: 5,
+  crown: .03, back: .55, cycle: 3.6, headT: 1.2, patUp: .035, retUp: .07, backLift: .05, ikLim: 2.4 }; // (ikLim: how much more the shoulder may turn than the arm IK's own limit - the stroke reaches out along the back)
+// (the owner, 7-12-2026: the hand stuck out over the forehead - and could it stroke down the back too? Now the hand goes
+// by turns: two pats on the crown (crown: how far behind the head's middle), then one long stroke from the crown down the
+// back to back * headF behind the pet's middle, lifted (retUp) on the way back; cycle: clip seconds for one round, headT
+// of it the pats, patUp how high the hand lifts between pats)
+const pat = { on: false, turn: 0, turnTo: 0, back: 'staa', headF: .2, spot: null, ready: false, waitT: 0 }, patV = new THREE.Vector3(), patV2 = new THREE.Vector3(), patV3 = new THREE.Vector3(), patRay = new THREE.Raycaster();
+// (the spot for a turn of the figure a (its facing, world): the pet's head under the hand)
+function patSpotFor(a) { const c = Math.cos(a), s = Math.sin(a), [hx, hz] = PAT.hand, wx = hx * c + hz * s, wz = -hx * s + hz * c, face = a + PAT.face;
+  return { x: petAt.x + wx - Math.sin(face) * pat.headF, z: petAt.z + wz - Math.cos(face) * pat.headF, face, a }; }
+// (free: not in or by the basket, not on a bowl)
+function patFree(p) { if (bed?.visible) { bed.updateMatrixWorld(); bed.worldToLocal(patV.set(p.x, 0, p.z)); if (Math.hypot(patV.x / .35, patV.z / (.35 * 1.25)) < 1.45) return false; }
+  for (const [o, q] of [[bowl, toyBowl], [water, toyWater]]) if (o?.visible && Math.hypot(p.x - q.x, p.z - q.z) < .45) return false; return true; }
+function patSpot() { return pat.spot; }
+async function patStart() { if (pat.on || game.on || !pet?.model || !glb || !holder.visible || md.on || ![...MOVES.staa, ...MOVES.vink].some(m => m[0] === anim)) return;
+  const back = anim, a = await loadMove(PAT.id); if (!a || game.on || anim !== back || !pet?.model) return;
+  if (spin) document.getElementById('spin').click(); // (not while it goes round by itself)
+  // (how far the head is in front of the pet's middle - measured now, as it stands)
+  const g = pet.group; g.updateWorldMatrix(true, true); pet.model.head.b.getWorldPosition(patV); pat.headF = Math.max(.05, (patV.x - g.position.x) * Math.sin(pet.face) + (patV.z - g.position.z) * Math.cos(pet.face));
+  // (the side: facing the camera turned a quarter left or right, and a little more or less if that spot is taken)
+  holder.getWorldPosition(petAt); const cam = Math.atan2(camera.position.x - petAt.x, camera.position.z - petAt.z), from = [g.position.x, g.position.z];
+  let best = null, bd = 1e9; for (const side of [-1, 1]) for (const extra of [0, .35, -.35, .7]) { const p = patSpotFor(cam + side * (PAT.turn + extra)); if (!patFree(p)) continue; const d = Math.hypot(p.x - from[0], p.z - from[1]) + Math.abs(extra) * .6; if (d < bd) { bd = d; best = p; } }
+  if (!best) return; pat.spot = best; let tt = best.a - spinAngle; pat.turnTo = Math.atan2(Math.sin(tt), Math.cos(tt));
+  if (petJob.kind === 'ball') throwHome(petJob.toy); petJob.kind = 'pat'; pat.on = true; pat.ready = false; pat.waitT = 0; pat.fur = []; pat.kMax = null; pat.kMin = null; pat.back = back; anim = PAT.id;
+  Object.values(glbActions).forEach(x => x !== a && x.fadeOut(.3)); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.reset(); a.time = 0; a.timeScale = 1; a.fadeIn(.3).play(); sfx('ding'); }
+const patEnd = back => { pat.on = false; pat.spot = null; if (petJob.kind === 'pat') petJob.kind = ''; if (back) playMove(pat.back); };
+// (each frame: waiting for the pet, then the movement; done when it is over, or when something else was chosen; the turn there and back)
+function patTick(dt) { const a = glbActions[PAT.id];
+  if (pat.on) { if (anim !== PAT.id || game.on || !pet) patEnd(false);
+    // (the pet sent off to drink, eat or sleep - a tap on its bowl or basket - while it is patted: the figure gets up again
+    // instead of patting the air - the owner, 7-12-2026)
+    else if (petJob.kind !== 'pat') patEnd(true);
+    else if (!pat.ready) { pat.waitT += dt; const g = pet.group, s = pat.spot, there = Math.hypot(g.position.x - s.x, g.position.z - s.z) < .07 && !pet.bh && (pet.model?.lieW || 0) < .1, d = Math.atan2(Math.sin(s.face - pet.face), Math.cos(s.face - pet.face));
+      if (a.time > PAT.wait) { a.time = PAT.wait; a.timeScale = 0; }
+      if (there && Math.abs(d) < .2 && Math.abs(pat.turn - pat.turnTo) < .1) { pat.ready = true; a.timeScale = PAT.speed; } else if (pat.waitT > PAT.maxWait) patEnd(true); }
+    else if (!a.isRunning() || a.time > a.getClip().duration - .05) patEnd(true); }
+  const t = pat.on && a ? a.time / a.getClip().duration : 1, want = pat.on && t < .9 ? pat.turnTo : 0; let d = want - pat.turn; pat.turn += d * Math.min(1, dt * 3); if (!pat.on && Math.abs(pat.turn) < .001) pat.turn = 0; return pat.turn; }
+// (the palm onto the head: the upper arm turned at the shoulder - up or down, and round - so the palm comes to lie on the
+// pet's head, a little stroke to and fro left in it; eased in as the hand comes down and out as it goes up)
+function patArm() { if (!pat.on || !pat.ready || !pet?.model) return; const a = glbActions[PAT.id], t = a.time, [t0, t1, t2, t3] = PAT.pat, ss = (x, y) => { const u = Math.max(0, Math.min(1, (t - x) / (y - x))); return u * u * (3 - 2 * u); }, w = ss(t0, t1) * (1 - ss(t2, t3)); if (w < .01) return;
+  const sh = bone('RightArm'), hand = bone('RightHand'), mid = bone('RightHandMiddle1'); if (!sh || !hand) return; glb.updateMatrixWorld(true);
+  const palm = () => { hand.getWorldPosition(patV); if (mid) { mid.getWorldPosition(patV2); patV.lerp(patV2, .6); } return patV; };
+  const head = pet.model.head.b.getWorldPosition(patV3); palm();
+  // (where: on the path from the crown down the back - pats on the crown, then a stroke down the back and back again)
+  const fw = new THREE.Vector3(Math.sin(pet.face), 0, Math.cos(pet.face)), crown = head.clone().addScaledVector(fw, -PAT.crown), tail = pet.group.position.clone().addScaledVector(fw, -pat.headF * PAT.back);
+  const c = Math.max(0, t - t1) % PAT.cycle; let k = 0, up = 0;
+  if (c < PAT.headT) up = Math.abs(Math.sin(c / PAT.headT * Math.PI * 2)) * PAT.patUp;
+  else { const r = (c - PAT.headT) / (PAT.cycle - PAT.headT); if (r < .7) { const q = r / .7; k = q * q * (3 - 2 * q); } else { const q = (r - .7) / .3; k = 1 - q * q * (3 - 2 * q); up = Math.sin(q * Math.PI) * PAT.retUp; } }
+  // (the fur's height along the path, found once by a ray down onto the pet - one point a frame while the hand pats the
+  // crown, as a ray on the pet's skinned body takes ~25 ms; the pet stands still meanwhile; 11 points, crown to back)
+  const P = (kk, v = new THREE.Vector3()) => v.set(crown.x + (tail.x - crown.x) * kk, 0, crown.z + (tail.z - crown.z) * kk);
+  if (pat.fur.length < 11) { P(pat.fur.length / 10, patV2); patRay.set(new THREE.Vector3(patV2.x, head.y + 1, patV2.z), new THREE.Vector3(0, -1, 0)); const hit = patRay.intersectObject(pet.model.group, true).find(h => h.object.isMesh && h.object.visible); pat.fur.push((hit ? hit.point.y : head.y + .06) + PAT.lift); }
+  const furAt = kk => { const n = pat.fur.length - 1, f = Math.min(kk * 10, n), i = Math.min(Math.floor(f), Math.max(0, n - 1)), u = f - i; const v = P(Math.min(kk, n / 10)); v.y = n > 0 ? pat.fur[i] + (pat.fur[i + 1] - pat.fur[i]) * u : pat.fur[0]; return v; };
+  // (no further down the back than the arm reaches - else the hand stops short and goes into the fur)
+  const fa = bone('RightForeArm'), sp = sh.getWorldPosition(new THREE.Vector3()), fp = fa?.getWorldPosition(new THREE.Vector3()), reach = fa ? (sp.distanceTo(fp) + fp.distanceTo(palm())) * .96 : 1;
+  // (the stroke only as far as the arm reaches all the way - not over a raised neck it cannot follow)
+  // (and the pats where the arm reaches too: a pet holding its head high has its crown out of reach of a child down in a
+  // squat - then the first place back towards the neck that it does reach; kMin/kMax found when the heights are all in)
+  if (pat.fur.length === 11 && pat.kMin == null) { pat.kMin = 0; for (let kk = 0; kk <= .6; kk += .05) if (furAt(kk).distanceTo(sp) <= reach) { pat.kMin = kk; break; } }
+  const k0 = pat.kMin || 0; if (k > 0) { if (pat.kMax == null) { pat.kMax = k0; for (let kk = k0 + .05; kk <= 1.001; kk += .05) { if (furAt(kk).distanceTo(sp) > reach) break; pat.kMax = kk; } } k = k0 + (pat.kMax - k0) * k; } else { pat.kMax = null; k = k0; }
+  let at = furAt(k); at.y += PAT.backLift * k; while (k > k0 && at.distanceTo(sp) > reach) { k = Math.max(k0, k - .02); at = furAt(k); at.y += PAT.backLift * k; } // (the shoulder moves with the movement: checked each frame)
+  while (up > 0 && patV2.set(at.x, at.y + up, at.z).distanceTo(sp) > reach) up = Math.max(0, up - .01); // (lifted no higher than the arm reaches)
+  const tx = at.x, tz = at.z, ty = at.y + up; // (backLift: a little higher down the back - the pet breathes and settles after its heights were found)
+  armIK('Right', new THREE.Vector3(tx, ty, tz), w, PAT.ikLim); }
+// (two-joint IK for an arm, side 'Left' or 'Right' - LC-009: the palm brought to a point, w how much (0-1). First the
+// elbow, bent or stretched so the palm is as far from the shoulder as the point - the shoulder alone cannot bring it nearer
+// or further; the law of cosines on the upper arm and the forearm-to-palm; then the shoulder turned round (about up) and
+// up or down (about the level line square to the arm); three times, as each turn moves the others a little; laid over the
+// movement like the other overlays, put back after the picture)
+const ikV = new THREE.Vector3(), ikV2 = new THREE.Vector3();
+function armIK(side, target, w, lim = 1) { const sh = bone(side + 'Arm'), el = bone(side + 'ForeArm'), hand = bone(side + 'Hand'), mid = bone(side + 'HandMiddle1'); if (!sh || !hand || w < .01) return; glb.updateMatrixWorld(true);
+  const palm = () => { hand.getWorldPosition(ikV); if (mid) { mid.getWorldPosition(ikV2); ikV.lerp(ikV2, .6); } return ikV; };
+  const S = sh.getWorldPosition(new THREE.Vector3()), want = target.clone().sub(S), r = new THREE.Vector3(); let sy = 0, sp = 0;
+  for (let k = 0; k < (lim > 1 ? 5 : 3); k++) { if (el) { const E = el.getWorldPosition(new THREE.Vector3()); palm(); const u = S.clone().sub(E), v = ikV.clone().sub(E), A = u.length(), B = v.length(), dw = Math.max(Math.abs(A - B) + .02, Math.min(A + B - .01, want.length()));
+      const now = u.angleTo(v), to = Math.acos(Math.max(-1, Math.min(1, (A * A + B * B - dw * dw) / (2 * A * B)))), n = u.clone().cross(v); if (n.lengthSq() > 1e-10) { turnBone(side + 'ForeArm', n.normalize(), Math.max(-.8, Math.min(.8, to - now)) * w); glb.updateMatrixWorld(true); } }
+    palm(); r.copy(ikV).sub(S); let yaw = Math.atan2(want.x, want.z) - Math.atan2(r.x, r.z); yaw = Math.max(-.7 * lim - sy, Math.min(.7 * lim - sy, Math.atan2(Math.sin(yaw), Math.cos(yaw)))) * w; sy += yaw; turnBone(side + 'Arm', petUp, yaw); glb.updateMatrixWorld(true);
+    palm(); r.copy(ikV).sub(S); let pitch = Math.asin(Math.max(-1, Math.min(1, want.y / want.length()))) - Math.asin(Math.max(-1, Math.min(1, r.y / r.length()))); pitch = Math.max(-.8 * lim - sp, Math.min(.8 * lim - sp, pitch)) * w; sp += pitch;
+    turnBone(side + 'Arm', r.clone().cross(petUp).normalize(), pitch); glb.updateMatrixWorld(true); } }
+// (a tap - not a drag - on the pet)
+{ let s = null; const ray = new THREE.Raycaster(), at = new THREE.Vector2();
+  renderer.domElement.addEventListener('pointerdown', e => { s = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+  renderer.domElement.addEventListener('pointerup', e => { const d = s; s = null; if (!d || game.on || !pet?.model || !pet.group.visible || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 10 || performance.now() - d.t > 450) return;
+    const r = renderer.domElement.getBoundingClientRect(); at.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(at, camera);
+    if (ray.intersectObject(pet.model.group, true).some(h => h.object.isMesh && h.object.visible)) patStart(); }); }
 // (a saved figure's dropped thing - the umbrella - becomes none)
 function setItem(name) { if (!ITEMS.some(i => i[0] === name)) name = ''; itemNow = name;
   // (in the game Bold and Fodbold are the balls rolling in - not one in the hand and one more in the game - and Ingen
@@ -5636,7 +6022,7 @@ function makeItem(kind) {
     add(ball(.03), pale, 0, .205, .058, 1.2, .9, .8, b); add(ball(.011), black, 0, .215, .085, 1.2, .9, .8, b);
     add(heart(.075, .02), mat('#E8384F', .3, '#E8384F'), 0, .1, .085, 1, 1, 1, b); propInto(b, 'ting-bamse.glb', .34); }
   // (the toys from Meshy: hanging from the fist as the teddy does, nothing in their place until they are fetched)
-  if (['dino', 'enhjoerning', 'dukke', 'bil'].includes(kind)) { const b = new THREE.Group(); g.add(b); b.position.set(-.05, kind === 'bil' ? -.2 : -.31, .02); propInto(b, `ting-${kind}.glb`, kind === 'bil' ? .14 : .34); }
+  if (['dino', 'enhjoerning', 'dukke', 'bil'].includes(kind)) { const b = new THREE.Group(); g.add(b); b.position.set(-.05, kind === 'bil' ? ITEM_FIT.car : -.31, kind === 'bil' ? -.02 : .02); propInto(b, `ting-${kind}.glb`, kind === 'bil' ? .14 : .34); it.inner = b; }
   if (kind === 'tryllestav') { add(stick(.008, .26), brown, 0, .06, 0); add(ball(.016), gold, 0, -.075, 0); add(stick(.013, .015), gold, 0, .19, 0);
     add(star(.07, .032, .022), mat('#FFC233', .3, '#FFC233'), 0, .26, 0);
     for (const [x, y, s] of [[.08, .33, .016], [.095, .27, .011]]) add(star(s, s * .4, .004), mat('#FFFFFF', .2), x, y, 0); }
@@ -5674,8 +6060,53 @@ function makeItem(kind) {
     const cloth = mat('#E8384F', .45, '#E8384F'); cloth.side = THREE.DoubleSide; add(new THREE.SphereGeometry(.45, 40, 10, 0, Math.PI * 2, 0, 1.05), cloth, 0, 0, 0, 1, .7, 1, top);
     add(ball(.014), brown, 0, .315, 0, 1, 1, 1, top); for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; add(ball(.011), brown, Math.cos(a) * .392, .7 * .45 * Math.cos(1.05), Math.sin(a) * .392, 1, 1, 1, top); }
     it.shaft = add(stick(.008, 1, 8), brown); const hook = add(new THREE.TorusGeometry(.03, .008, 8, 16, Math.PI), brown, .03, -.06, 0); hook.rotation.z = Math.PI; it.hook = hook; }
+  if (kind === 'bobler') { // (a bubble wand: a stick with a ring on top, the bubbles blown from it float off - see bubbleTick)
+    const pink = mat('#FF6FB1', .35, '#FF6FB1'); add(stick(.007, .24), pink, 0, .06, 0); it.wand = add(new THREE.TorusGeometry(.035, .008, 8, 24), pink, 0, .215, 0); }
+  if (kind === 'drage') { // (a kite high up over the figure on its string, swaying - placed each frame as the balloon is)
+    const up = new THREE.Group(); g.add(up); it.float = up; it.kite = true; const red = mat('#FF5A6E', .5, '#FF5A6E'), yel = mat('#FFC233', .5); red.side = yel.side = THREE.DoubleSide;
+    const tri = pts => { const sh = new THREE.Shape(); sh.moveTo(...pts[0]); pts.slice(1).forEach(p => sh.lineTo(...p)); sh.closePath(); return new THREE.ShapeGeometry(sh); };
+    add(tri([[0, .26], [.17, .03], [0, -.29], [-.17, .03]]), red, 0, 0, 0, 1, 1, 1, up); add(tri([[0, .26], [.17, .03], [0, .03]]), yel, 0, 0, .002, 1, 1, 1, up); add(tri([[0, -.29], [-.17, .03], [0, .03]]), yel, 0, 0, .002, 1, 1, 1, up);
+    add(stick(.005, .55), brown, 0, -.015, -.006, 1, 1, 1, up); add(stick(.005, .34), brown, 0, .03, -.006, 1, 1, 1, up).rotation.z = Math.PI / 2;
+    const tail = [0, 1, 2, 3, 4, 5].map(k => new THREE.Vector3(Math.sin(k * .9) * .035, -.29 - k * .075, 0)); add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(tail), 24, .003, 5), mat('#8E86B5', .6), 0, 0, 0, 1, 1, 1, up);
+    tail.slice(1).forEach((p, k) => { for (const sx of [-1, 1]) add(new THREE.ConeGeometry(.016, .035, 8), k % 2 ? yel : red, p.x + sx * .016, p.y, 0, 1, 1, .4, up).rotation.z = sx * Math.PI / 2; });
+    it.string = add(stick(.0025, 1, 6), mat('#8E86B5', .6)); }
+  if (kind === 'vindmoelle') { // (a pinwheel on a stick, its four blades turning)
+    add(stick(.006, .3), mat('#FFFFFF', .4), 0, .07, 0); const head = new THREE.Group(); head.position.set(0, .23, .014); g.add(head); it.spin = head;
+    const cols = [mat('#FF5A6E', .4, '#FF5A6E'), mat('#FFC233', .4), mat('#3DA5FF', .4), mat('#2FB872', .4)];
+    for (let k = 0; k < 4; k++) { const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(0, .085); sh.quadraticCurveTo(.05, .07, .06, .045); sh.lineTo(0, 0); const bl = new THREE.Mesh(new THREE.ShapeGeometry(sh), cols[k]); cols[k].side = THREE.DoubleSide; bl.rotation.set(0, .35, k * Math.PI / 2); bl.castShadow = true; head.add(bl); }
+    add(ball(.012), gold, 0, 0, .006, 1, 1, 1, head); }
+  if (kind === 'spand') { // (a bucket hanging from the fist by its handle, sand in it and a spade stuck in)
+    const pail = mat('#3DA5FF', .4, '#3DA5FF'); pail.side = THREE.DoubleSide; const y = -.15;
+    add(new THREE.CylinderGeometry(.085, .065, .12, 28, 1, true), pail, 0, y, 0); add(new THREE.CylinderGeometry(.065, .065, .006, 28), pail, 0, y - .06, 0); add(new THREE.TorusGeometry(.085, .007, 8, 32), pail, 0, y + .06, 0).rotation.x = Math.PI / 2;
+    add(new THREE.CylinderGeometry(.079, .079, .01, 28), mat('#F2D49B', .95), 0, y + .035, 0); add(new THREE.TorusGeometry(.085, .004, 6, 24, Math.PI), mat('#FFFFFF', .4), 0, y + .06, 0);
+    const sp = new THREE.Group(); sp.position.set(.035, y + .03, .02); sp.rotation.set(.2, 0, -.4); g.add(sp); const yel = mat('#FFC233', .4); add(stick(.006, .17), yel, 0, .085, 0, 1, 1, 1, sp); add(stick(.006, .05), yel, 0, .17, 0, 1, 1, 1, sp).rotation.z = Math.PI / 2; add(new THREE.BoxGeometry(.05, .045, .006), yel, 0, -.005, 0, 1, 1, 1, sp); }
+  if (kind === 'tromme') { // (a drumstick in the hand; the drum hangs before the tummy on a strap over the shoulder - placed each frame)
+    add(stick(.006, .26), mat('#E2C29C', .6), 0, .06, 0); add(ball(.017), mat('#E8384F', .4), 0, .195, 0);
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const c = cv.getContext('2d'); c.fillStyle = '#E8384F'; c.fillRect(0, 0, 256, 64); c.strokeStyle = '#FFFFFF'; c.lineWidth = 3; c.beginPath(); for (let k = 0; k <= 16; k++) c.lineTo(k * 16, k % 2 ? 58 : 6); c.stroke(); const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.wrapS = THREE.RepeatWrapping; tx.repeat.x = 2;
+    const drum = new THREE.Group(); g.add(drum); it.drum = drum; add(new THREE.CylinderGeometry(.13, .13, .12, 32, 1, true), new THREE.MeshStandardMaterial({ map: tx, roughness: .5, side: THREE.DoubleSide }), 0, 0, 0, 1, 1, 1, drum);
+    const white = mat('#FFFFFF', .45); add(new THREE.CylinderGeometry(.128, .128, .118, 32), mat('#F7F1E4', .7), 0, 0, 0, 1, 1, 1, drum); for (const yy of [-.06, .06]) add(new THREE.TorusGeometry(.131, .012, 8, 36), white, 0, yy, 0, 1, 1, 1, drum).rotation.x = Math.PI / 2;
+    it.straps = [0, 1].map(() => add(stick(.009, 1, 6), mat('#3D8BFF', .6))); }
+  if (kind === 'kikkert') { // (binoculars held by the bridge, looking forwards: two tubes wider at the front, big blue lenses in black rims,
+    // black rubber eyecups at the back, a black grip band round each tube, the hinge between them with a focus wheel on top and a strap -
+    // the owner 6-12-2026: the two plain green tubes looked like water bottles)
+    const b = new THREE.Group(); b.position.y = -.05; g.add(b); const body = mat('#2FB872', .5, '#2FB872'), dark = mat('#26232E', .55), rim = mat('#1B1A20', .3), lens = new THREE.MeshPhysicalMaterial({ color: '#3D8BFF', roughness: .05, metalness: .1, clearcoat: 1, clearcoatRoughness: .05, emissive: '#123A80', emissiveIntensity: .35 }), shine = mat('#FFFFFF', .2);
+    const tube = (geo, m, x, z) => { const o = add(geo, m, x, 0, z, 1, 1, 1, b); o.rotation.x = Math.PI / 2; return o; };
+    for (const sx of [-1, 1]) { const x = sx * .046;
+      tube(new THREE.CylinderGeometry(.037, .029, .1, 24), body, x, .005); tube(new THREE.CylinderGeometry(.0375, .0375, .022, 24), body, x, .062);
+      tube(new THREE.CylinderGeometry(.0315, .033, .03, 24), dark, x, .0); // (the grip band)
+      const r = add(new THREE.TorusGeometry(.034, .0065, 10, 28), rim, x, 0, .075, 1, 1, 1, b); // (the rim round the big lens)
+      tube(new THREE.CylinderGeometry(.031, .031, .004, 24), lens, x, .0745); add(ball(.007, 12), shine, x - .012, .012, .077, 1, 1, .3, b);
+      tube(new THREE.CylinderGeometry(.022, .026, .025, 20), dark, x, -.055); tube(new THREE.CylinderGeometry(.024, .022, .022, 20, 1, true), dark, x, -.077); // (the eyecup)
+      tube(new THREE.CylinderGeometry(.013, .013, .003, 16), lens, x, -.068);
+      add(new THREE.TorusGeometry(.006, .0018, 6, 12), dark, sx * .083, .012, -.035, 1, 1, 1, b).rotation.y = Math.PI / 2; } // (the strap's eyes)
+    tube(new THREE.CylinderGeometry(.013, .013, .12, 16), dark, 0, -.005); // (the hinge)
+    for (const z of [-.04, .03]) add(new THREE.BoxGeometry(.06, .016, .022), body, 0, 0, z, 1, 1, 1, b); // (the bridges to the hinge)
+    const wheel = add(new THREE.CylinderGeometry(.016, .016, .018, 20), dark, 0, .02, -.045, 1, 1, 1, b); wheel.rotation.z = Math.PI / 2; // (the focus wheel)
+    for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; add(new THREE.BoxGeometry(.02, .003, .003), rim, 0, .02 + Math.cos(a) * .016, -.045 + Math.sin(a) * .016, 1, 1, 1, b).rotation.x = -a; }
+    const strap = new THREE.CatmullRomCurve3([[-.083, .012, -.035], [-.1, -.03, -.06], [-.07, -.12, -.09], [0, -.15, -.1], [.07, -.12, -.09], [.1, -.03, -.06], [.083, .012, -.035]].map(v => new THREE.Vector3(...v)));
+    add(new THREE.TubeGeometry(strap, 40, .0035, 6), mat('#E8384F', .6), 0, 0, 0, 1, 1, 1, b); }
   // (things in the hand bigger - at their own sizes they were small beside the child, smaller than in the app)
-  g.scale.setScalar({ bamse: 1.6, dino: 1.6, enhjoerning: 1.6, dukke: 1.6, bil: 1.6, tryllestav: 1.9, is: 1.55, blomst: 1.9, bold: 1.35 }[kind] || 1);
+  g.scale.setScalar({ bamse: 1.6, dino: 1.6, enhjoerning: 1.6, dukke: 1.6, bil: 1.6, tryllestav: 1.9, is: 1.55, blomst: 1.9, bold: 1.35, bobler: 1.9, vindmoelle: 1.9, spand: 1.6, kikkert: 2.2, tromme: 1.6 }[kind] || 1);
   g.visible = false; scene.add(g); return it; }
 // (the left hand closed into a fist, after the movement has set its fingers: each finger bent at its three joints towards
 // the palm - about the line across the hand, worked out from where its bones are now, so it fits every movement - and
@@ -5735,7 +6166,7 @@ function fistAt(P, curl, lift, twist) {
 // the figure is)
 const iv = new THREE.Vector3(), iw = new THREE.Vector3(), iq = new THREE.Quaternion(), iUp = new THREE.Vector3(0, 1, 0), iBones = {};
 const bone = n => iBones[n] ??= (() => { let b = null; glb.traverse(o => { if (o.isBone && o.name.endsWith(n) && !b) b = o; }); return b; })();
-function holdItem(t) { if (glb && (!item || item.ground || item.ring)) unfist(); // (nothing in the hand: open again)
+function holdItem(t) { bubbleTick(t); if (drumStick && drumStick !== item?.stick2) { drumStick.visible = false; drumStick = item?.stick2 || null; } /* (the drum's second stick away with the drum) */ if (glb && (!item || item.ground || item.ring)) unfist(); // (nothing in the hand: open again)
   if (!item || !glb) return; const g = item.group; glb.getWorldQuaternion(iq);
   if (item.ground) { const f = bone('RightFoot'); f.getWorldPosition(iv); g.position.copy(iw.set(-.05, 0, .2).applyQuaternion(iq)).add(iv); g.position.y = item.ground; g.quaternion.copy(iq); return; }
   if (item.ring) { bone('Hips').getWorldPosition(iv); g.position.copy(iv); g.position.y += .05; g.quaternion.copy(iq); item.ring.rotation.set(Math.PI / 2 + .12 * Math.sin(t * 5), .12 * Math.cos(t * 5), 0); return; }
@@ -5743,34 +6174,92 @@ function holdItem(t) { if (glb && (!item || item.ground || item.ring)) unfist();
   // (the ball against the palm, whichever way the hand is turned, the fingers a little round it - in the dance it stayed
   // where the hand had been)
   if (item.kind === 'bold') { const p = fist(.3, 0, false), h = bone('LeftHand').getWorldPosition(iw), m = bone('LeftHandMiddle1').getWorldPosition(new THREE.Vector3());
-    g.position.copy(h.lerp(m, .75)).addScaledVector(p.palm, .125); g.quaternion.copy(iq); return; }
+    g.position.copy(h.lerp(m, .75)).addScaledVector(p.palm, ITEM_FIT.ball); g.quaternion.copy(iq); return; }
   // (the ice cream's cone held round its waffle, the fingers outside it: the hand less closed, the cone held low down -
   // in a full fist the hand went into the cone)
-  const grip = fist(item.kind === 'is' ? .55 : 1, ['ballon', 'tryllestav', 'is', 'blomst'].includes(item.kind) ? .45 : 0); iv.copy(grip.at); g.position.copy(iv);
+  if (item.kind === 'tromme' && drumHold(t)) return;
+  const grip = fist(item.kind === 'is' ? .55 : 1, ['ballon', 'tryllestav', 'is', 'blomst', 'bobler', 'vindmoelle', 'tromme', 'drage'].includes(item.kind) ? .45 : 0); iv.copy(grip.at); g.position.copy(iv);
   // (a stick - the wand, the flower, the ice cream's cone - through the fist from the little finger's side to the
   // thumb's, its top out at the thumb, tipped up a little; the teddy hangs from it, upright)
   // (the end towards the figure's front - the hole's line has no sense of its own; the ice cream nearly upright)
   // (the end towards the thumb, always - the wrist is turned to put it in front; chosen by which end was in front, it
   // flipped round at once in the dance)
-  if (['tryllestav', 'blomst', 'is'].includes(item.kind)) { const a = grip.across.clone();
+  if (['tryllestav', 'blomst', 'is', 'bobler', 'vindmoelle', 'tromme'].includes(item.kind)) { const a = grip.across.clone();
     const k = item.kind === 'is' ? [.35, 1] : [.8, .45]; iw.copy(a).multiplyScalar(k[0]).add(iUp.clone().multiplyScalar(k[1])).normalize(); g.quaternion.setFromUnitVectors(iUp, iw).multiply(iq);
     // (eased half way from last frame's: in the dance's quickest turns of the hand it swung round in a single frame)
     if (item.lastQ && t !== item.lastT) g.quaternion.copy(item.lastQ.slerp(g.quaternion, .5)); item.lastQ = g.quaternion.clone(); item.lastT = t;
-    if (item.kind === 'is') g.position.addScaledVector(iw, .06); return; }
+    if (item.kind === 'is') g.position.addScaledVector(iw, .06); itemExtras(t); return; }
   g.quaternion.copy(iq);
+  // (the bucket's handle along the fist, from the little finger to the forefinger - the owner, 6-12-2026: it came out
+  // between the fingers. Turned about up so its line lies along the hand's across-line, the nearer of the two ways)
+  if (item.kind === 'spand') { const a = grip.across.clone(); a.y = 0; const x = iw.set(1, 0, 0).applyQuaternion(iq); x.y = 0; if (a.lengthSq() > 1e-6 && x.lengthSq() > 1e-6) { a.normalize(); x.normalize(); let ang = Math.atan2(x.z * a.x - x.x * a.z, x.dot(a)); if (ang > Math.PI / 2) ang -= Math.PI; if (ang < -Math.PI / 2) ang += Math.PI; g.quaternion.premultiply(xq.setFromAxisAngle(iUp, ang)); } }
   // (a soft toy hanging from the hand held out clear of a dress or skirt - the user, 24-11-2026: the unicorn went into the
   // skirt as the figure stood and swayed. Out from the hips, sideways, as far as the skirt is wide)
-  if (['bamse', 'dino', 'enhjoerning', 'dukke', 'bil'].includes(item.kind) && GARMENTS.dress.shown) { const d = GARMENTS.dress.items.find(i => i[0] === GARMENTS.dress.shown)?.[2] || {}, h = bone('Hips');
+  if (['bamse', 'dino', 'enhjoerning', 'dukke', 'bil', 'spand', 'kikkert'].includes(item.kind) && GARMENTS.dress.shown) { const d = GARMENTS.dress.items.find(i => i[0] === GARMENTS.dress.shown)?.[2] || {}, h = bone('Hips');
     if (h) { const out = g.position.clone().sub(h.getWorldPosition(iw)); out.y = 0; if (out.lengthSq() > 1e-6) g.position.addScaledVector(out.normalize(), d.skirt === false ? .03 : d.hang ? .25 : .13); } }
   if (item.float) { // (the balloon a little above and out from the head, swaying; the string from the hand to it)
     // (never lower than a little over the hand - the user, 25-11-2026: cheering, the hand went up into the balloon)
-    const top = iw.set(.15 + .08 * Math.sin(t * .9), 0, .05 * Math.cos(t * .7)).applyQuaternion(iq); top.y = Math.max(2.05 - iv.y, .45); item.float.position.copy(top.clone().applyQuaternion(iq.clone().invert()));
+    // (the kite higher, further out and behind, tipping in the wind)
+    const K = item.kite, top = iw.set((K ? .42 : .15) + (K ? .12 : .08) * Math.sin(t * .9), 0, (K ? -.3 : 0) + .05 * Math.cos(t * .7)).applyQuaternion(iq); top.y = Math.max((K ? 2.45 : 2.05) - iv.y, K ? .8 : .45); if (K) item.float.rotation.set(-.15, 0, .25 * Math.sin(t * 1.3)); item.float.position.copy(top.clone().applyQuaternion(iq.clone().invert()));
     const knot = top.clone(); knot.y -= .2; const len = knot.length(); item.string.position.copy(knot).multiplyScalar(.5).applyQuaternion(iq.clone().invert());
     item.string.scale.set(1, len, 1); item.string.quaternion.setFromUnitVectors(iUp, knot.clone().normalize().applyQuaternion(iq.clone().invert())); }
   if (item.canopy) { // (the canopy over the head, the shaft from the hand up to it)
     const head = bone('HeadTop_End') || bone('Head'); head.getWorldPosition(iw); iw.y += .08; const d = iw.sub(iv), local = d.clone().applyQuaternion(iq.clone().invert()), dir = local.clone().normalize();
     item.canopy.position.copy(local); item.canopy.quaternion.setFromUnitVectors(iUp, dir); item.shaft.position.copy(local).multiplyScalar(.5); item.shaft.scale.set(1, local.length(), 1); item.shaft.quaternion.setFromUnitVectors(iUp, dir);
-    item.hook.position.copy(dir).multiplyScalar(-.05); item.hook.quaternion.setFromUnitVectors(iUp, dir); item.hook.rotateZ(Math.PI); } }
+    item.hook.position.copy(dir).multiplyScalar(-.05); item.hook.quaternion.setFromUnitVectors(iUp, dir); item.hook.rotateZ(Math.PI); } itemExtras(t); }
+// (what moves on the new things each frame: the pinwheel turning, the drum before the tummy with its strap over the right
+// shoulder; the bubbles, see bubbleTick)
+const xv = new THREE.Vector3(), xw = new THREE.Vector3(), xq = new THREE.Quaternion();
+function itemExtras(t) { const g = item.group, dt = itemDt;
+  if (item.spin) item.spin.rotation.z -= dt * (5 + 3 * Math.sin(t * .6));
+  if (item.drum && bone('Hips') && bone('Spine2')) { g.updateMatrixWorld(true); const fw = xw.set(0, 0, 1).applyQuaternion(iq).clone(), side = new THREE.Vector3(1, 0, 0).applyQuaternion(iq), inv = g.matrixWorld.clone().invert(), gq = g.getWorldQuaternion(xq).clone().invert(), k = g.scale.x;
+    const at = bone('Hips').getWorldPosition(new THREE.Vector3()).addScaledVector(fw, DRUM_AT.f).add(new THREE.Vector3(0, DRUM_AT.up, 0)); item.drum.position.copy(at.clone().applyMatrix4(inv)); item.drum.quaternion.copy(gq).multiply(iq).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), DRUM_AT.tip));
+    const chest = bone('Spine2').getWorldPosition(new THREE.Vector3()).addScaledVector(fw, DRUM_AT.chest), sh = (bone('RightShoulder') || bone('Spine2')).getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, .05, 0)), from = at.clone().addScaledVector(side, -.13 * k).add(new THREE.Vector3(0, .05 * k, 0));
+    [[from, chest], [chest, sh]].forEach(([a, b], i) => { const s = item.straps[i], la = a.clone().applyMatrix4(inv), lb = b.clone().applyMatrix4(inv), d = lb.clone().sub(la); s.position.copy(la).lerp(lb, .5); s.scale.set(1, d.length(), 1); s.quaternion.setFromUnitVectors(iUp, d.normalize()); }); } }
+const DRUM_AT = { f: .34, up: .12, tip: .35, chest: .16 }; // (f: out in front of the hips - .2 had half the drum in the tummy, the owner 6-12-2026)
+// ---- The drum played (the owner, 6-12-2026: "a drumstick in one hand - why? can one play on it?"). A stick in each hand,
+// both resting on the drum's skin; a tap on the drum (or the figure) and it plays a roll, the hands taking turns, each beat
+// a thud and the skin giving a little. The hands are brought to the drum by armIK, only standing or waving - in a dance
+// the sticks are just held. (rest: where the stick's tip rests, out from the middle of the skin to each side; up: the
+// stick's slope down to the skin; len: from the fist to the tip; lift: how far the stick swings up for a beat; beat:
+// seconds between beats; n: beats in a roll) ----
+const DRUMS = { rest: .07, up: .55, len: .3, lift: .75, beat: .2, n: 8 };
+const drumQ = new THREE.Quaternion(), drumV = new THREE.Vector3();
+function drumSkin() { const fw = new THREE.Vector3(0, 0, 1).applyQuaternion(iq), side = new THREE.Vector3(1, 0, 0).applyQuaternion(iq), up = new THREE.Vector3(0, 1, 0).applyQuaternion(iq);
+  const k = item.group.scale.x, tip = new THREE.Quaternion().setFromAxisAngle(side, DRUM_AT.tip), n = up.clone().applyQuaternion(tip);
+  const at = bone('Hips').getWorldPosition(new THREE.Vector3()).addScaledVector(fw, DRUM_AT.f).add(new THREE.Vector3(0, DRUM_AT.up, 0)).addScaledVector(n, .06 * k); return { at, n, fw, side }; }
+// (each frame while the drum is held: the arms to it, the fists round the sticks, the sticks to the skin; false = not now)
+let drumStick = null;
+function drumHold(t) { const ok = !game.on && !md.on && [...MOVES.staa, ...MOVES.vink].some(m => m[0] === anim) && !pat.on; item.dw = (item.dw || 0) + ((ok ? 1 : 0) - (item.dw || 0)) * Math.min(1, itemDt * 5);
+  // (the right hand's stick: a copy of the left's, the same size)
+  if (!item.stick2) { const g2 = new THREE.Group(); for (const c of item.group.children.slice(0, 2)) g2.add(c.clone()); g2.scale.copy(item.group.scale); scene.add(g2); item.stick2 = drumStick = g2; }
+  if (item.dw < .02) { item.stick2.visible = false; item.roll = null; return false; } item.stick2.visible = item.group.visible;
+  const S = drumSkin(), w = item.dw, R = item.roll; let beatL = 0, beatR = 0;
+  if (R) { R.t += itemDt; const k = Math.floor(R.t / DRUMS.beat), f = R.t / DRUMS.beat - k; if (k >= DRUMS.n) { item.roll = null; sfx('tromme'); } else {
+      // (each beat: the stick up and down again, hitting the skin as the next begins - the left hand first)
+      const up = f < .55 ? Math.sin(f / .55 * Math.PI / 2) : Math.cos((f - .55) / .45 * Math.PI / 2); if (k % 2) beatR = up; else beatL = up; if (k !== R.k) { R.k = k; if (k) sfx('tromme'); } } }
+  const dirs = {};
+  for (const [side, sg, lift] of [['Left', 1, beatL], ['Right', -1, beatR]]) { const spot = S.at.clone().addScaledVector(S.side, sg * DRUMS.rest);
+    // (the stick from the fist down to the spot; swung up about the line across the figure for a beat, the hand a little up with it)
+    const dir = S.fw.clone().multiplyScalar(Math.cos(DRUMS.up)).addScaledVector(S.n, -Math.sin(DRUMS.up)).normalize().applyAxisAngle(S.side, -lift * DRUMS.lift), palm = spot.clone().addScaledVector(dir, -DRUMS.len).addScaledVector(S.n, .04 * lift);
+    armIK(side, palm, w); dirs[side] = dir; }
+  const gl = fist(1, 0), gr = gripHand('Right', .9); glb.updateMatrixWorld(true);
+  for (const [m, at, d] of [[item.group, gl.at, dirs.Left], [item.stick2, gr?.at, dirs.Right]]) { if (!at) continue; m.position.copy(at); m.quaternion.setFromUnitVectors(iUp, d); }
+  itemExtras(t); return true; }
+// (a tap on the drum or on the figure plays a roll)
+{ let s = null; const ray = new THREE.Raycaster(), at = new THREE.Vector2();
+  renderer.domElement.addEventListener('pointerdown', e => { s = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+  renderer.domElement.addEventListener('pointerup', e => { const d = s; s = null; if (!d || game.on || item?.kind !== 'tromme' || !item.group.visible || !(item.dw > .5) || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 10 || performance.now() - d.t > 450) return;
+    const r = renderer.domElement.getBoundingClientRect(); at.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(at, camera);
+    if (ray.intersectObject(item.drum, true).length) { soundOut()?.resume(); item.roll = { t: 0, k: -1 }; } }); }
+// (soap bubbles: blown from the wand's ring now and then, floating up and off, wobbling, gone after a while)
+const bubbles = []; let bubbleT = 0, itemDt = 0, itemLastT = 0, bubbleMat = null;
+function bubbleTick(t) { itemDt = Math.min(.1, Math.max(0, t - (itemLastT || t))); itemLastT = t; const dt = itemDt, on = item?.kind === 'bobler' && item.group.visible && !!glb;
+  if (on) { bubbleT -= dt; if (bubbleT <= 0) { bubbleT = .25 + Math.random() * .35; let b = bubbles.find(o => !o.visible);
+    if (!b && bubbles.length < 16) { bubbleMat ??= ['#BFE8FF', '#FFC8EC', '#E2D4FF', '#C8FFE9'].map(c => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: .25, transparent: true, opacity: .45, roughness: .05, metalness: .3, depthWrite: false })); b = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), bubbleMat[bubbles.length % 4]); scene.add(b); bubbles.push(b); }
+    if (b) { item.wand.getWorldPosition(b.position); b.userData = { life: 0, max: 2 + Math.random() * 1.6, r: .025 + Math.random() * .035, vx: (Math.random() - .3) * .18, vz: .08 + Math.random() * .15, ph: Math.random() * 6 }; b.scale.setScalar(.001); b.visible = true; } } }
+  for (const b of bubbles) if (b.visible) { const u = b.userData; u.life += dt; if (!on || u.life > u.max) { b.visible = false; continue; }
+    b.position.x += (u.vx + Math.sin(t * 2.3 + u.ph) * .06) * dt; b.position.y += .22 * dt; b.position.z += u.vz * dt; b.scale.setScalar(u.r * Math.min(1, u.life / .3) * (1 + .06 * Math.sin(t * 9 + u.ph))); } }
 function hideBody() { if (!hairBase) return; const geo = hairBase.body.geometry, n = geo.attributes.position.count, hide = new Uint8Array(n);
   for (const c of [...Object.values(GARMENTS).map(G => G.meshes[G.shown]?.userData.covered), underBriefs?.visible ? underBriefs.userData.covered : null]) if (c) for (let j = 0; j < n; j++) if (c[j]) hide[j] = 1;
   const keep = []; for (let t = 0; t < n; t += 3) if (!(hide[t] && hide[t + 1] && hide[t + 2])) keep.push(t, t + 1, t + 2);
@@ -6180,7 +6669,7 @@ function skateBuild() { if (sk.rig) return; sk.rig = new THREE.Group();
   // (the board: a purple deck with dark grip on top, its ends turned up, two trucks and four yellow wheels)
   const b = sk.board = new THREE.Group(), deck = new THREE.Mesh(new THREE.BoxGeometry(.25, .03, .72), skMat('#7C5CFF', .45)), grip = new THREE.Mesh(new THREE.BoxGeometry(.235, .006, .7), skMat('#2B2153', .95));
   deck.position.y = SKATE.deck - .015; grip.position.y = SKATE.deck + .003; b.add(deck, grip);
-  for (const s of [-1, 1]) { const tail = new THREE.Mesh(new THREE.BoxGeometry(.25, .03, .15), skMat('#7C5CFF', .45)); tail.position.set(0, SKATE.deck + .015, s * .42); tail.rotation.x = s * -.4; b.add(tail);
+  sk.grip = grip; sk.deckParts = [deck]; for (const s of [-1, 1]) { const tail = new THREE.Mesh(new THREE.BoxGeometry(.25, .03, .15), skMat('#7C5CFF', .45)); tail.position.set(0, SKATE.deck + .015, s * .42); tail.rotation.x = s * -.4; b.add(tail); sk.deckParts.push(tail);
     const truck = new THREE.Mesh(new THREE.BoxGeometry(.2, .04, .05), skMat('#A8A3BD', .3)); truck.position.set(0, SKATE.deck - .05, s * .25); b.add(truck);
     for (const w of [-1, 1]) { const wheel = new THREE.Mesh(new THREE.CylinderGeometry(.042, .042, .036, 18), skMat('#FFC233', .35)); wheel.rotation.z = Math.PI / 2; wheel.position.set(w * .11, .042, s * .25); b.add(wheel); } }
   b.traverse(o => { if (o.isMesh) o.castShadow = true; }); sk.rig.add(b); sk.boardParts = [...b.children];
@@ -6442,6 +6931,7 @@ function skTheme(snow, look = 'park') { sk.snow = !!snow; skWorldBuild(); if (!s
   if (sk.look === 'skatepark' && !sk.parkRoadTex) skParkTex(); sk.grass.material.map = snow ? sk.snowTex : sk.look === 'skatepark' ? sk.plazaTex : sk.look === 'by' ? sk.tileTex : sk.look === 'strand' ? sk.sandTex : sk.grassTex; sk.grass.material.needsUpdate = true; sk.hills.visible = sk.look !== 'by' && sk.look !== 'strand'; if (sk.city) sk.city.visible = sk.look === 'by'; if (sk.beach) sk.beach.visible = sk.beachFar.visible = sk.look === 'strand'; sk.road.material.map = snow ? (sk.lanes > 1 ? sk.pisteWideTex : sk.pisteTex) : sk.look === 'skatepark' ? sk.parkRoadTex : sk.look === 'strand' ? sk.boardTex : sk.roadTex; sk.road.material.needsUpdate = true;
   // (the snowboard in the skateboard's place)
   if (snow && !sk.snowBoard) { sk.snowBoard = new THREE.Group(); sk.snowBoard.position.y = .02; sk.board.add(sk.snowBoard); propInto(sk.snowBoard, 'udstyr-snowboard.glb', 1.3, SNOW_BOARD_TURN, [], 'w'); }
+  bdApply(snow ? 'snow' : 'skate');
   for (const o of sk.boardParts || []) o.visible = !snow; if (sk.snowBoard) sk.snowBoard.visible = !!snow;
   // (the low green hills before the mountains white too)
   for (const h of sk.hills.children.slice(1)) { h.userData.green ??= h.material.color.clone(); h.material.color.copy(snow ? new THREE.Color(sk.snowLook === 'isslot' ? '#8E9AD0' : '#EEF4FC') : h.userData.green); } }
@@ -6491,6 +6981,67 @@ function worldRow() { const L = WORLDS[game.mode]; if (!L) return null; const w 
     b.setAttribute('aria-label', T(da, en)); b.innerHTML = `<span>${sign}</span><b><i style="width:${Math.round(100 * Math.min(1, (w.jar[i] || 0) / JAR))}%"></i></b>`;
     b.onclick = () => { if (!open) { toast(T(`Fyld stjernekrukken for at komme til ${da}`, `Fill the star jar to get to ${en}`)); return; } lvlPop.hidden = true; if (i !== now) setWorld(game.mode, i); showLvl(); }; d.append(b); });
   return d; }
+// ---- Pynt brættet (the owner, 4-12-2026: "en mulighed for, at man selv kunne dekorere dem med forskellige farver og mønstre
+// og måske ovenikøbet med sit navn"). Each child's own, kept with the player (playerNow().board.skate / .snow): a colour, a
+// pattern in a second colour, and the name the grown-ups wrote under 🏆 Stjerner along the board. Drawn on a canvas that is
+// the board's top: on the skateboard the grip, on the snowboard its upper face (taken from the model, its own top-facing
+// triangles with the picture laid straight down on them). Untouched (on: false) a board looks as it always did ----
+const BD_COLS = ['#7C5CFF', '#2F80ED', '#14B8A6', '#3DBE5A', '#FFC233', '#FF8A1F', '#E8384F', '#FF6FB5', '#2B2B33', '#F7F7F7'];
+const BD_PATS = [['ingen', 'Ingen', 'None'], ['striber', 'Striber', 'Stripes'], ['prikker', 'Prikker', 'Dots'], ['stjerner', 'Stjerner', 'Stars'], ['hjerter', 'Hjerter', 'Hearts'], ['flammer', 'Flammer', 'Flames'], ['tern', 'Tern', 'Checks'], ['zigzag', 'Zigzag', 'Zigzag']];
+const BD_SIZE = { skate: [256, 768], snow: [256, 1024] }, bd = { tex: {}, cv: {} };
+const boardDeco = kind => (playerNow().board ??= {})[kind] ??= { on: false, bg: kind === 'snow' ? '#2F80ED' : '#7C5CFF', fg: '#FFC233', pat: 'stjerner', name: false };
+function bdStar(cx, x, y, r, rot = 0) { cx.beginPath(); for (let i = 0; i < 10; i++) { const a = rot - Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .45 : r; cx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } cx.closePath(); cx.fill(); }
+function bdHeart(cx, x, y, r) { cx.beginPath(); cx.moveTo(x, y + r * .9); cx.bezierCurveTo(x - r * 1.4, y - r * .1, x - r * .7, y - r * 1.1, x, y - r * .35); cx.bezierCurveTo(x + r * .7, y - r * 1.1, x + r * 1.4, y - r * .1, x, y + r * .9); cx.fill(); }
+// (the picture: W across the board, H along it - the name read along it, from the tail to the nose)
+function bdDraw(cx, W, H, d, name) { cx.save(); cx.fillStyle = d.bg; cx.fillRect(0, 0, W, H); cx.fillStyle = cx.strokeStyle = d.fg; const u = W / 4;
+  if (d.pat === 'striber') { cx.lineWidth = u * .5; for (let y = -W; y < H + W; y += u * 1.5) { cx.beginPath(); cx.moveTo(-4, y); cx.lineTo(W + 4, y + W * .7); cx.stroke(); } }
+  else if (d.pat === 'prikker') { for (let y = u * .5, r = 0; y < H; y += u * .9, r++) for (let x = r % 2 ? u : u * .5; x < W; x += u) { cx.beginPath(); cx.arc(x, y, u * .24, 0, 7); cx.fill(); } }
+  else if (d.pat === 'stjerner') { for (let y = u * .7, r = 0; y < H; y += u * 1.25, r++) for (let x = r % 2 ? u * 1.3 : u * .6; x < W; x += u * 1.5) bdStar(cx, x, y, u * .42, (r * 7 + x) % 1); }
+  else if (d.pat === 'hjerter') { for (let y = u * .7, r = 0; y < H; y += u * 1.2, r++) for (let x = r % 2 ? u * 1.4 : u * .65; x < W; x += u * 1.5) bdHeart(cx, x, y, u * .4); }
+  else if (d.pat === 'tern') { for (let y = 0, r = 0; y < H; y += u, r++) for (let x = r % 2 ? u : 0; x < W; x += u * 2) cx.fillRect(x, y, u, u); }
+  else if (d.pat === 'zigzag') { cx.lineWidth = u * .32; cx.lineJoin = 'round'; for (let y = u * .6; y < H; y += u * 1.4) { cx.beginPath(); for (let x = -u * .5, k = 0; x <= W + u; x += u * .5, k++) cx.lineTo(x, y + (k % 2 ? u * .45 : 0)); cx.stroke(); } }
+  else if (d.pat === 'flammer') { const inner = d.fg.toUpperCase() === '#FFC233' ? '#FFFFFF' : '#FFC233';
+    for (const [end, dir] of [[0, 1], [H, -1]]) for (const [col, k] of [[d.fg, 1], [inner, .55]]) { cx.fillStyle = col; cx.beginPath(); cx.moveTo(0, end); const n = 5, w = W / n;
+      for (let i = 0; i < n; i++) { const x = i * w, h = H * (.17 + .09 * ((i * 37) % 3) / 2) * k; cx.quadraticCurveTo(x + w * .1, end + dir * h * .6, x + w * .55, end + dir * h); cx.quadraticCurveTo(x + w * .45, end + dir * h * .4, x + w, end); }
+      cx.lineTo(W, end); cx.closePath(); cx.fill(); } }
+  if (d.name && name) { const dark = ['#F7F7F7', '#FFC233'].includes(d.bg.toUpperCase()); let f = Math.min(W * .66, H * .86 / (name.length * .62)); cx.translate(W / 2, H / 2); cx.rotate(-Math.PI / 2);
+    cx.font = `900 ${f}px system-ui, sans-serif`; while (cx.measureText(name).width > H * .86 && f > 10) { f *= .92; cx.font = `900 ${f}px system-ui, sans-serif`; }
+    cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineJoin = 'round'; cx.lineWidth = f * .22; cx.strokeStyle = dark ? '#FFFFFF' : '#2B2153'; cx.strokeText(name, 0, f * .04); cx.fillStyle = dark ? '#2B2153' : '#FFFFFF'; cx.fillText(name, 0, f * .04); }
+  cx.restore(); }
+function bdTex(kind) { if (!bd.tex[kind]) { const [W, H] = BD_SIZE[kind], cv = bd.cv[kind] = document.createElement('canvas'); cv.width = W; cv.height = H; const t = bd.tex[kind] = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; }
+  const [W, H] = BD_SIZE[kind]; bdDraw(bd.cv[kind].getContext('2d'), W, H, boardDeco(kind), playerNow().name || ''); bd.tex[kind].needsUpdate = true; return bd.tex[kind]; }
+function bdApply(kind) { const d = boardDeco(kind);
+  if (kind === 'skate') { if (!sk.grip) return; sk.grip.userData.mat ??= sk.grip.material; sk.grip.material = d.on ? (bd.gripM ??= new THREE.MeshStandardMaterial({ roughness: .7 })) : sk.grip.userData.mat; if (d.on) { bd.gripM.map = bdTex('skate'); bd.gripM.needsUpdate = true; }
+    for (const m of sk.deckParts) { m.userData.mat ??= m.material; m.userData.mat.color.set(d.on ? d.bg : '#7C5CFF'); m.material = d.on && m === sk.deckParts[0] ? [m.userData.mat, m.userData.mat, m.userData.mat, (bd.underM ??= new THREE.MeshStandardMaterial({ roughness: .5 })), m.userData.mat, m.userData.mat] : m.userData.mat; } if (d.on) { bd.underM.map = bd.tex.skate; bd.underM.needsUpdate = true; } return; } // (and under the deck, where a real board has its picture - seen when it turns over in a trick)
+  // (the snowboard: its top made once the model is in)
+  const mesh = sk.snowBoard?.children.find(o => o.isMesh && o !== bd.snowTop); if (!mesh) { if ((bd.wait = (bd.wait || 0) + 1) < 40) setTimeout(() => bdApply('snow'), 250); return; } bd.wait = 0;
+  if (!bd.snowTop) { const g = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone(), p = g.attributes.position; g.computeBoundingBox(); const b = g.boundingBox, len = b.max.x - b.min.x > b.max.z - b.min.z ? 'x' : 'z', acr = len === 'x' ? 'z' : 'x';
+    const keep = [], A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), N = new THREE.Vector3(), lift = .0025 / mesh.scale.x;
+    for (let i = 0; i < p.count; i += 3) { A.fromBufferAttribute(p, i); B.fromBufferAttribute(p, i + 1); C.fromBufferAttribute(p, i + 2); N.crossVectors(B.clone().sub(A), C.clone().sub(A)).normalize(); const cy = (A.y + B.y + C.y) / 3 - b.min.y, H = b.max.y - b.min.y; if (N.y > .55 && cy > H * .1 && cy < H * .45) keep.push(A.clone(), B.clone(), C.clone()); } // (the deck's upper face: facing up, above its underside, below the bindings' tops)
+    const pos = new Float32Array(keep.length * 3), uv = new Float32Array(keep.length * 2); keep.forEach((v, k) => { pos[k * 3] = v.x; pos[k * 3 + 1] = v.y + lift; pos[k * 3 + 2] = v.z; uv[k * 2] = (v[acr] - b.min[acr]) / (b.max[acr] - b.min[acr]); uv[k * 2 + 1] = (v[len] - b.min[len]) / (b.max[len] - b.min[len]); });
+    const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); tg.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); tg.computeVertexNormals();
+    bd.snowTop = new THREE.Mesh(tg, new THREE.MeshStandardMaterial({ roughness: .5, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); bd.snowTop.receiveShadow = true; mesh.add(bd.snowTop); }
+  bd.snowTop.visible = d.on; if (d.on) { bd.snowTop.material.map = bdTex('snow'); bd.snowTop.material.needsUpdate = true; } }
+// (the window: the board seen from above, lying across; under it the colours, the patterns, the pattern's colour and the name)
+function bdOpen() { const kind = game.mode === 'snow' ? 'snow' : 'skate', d = boardDeco(kind), name = playerNow().name || '', card = document.getElementById('bdCard'), win = document.getElementById('boardWin'), was = game.paused; game.paused = true;
+  const swatches = k => BD_COLS.map(c => `<button class="sw${d[k] === c ? ' on' : ''}" data-${k}="${c}" style="background:${c}" aria-label="${c}"></button>`).join('');
+  card.innerHTML = `<h2>${kind === 'snow' ? T('🎨 Pynt dit snowboard', '🎨 Decorate your snowboard') : T('🎨 Pynt dit skateboard', '🎨 Decorate your skateboard')}</h2><canvas class="bd-prev" width="640" height="190"></canvas>
+    <div class="bd-lbl">${T('Farve', 'Colour')}</div><div class="bd-row">${swatches('bg')}</div>
+    <div class="bd-lbl">${T('Mønster', 'Pattern')}</div><div class="bd-row">${BD_PATS.map(([id, da, en]) => `<button class="pt${d.pat === id ? ' on' : ''}" data-pat="${id}" aria-label="${T(da, en)}"><canvas width="96" height="64"></canvas></button>`).join('')}</div>
+    <div class="bd-lbl">${T('Mønstrets farve', 'Pattern colour')}</div><div class="bd-row">${swatches('fg')}</div>
+    ${name ? `<button class="bd-name${d.name ? ' on' : ''}">${d.name ? '✅' : '✏️'} ${T('Mit navn på brættet', 'My name on the board')}: ${esc(name)}</button>` : `<button class="bd-name" disabled>${T('✏️ Navnet kan en voksen skrive under 🏆 Stjerner', '✏️ A grown-up can write the name under 🏆 Stars')}</button>`}
+    <div class="ww-go"><button class="ww-next">${T('Færdig', 'Done')}</button><button class="ww-stay">${T('Som før', 'As before')}</button></div>`;
+  const prev = card.querySelector('.bd-prev'), [W, H] = BD_SIZE[kind], off = document.createElement('canvas'); off.width = W; off.height = H;
+  const show = () => { const px = prev.getContext('2d'), PW = prev.width, PH = prev.height, bw = PW * .94, bh = Math.min(PH * .8, bw * W / H * (kind === 'snow' ? 1.5 : 1.25)), x0 = (PW - bw) / 2, y0 = (PH - bh) / 2;
+    bdDraw(off.getContext('2d'), W, H, d, name); px.clearRect(0, 0, PW, PH); px.save(); px.beginPath(); px.roundRect(x0, y0, bw, bh, bh / 2); px.fillStyle = 'rgba(43,33,83,.18)'; px.translate(0, 5); px.fill(); px.translate(0, -5); px.clip();
+    px.translate(x0 + bw, y0); px.rotate(Math.PI / 2); px.drawImage(off, 0, 0, W, H, 0, 0, bh, bw); px.restore(); px.lineWidth = 4; px.strokeStyle = 'rgba(43,33,83,.35)'; px.beginPath(); px.roundRect(x0, y0, bw, bh, bh / 2); px.stroke();
+    card.querySelectorAll('.pt').forEach(b => { const c = b.firstElementChild, cx = c.getContext('2d'), o2 = document.createElement('canvas'); o2.width = 64; o2.height = 96; bdDraw(o2.getContext('2d'), 64, 96, { ...d, pat: b.dataset.pat, name: false }, ''); cx.save(); cx.translate(0, 64); cx.rotate(-Math.PI / 2); cx.drawImage(o2, 0, 0); cx.restore(); });
+    card.querySelectorAll('[data-bg]').forEach(b => b.classList.toggle('on', b.dataset.bg === d.bg)); card.querySelectorAll('[data-fg]').forEach(b => b.classList.toggle('on', b.dataset.fg === d.fg)); card.querySelectorAll('[data-pat]').forEach(b => b.classList.toggle('on', b.dataset.pat === d.pat));
+    const nb = card.querySelector('.bd-name:not(:disabled)'); if (nb) { nb.classList.toggle('on', d.name); nb.firstChild.textContent = (d.name ? '✅' : '✏️') + ' ' + T('Mit navn på brættet', 'My name on the board') + ': ' + name; } };
+  const changed = () => { d.on = true; savePlayers(); bdApply(kind); show(); try { sfx('ding'); } catch (e) {} };
+  card.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.bg) { d.bg = b.dataset.bg; if (d.fg === d.bg) d.fg = d.bg === '#FFC233' ? '#E8384F' : '#FFC233'; changed(); } else if (b.dataset.fg) { d.fg = b.dataset.fg; changed(); } else if (b.dataset.pat) { d.pat = b.dataset.pat; changed(); }
+    else if (b.classList.contains('bd-name')) { d.name = !d.name; changed(); } else if (b.classList.contains('ww-stay')) { d.on = false; savePlayers(); bdApply(kind); win.hidden = true; game.paused = was; } else if (b.classList.contains('ww-next')) { win.hidden = true; game.paused = was; } };
+  show(); win.hidden = false; }
 // ---- Byen: the skateboard's second world - a street of tall narrow town houses close by the road, shops below with
 // striped awnings, cars parked along the kerb, street lamps, trees in beds, traffic lights now and then, and town
 // roofs far off instead of the mountains. Paving instead of grass. Made of simple shapes, as the first things by the road
@@ -6686,6 +7237,26 @@ function skateBits(kind, x, y, z, n) { x += skShift(x, 0); for (let k = 0; k < n
     if (!b) { b = { kind, mesh: new THREE.Mesh(new THREE.SphereGeometry(kind === 'vand' ? .04 : .05, 8, 6), sk.bitMats[kind]), v: new THREE.Vector3() }; scene.add(b.mesh); sk.bits.push(b); }
     const a = Math.random() * Math.PI * 2, s = 1 + Math.random() * 1.5; b.mesh.position.set(x, y, z); b.v.set(Math.cos(a) * s, 2.5 + Math.random() * 2.5, Math.sin(a) * s); b.life = 1; b.mesh.visible = true; } }
 // (the things on the road, each made once and used again: half - half its width; len - its length along the road)
+// (the fox and the reindeer running with their legs, as the dog and the cat do - the owner, 4-12-2026. Meshy could not rig
+// them - its skeleton was not recognised, with both its APIs - so a small skeleton of their own: a bone at the top of each
+// leg and one at the root of the fox's tail. The legs' points bound to their bone below the belly, fading in over a
+// little way so the leg bends at the top, not breaks; the legs swing in a trot, the diagonal pairs together)
+const WILD_LEG = { top: .17, fade: .08, mid: 0, A: [.6, .5], tail: .28 };
+function wildRig(o, fox) { const geo = o.geometry;
+  if (!geo.userData.wild) { geo.computeBoundingBox(); const bb = geo.boundingBox, H = bb.max.y - bb.min.y, L = bb.max.z - bb.min.z, p = geo.attributes.position, n = p.count, top = bb.min.y + H * WILD_LEG.top, fade = H * WILD_LEG.fade, zMid = (bb.min.z + bb.max.z) / 2 + L * WILD_LEG.mid, tz = bb.min.z + L * WILD_LEG.tail;
+    const si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), sums = [0, 1, 2, 3].map(() => [0, 0, 0]);
+    for (let i = 0; i < n; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), leg = (x > 0 ? 1 : 0) + (z > zMid ? 2 : 0); let bone = 1 + leg, w = Math.max(0, Math.min(1, (top - y) / fade));
+      if (y < top - fade) { sums[leg][0] += x; sums[leg][1] += z; sums[leg][2]++; }
+      if (fox && w === 0 && z < tz) { bone = 5; w = Math.max(0, Math.min(1, (tz - z) / (L * .1))); }
+      si[i * 4] = 0; sw[i * 4] = 1 - w; si[i * 4 + 1] = bone; sw[i * 4 + 1] = w; }
+    geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+    geo.userData.wild = { piv: sums.map(([x, z, c]) => [c ? x / c : 0, top, c ? z / c : 0]), tail: [0, bb.min.y + H * .3, tz] }; }
+  const W = geo.userData.wild, root = new THREE.Bone(), bones = [root]; for (const at of [...W.piv, W.tail]) { const k = new THREE.Bone(); k.position.set(...at); root.add(k); bones.push(k); }
+  const sm = new THREE.SkinnedMesh(geo, o.material); sm.position.copy(o.position); sm.quaternion.copy(o.quaternion); sm.scale.copy(o.scale); sm.castShadow = true; sm.frustumCulled = false; sm.add(root);
+  o.parent.add(sm); o.parent.remove(o); sm.updateMatrixWorld(true); sm.bind(new THREE.Skeleton(bones)); return bones; }
+function wildRun(bones, ph, fox) { if (!bones) return; const A = WILD_LEG.A[fox ? 0 : 1], s = Math.sin(ph);
+  // (bones 1-4: left back, right back, left front, right front - left front and right back together)
+  bones[1].rotation.x = -A * s; bones[4].rotation.x = -A * s; bones[2].rotation.x = A * s; bones[3].rotation.x = A * s; if (fox) bones[5].rotation.y = .35 * Math.sin(ph * .5); }
 function skateThing(kind) { const pool = sk.pools[kind] ??= [], free = pool.find(p => !p.group.visible); if (free) return free;
   const g = new THREE.Group(), add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o; }; let half = .3, len = .4;
   if (kind === 'kegle') { add(new THREE.BoxGeometry(.36, .04, .36), skMat('#FF7A2F', .5), 0, .02, 0); add(new THREE.ConeGeometry(.17, .46, 24), skMat('#FF7A2F', .5), 0, .27, 0); add(new THREE.CylinderGeometry(.1, .12, .07, 24), skMat('#FFFFFF', .5), 0, .26, 0); propInto(g, 'by-kegle.glb', .52); half = .2; len = .36; }
@@ -6821,7 +7392,8 @@ function skateThing(kind) { const pool = sk.pools[kind] ??= [], free = pool.find
     anim = (dt, now, it) => { top.rotation.y += dt * 1.5; top.position.y = .62 + .05 * Math.sin(now * 2.5); cm.emissiveIntensity = .7 + .4 * Math.sin(now * 4); mk.rotation.y += dt * .8; { const o = glow(); if (o) o.material.emissiveIntensity = .45 + .25 * Math.sin(now * 4); } if (it.hit) { body.position.y += dt * 3; body.scale.multiplyScalar(Math.max(0, 1 - dt * 3)); } }; reset = () => body.scale.setScalar(1); half = .26; len = .4; }
   // (the fox and the reindeer from Meshy - the user, 22-11-2026 - trotting over the piste; the reindeer nearly two lanes wide)
   if (kind === 'raev' || kind === 'rensdyr') { const fox = kind === 'raev'; body = new THREE.Group(); g.add(body); const mk = new THREE.Group(); body.add(mk); propInto(mk, fox ? 'sne-raev.glb' : 'sne-rensdyr.glb', fox ? .62 : 1.35, WILD_TURN[kind], []);
-    anim = (dt, now, it) => { const d = it.dir || 1, f = (fox ? 11 : 6) * (it.hit ? 1.6 : 1); body.rotation.y = d > 0 ? Math.PI / 2 : -Math.PI / 2; body.position.y = (fox ? .06 : .05) * Math.abs(Math.sin(now * f)); body.rotation.z = .05 * Math.sin(now * f); if (it.hit) it.x += d * (fox ? 4.5 : 3) * dt; };
+    anim = (dt, now, it) => { const d = it.dir || 1, f = (fox ? 11 : 6) * (it.hit ? 1.6 : 1); body.rotation.y = d > 0 ? Math.PI / 2 : -Math.PI / 2; body.position.y = (fox ? .06 : .05) * Math.abs(Math.sin(now * f)); body.rotation.z = .05 * Math.sin(now * f); if (it.hit) it.x += d * (fox ? 4.5 : 3) * dt;
+      if (!mk.userData.legs) { const o = mk.children.find(c => c.isMesh && !c.isSkinnedMesh); if (o) mk.userData.legs = wildRig(o, fox); } wildRun(mk.userData.legs, now * f, fox); };
     half = fox ? .3 : .55; len = fox ? .7 : .9; }
   if (kind === 'egern') { body = new THREE.Group(); g.add(body); const fur = skMat('#C8642A', .8), light = skMat('#F2D2A8', .8), tail = new THREE.Group(); tail.position.set(0, .12, -.1); body.add(tail);
     const m = (geo, mat, x, y, z, par = body) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.castShadow = true; par.add(o); return o; };
@@ -7061,11 +7633,25 @@ function skatePose() { glb.updateMatrixWorld(true); glb.getWorldQuaternion(skAxe
   const feet = ['LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase'].map(at);
   glb.position.y += SKATE.deck + .02 - Math.min(...feet.map(p => p.y)); sk.board.position.x = (feet[0].x + feet[1].x) / 2; sk.board.position.z = (feet[0].z + feet[1].z) / 2; }
 // (w: how much of the pose - it grows in as the figure turns across the board after a push)
-function skateOwnPose(fwd, right, up, w = 1) {
-  for (const [n, s] of [['LeftUpLeg', 1], ['RightUpLeg', -1]]) { turnBone(n, fwd, s * .3 * w); turnBone(n, right, .5 * w); }
-  glb.updateMatrixWorld(true); for (const n of ['LeftLeg', 'RightLeg']) turnBone(n, right, -.85 * w); glb.updateMatrixWorld(true); for (const n of ['LeftFoot', 'RightFoot']) turnBone(n, right, .38 * w);
+function skateOwnPose(fwd, right, up, w = 1) { const kn = sk.knee || 0; // (LC-009 del 3: the knees' spring, see skKnee)
+  for (const [n, s] of [['LeftUpLeg', 1], ['RightUpLeg', -1]]) { turnBone(n, fwd, s * .3 * w); turnBone(n, right, (.5 + KNEE.thigh * kn) * w); }
+  glb.updateMatrixWorld(true); for (const n of ['LeftLeg', 'RightLeg']) turnBone(n, right, (-.85 + KNEE.shin * kn) * w); glb.updateMatrixWorld(true); for (const n of ['LeftFoot', 'RightFoot']) turnBone(n, right, (.38 + KNEE.foot * kn) * w);
   for (const [n, s] of [['LeftArm', 1], ['RightArm', -1]]) turnBone(n, fwd, (s * 1.05 + (sk.arm || 0)) * w); glb.updateMatrixWorld(true); for (const [n, s] of [['LeftForeArm', 1], ['RightForeArm', -1]]) turnBone(n, fwd, s * .25 * w);
-  turnBone('Spine', right, -.12 * w); turnBone('Spine2', up, .35 * w); glb.updateMatrixWorld(true); turnBone('Neck', up, .4 * w); glb.updateMatrixWorld(true); turnBone('Head', up, .45 * w); glb.updateMatrixWorld(true); }
+  turnBone('Spine', right, (-.12 - KNEE.lean * kn) * w); turnBone('Spine2', up, .35 * w); glb.updateMatrixWorld(true); turnBone('Neck', up, .4 * w); glb.updateMatrixWorld(true); turnBone('Head', up, .45 * w); glb.updateMatrixWorld(true); }
+// ---- LC-009 del 3 (06-12-2026): the knees on the board - skateboard, snowboard and the halfpipe. Before, the figure stood in
+// one bend the whole time and a jump only lifted it all. Now the knees are a spring (sk.knee: 0 the riding bend, more is
+// deeper, less is straighter): it sinks down as a ramp or the edge comes near (the run-up), stretches up at the take-off,
+// draws the knees up in the air, and lands soft, down in the knees and up again. The feet stay flat on the board: the
+// shin turns back as much as the thigh and the foot turn forward together ----
+// (thigh, shin, foot: each joint's turn for knee 1; lean: the back over forward with it; k, c: the spring's stiffness and
+// its damping; pre: the bend at the ramp; tuck: in the air; pop: the stretch at take-off; land: the push down on landing)
+const KNEE = { thigh: .55, shin: -1.1, foot: .55, lean: .3, k: 70, c: 12, pre: .55, tuck: .5, pop: -6, land: 7, min: -.45, max: 1.05 };
+// (each frame: want - the bend it is drawn to now; the take-off and the landing found by the board leaving and meeting the ground)
+function skKnee(dt, pre) { const air = sk.jy > 0, kick = air && !sk.kneeAir ? KNEE.pop : !air && sk.kneeAir ? KNEE.land : 0; sk.kneeAir = air;
+  const want = air ? ((hpp.on ? hpp.vy : sk.jv) > 0 ? -.1 : KNEE.tuck) : pre; sk.kneeV = (sk.kneeV || 0) + kick; dt = Math.min(dt, .05);
+  for (let i = 0; i < 2; i++) { sk.kneeV += (KNEE.k * (want - (sk.knee || 0)) - KNEE.c * sk.kneeV) * dt / 2; sk.knee = Math.max(KNEE.min, Math.min(KNEE.max, (sk.knee || 0) + sk.kneeV * dt / 2)); } }
+// (the run-up on the road: a ramp coming in the figure's lane, the last 2.5 m - deeper the nearer it is)
+function skRampNear() { let n = 0; for (const it of sk.live) if (it.kind === 'rampe' && !it.done && it.u > 0 && it.u < 2.5 && Math.abs(laneX(sk.lane) - it.x) < it.half + .18) n = Math.max(n, 1 - it.u / 2.5); return n * n; }
 function skateTick(dt) { if (hpp.on) { hpTick(dt); return; } dt = Math.min(dt, .1) * (1 - .3 * (sk.camK || 0)); // (a little slow motion while the camera is out at the side)
   // (never a long jump after a pause: everything by the road was passed at once and it lay bare for a while)
   seaT.value = performance.now() / 1000; const L = skateLevel(); sk.slow = Math.max(0, sk.slow - dt); sk.wobble = Math.max(0, sk.wobble - dt); sk.rampWait = Math.max(0, (sk.rampWait || 0) - dt); sk.wallT = Math.max(0, (sk.wallT || 0) - dt);
@@ -7095,7 +7681,7 @@ function skateTick(dt) { if (hpp.on) { hpTick(dt); return; } dt = Math.min(dt, .
   { const P = sk.road.geometry.attributes.position, pk = skBumpy(); for (let i = 0; i < P.count; i++) { P.setX(i, sk.roadX[i] + skBend(26 + P.getY(i)) + skShift(sk.roadX[i], 26 + P.getY(i))); if (pk) P.setZ(i, skHump(26 + P.getY(i), sk.roadX[i] * sk.road.scale.x) * skEdge(sk.roadX[i])); else if (sk.roadBumped) P.setZ(i, 0); }
     P.needsUpdate = true; if (pk || sk.roadBumped) { sk.road.geometry.computeVertexNormals(); skShade(pk); sk.roadBumped = pk; } }
   for (const b of sk.bits) if (b.mesh.visible) { b.v.y -= 9.8 * dt; b.mesh.position.addScaledVector(b.v, dt); if ((b.life -= dt) <= 0 || b.mesh.position.y < 0) b.mesh.visible = false; }
-  { const rt = sk.road.material.map; rt.offset.y = (rt.offset.y + v * dt / 3) % 1; } skForkTick(dt, v); skWorldTick(dt, v); skatePose(); skTrickPose(); skChalTick(dt, v); skCamCut(dt);
+  { const rt = sk.road.material.map; rt.offset.y = (rt.offset.y + v * dt / 3) % 1; } skForkTick(dt, v); skWorldTick(dt, v); skKnee(dt, KNEE.pre * skRampNear()); skatePose(); skTrickPose(); skChalTick(dt, v); skCamCut(dt);
   // (the first row near: down the far end of the road it took 7 seconds on the easiest level before anything happened, the
   // user 05-11-2026)
   // (no row of things where a fork's island is: the fork has its own)
@@ -7108,7 +7694,7 @@ function skateTick(dt) { if (hpp.on) { hpTick(dt); return; } dt = Math.min(dt, .
     if (k === 'and' && it.body.userData.walker) it.body.userData.walker.mixer.update(dt * (it.hit ? 2.4 : 1.5));
     if (it.dir && !it.hit) { it.x += it.dir * it.cross * dt; if (k === 'and') { const w = it.body.userData.walker ? .4 : 1; it.body.rotation.z = .12 * w * Math.sin(now * 14); it.body.position.y = .025 * w * Math.abs(Math.sin(now * 14)); }
       else if (k === 'bold') { it.body.position.y = .26 + .45 * Math.abs(Math.sin(now * 4.5 + it.x)); it.body.rotation.z -= it.dir * it.cross / .26 * dt; } }
-    if (it.pet) { it.pet.walk.setEffectiveWeight(1); it.pet.mixer.update(dt * Math.max(.8, Math.min(2.4, it.cross / .55)) * (it.hit ? 1.8 : 1)); if (it.hit) { it.x += it.dir * Math.max(2.5, it.cross * 2.5) * dt; g.position.y = .18 * Math.abs(Math.sin(now * 11)); } }
+    if (it.pet) { it.pet.walk.setEffectiveWeight(1); it.pet.mixer.update(dt * Math.max(.8, Math.min(2.4, it.cross / .55)) * (it.hit ? 1.8 : 1)); if (it.hit) { it.x += it.dir * Math.max(2.5, it.cross * 2.5) * dt; it.hopP = ((it.hopP ?? .3) + dt / .55) % 1; if (it.hopP < .3) it.hopP = .3; g.position.y = petHopPose(it.pet, it.hopP, g) * .6; } }
     // (the ball knocked away whole, bouncing off to the side - the user, 12-11-2026: landed on from a ramp it tipped over
     // round its foot, down through the road, and looked broken)
     else if (it.hit && k === 'bold') { const d = it.dir || 1; it.x += d * 4.5 * dt; it.vy -= 9.8 * dt; it.body.position.y += it.vy * dt; if (it.body.position.y < .26) { it.body.position.y = .26; it.vy = Math.abs(it.vy) * .6; } it.body.rotation.z -= d * 14 * dt; }
@@ -7275,7 +7861,7 @@ function hpTick(dt) { dt = Math.min(dt, .05) * (1 - .25 * hpp.camK); const [g, w
     if (hpp.at < .28 && !hpp.tapped) glow[hpp.side > 0 ? 1 : 0] = .5;
     // (the stars on the way up and down: by the figure's middle)
     const cx = hpp.x - hpp.side * .55 * Math.sin(Math.abs(hpp.th)), cy = hpp.y + .55 * Math.cos(hpp.th);
-    for (const m of hpp.stars) if (m.visible && m.userData.side === hpp.side && Math.hypot(m.position.x - cx, m.position.y - cy) < .45) { m.visible = false; addStars(1); sfx('ding'); hpp.hop = .5; }
+    for (const m of hpp.stars) if (m.visible && m.userData.side === hpp.side && Math.hypot(m.position.x - cx, m.position.y - cy) < .45) { m.visible = false; addStars(1); sfx('ding'); hpp.hop = .85; }
     if (hpp.h <= 0 && hpp.vy < 0) { hpp.phase = 'ride'; hpp.dir = -hpp.side; hpp.s = hpp.side > 0 ? Lt - .001 : .001; hpp.Ed = HP.R + hpp.air; hpp.v = Math.sqrt(2 * g * hpp.air); Object.assign(sk, { trick: null, jy: 0, spin: 0, extra: null }); hpp.tapped = false; hpp.q = 0;
       if (!hpp.free) { hpp.hops++; chalEl.style.setProperty('--f', Math.min(1, hpp.hops / HP.hops).toFixed(3)); if (hpp.hops >= HP.hops) hpp.ending = true; } hpHang(hpp.side); } }
   for (let i = 0; i < 2; i++) { const m = hpp.cope[i].material; m.emissiveIntensity += (glow[i] * (.9 + .3 * Math.sin(now * 14)) - m.emissiveIntensity) * Math.min(1, dt * 12); }
@@ -7284,12 +7870,12 @@ function hpTick(dt) { dt = Math.min(dt, .05) * (1 - .25 * hpp.camK); const [g, w
   let d = hpp.th - hpp.tilt.rotation.z; hpp.tilt.rotation.z += d * Math.min(1, dt * 20); hpp.tilt.position.set(hpp.x, hpp.y, 0);
   sk.rig.position.set(0, 0, 0); sk.rig.rotation.set(0, -Math.PI / 2 + (sk.trick === 'spin' ? sk.spin : sk.trick === 'dobbelt' ? 2 * sk.spin : 0), 0);
   { const q = 1 - Math.min(1, Math.abs(hpp.th) / 1.6); sk.arm = .07 * Math.sin(now * 1.9) + (hpp.phase === 'air' ? .35 * Math.sin(now * 6) : .15 * q * Math.sin(now * 2.6)); }
-  sk.lean = 0; hpp.tilt.updateMatrixWorld(true); skatePose(); skTrickPose(); { const pz = sk.rig.position.z; sk.rig.position.z = 0; sk.rig.position.x = -pz; }
+  sk.lean = 0; { const Lt2 = hpLen(), d = hpp.phase === 'ride' ? (hpp.dir > 0 ? Lt2 - hpp.s : hpp.s) : 9, near = Math.max(0, 1 - d / 2.4); skKnee(dt, KNEE.pre * near); } /* (the run-up: deeper the last 2.4 m up the wall - it goes fast there) */ hpp.tilt.updateMatrixWorld(true); skatePose(); skTrickPose(); { const pz = sk.rig.position.z; sk.rig.position.z = 0; sk.rig.position.x = -pz; }
   // (the flip in the halfpipe: head over heels backwards round the line of the lip - seen from the side, as a real one - and
   // round the figure's own middle, c over its feet, so it stays where it is in the air)
   if (sk.saltoTh) { const a = sk.saltoTh * hpp.side, c = .7; sk.rig.quaternion.premultiply(hpSalto.setFromAxisAngle(hpZ, a)); sk.rig.position.x += c * Math.sin(a); sk.rig.position.y += c * (1 - Math.cos(a)); }
   // (the pet: looking after the figure, a happy hop when a star is taken)
-  if (hpp.pet) { const pg = hpp.pet.group, p = hpp.petG.position; pg.rotation.y = Math.atan2(hpp.x - p.x, -p.z) * .8; hpp.hop = Math.max(0, hpp.hop - dt); pg.position.y = hpp.hop > 0 ? .12 * Math.abs(Math.sin(hpp.hop * Math.PI * 4)) : 0; }
+  if (hpp.pet) { const pg = hpp.pet.group, p = hpp.petG.position; pg.rotation.y = Math.atan2(hpp.x - p.x, -p.z) * .8; const was = hpp.hop; hpp.hop = Math.max(0, hpp.hop - dt); pg.position.y = hpp.hop > 0 ? petHopPose(hpp.pet, 1 - hpp.hop / .85, pg) * .8 : 0; if (was > 0 && !hpp.hop) petHopRest(hpp.pet); }
   hpCam(dt); }
 // (the camera: the whole ramp in the picture, following the figure a little; up in the air with a trick it glides nearer -
 // the skate park's soft camera, SKATE_CAM - and back out on landing)
@@ -8463,7 +9049,7 @@ function klokPause() { klok.phase = 'pause'; kidHush(); try { sfx('cheer'); } ca
   klokPauseEl.hidden = false; setTimeout(() => { if (klok.phase === 'pause' && glbActions.vink) runAnim('vink'); }, 2200);
   // (the pause said aloud too - the child can't read the card: the recorded line klok-pause, else the device's voice)
   setTimeout(() => { if (klok.phase !== 'pause') return; if (klok.skateOpen) kidSay(T('Flot! Nu er klokken ti, og skateparken er åben. Skal vi ud og skate?', 'Well done! It’s ten o’clock and the skate park is open. Shall we go skating?'), ['klok-pause-skate']);
-    else kidSay(T('Flot! Du fandt fem klokkeslæt. Vil du prøve en runde til?', 'Well done! You found five times. Shall we do one more round?'), ['klok-pause']); }, 1200); }
+    else kidSay(T('Flot! Du fandt fem klokkeslæt. Vil du prøve en gang til?', 'Well done! You found five times. Shall we do one more round?'), ['klok-pause']); }, 1200); }
 document.getElementById('kpAgain').onclick = () => { soundOut()?.resume(); klokPauseEl.hidden = true; if (!game.on || game.mode !== 'klok') return; klok.done = 0; klok.skateOpen = false; klokProg(); if (glbActions.staa) runAnim('staa'); klokAsk(); };
 document.getElementById('kpDone').onclick = () => { klokPauseEl.hidden = true; stopGame(); };
 // (the skateboard: out of Lær klokken and into the skateboard game, in the skate park)
@@ -9344,6 +9930,7 @@ function showLvl(open = false) { const learn = LEARN_GAMES.includes(game.mode); 
   { const wr = worldRow(); if (wr) lvlPop.append(wr); }
   if (SKATE_V11 && game.mode === 'skate' && !hpp.on) { const c = document.createElement('button'); c.className = 'lvl-chal'; c.classList.toggle('on', skc.want); c.textContent = skc.want ? T('🛹 Kør frit', '🛹 Ride freely') : T('🏁 Stjerne-challenge', '🏁 Star challenge');
     c.onclick = () => { lvlPop.hidden = true; skc.want = !skc.want; stopGame(true); startGame('skate'); showLvl(); }; lvlPop.append(c); }
+  if (onBoard(game.mode)) { const c = document.createElement('button'); c.className = 'lvl-chal'; c.textContent = T('🎨 Pynt brættet', '🎨 Decorate the board'); c.onclick = () => { lvlPop.hidden = true; showLvl(); bdOpen(); }; lvlPop.append(c); }
   if (learn) row(LEARN_LEVELS, LEARN_LEVELS[learnLvl()][0], setLevel); else row(LEVELS, game.level, setLevel); if (MODES[game.mode]?.from) row(HOP_WAYS, game.mode, setHopWay); }
 lvlBtn.onclick = () => showLvl(lvlPop.hidden);
 // (no menu from a long press anywhere but in the name box)
@@ -9522,7 +10109,7 @@ function keys(ctx, t, f, len, vol) { const lp = ctx.createBiquadFilter(), g = ct
 // (the game's sounds: a boing up as it jumps, a wobbly boing down as it stumbles over a ball - always, music or not)
 function sfx(kind, later = 0) { const ctx = game.audio; if (!sound.sfx || !ctx || ctx.state !== 'running') return; const t = ctx.currentTime + later, o = ctx.createOscillator(), g = ctx.createGain(), lfo = ctx.createOscillator(), wob = ctx.createGain();
   // (from, to, how long, wobble speed, wobble size, loudness - a ding for a star caught, a swish for a lane changed)
-  const [from, to, len, wf, wa, vol] = { boing: [180, 620, .28, 22, 25, .28], bonk: [520, 110, .5, 14, 60, .28], ding: [990, 1480, .22, 6, 8, .18], swish: [420, 250, .13, 30, 20, .12], plask: [700, 140, .35, 45, 160, .2], rap: [640, 420, .13, 55, 140, .22] }[kind] || [400, 400, .1, 1, 0, .1];
+  const [from, to, len, wf, wa, vol] = { boing: [180, 620, .28, 22, 25, .28], bonk: [520, 110, .5, 14, 60, .28], ding: [990, 1480, .22, 6, 8, .18], swish: [420, 250, .13, 30, 20, .12], plask: [700, 140, .35, 45, 160, .2], rap: [640, 420, .13, 55, 140, .22], tromme: [150, 52, .22, 1, 0, .55] }[kind] || [400, 400, .1, 1, 0, .1];
   o.type = 'sine'; lfo.frequency.value = wf; wob.gain.value = wa; lfo.connect(wob).connect(o.frequency);
   o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + len);
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0008, t + len); o.connect(g).connect(ctx.destination); for (const x of [o, lfo]) { x.start(t); x.stop(t + len + .02); } }
@@ -9714,8 +10301,8 @@ addEventListener('resize', resize); resize(); new ResizeObserver(resize).observe
 // (the game and the kick's ball each in a guard: an error in one of them must never stop the picture - three.js asks for
 // the next frame only after this one, so one error froze the figure for good)
 renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElapsedTime();
-  if (spin) spinAngle += dt * 1.2; glb && (glb.rotation.y = spinAngle);
+  if (spin) spinAngle += dt * 1.2; let patY = 0; try { patY = patTick(dt); } catch (e) { console.error(e); } glb && (glb.rotation.y = spinAngle + patY);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
-  try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); renderer.render(scene, camera); takeOffOverlays(); });</script>
+  try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } try { patArm(); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); qualTick(dt); renderer.render(scene, camera); takeOffOverlays(); });</script>
 </body>
 </html>
