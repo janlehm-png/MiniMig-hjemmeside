@@ -17,7 +17,7 @@ panel.innerHTML = en ? `<button type="button" class="pwa-help">For grown-ups</bu
 <h3>MiniMig keeps getting better</h3>
 <p>MiniMig is in testing, and we keep fixing and developing the game. New versions come here to minimig.dk first. MiniMig comes to the App Store and Android in January.</p>
 <h3>Playing in the browser</h3>
-<p>Until then, just play here on minimig.dk – on an iPad, Android tablet, phone or computer. The game is best on a big screen such as a tablet or a computer.</p>
+<p>Until then, just play here on minimig.dk – on a PC, iPad, Android tablet or phone. The game is best on a big screen such as a PC or a tablet.</p>
 <h3>Add MiniMig to your home screen</h3>
 <p>Then you can open the game directly from the MiniMig icon.</p>
 <p class="pwa-installed" hidden><strong>✓ MiniMig is already on the home screen of this device.</strong> The instructions below can be used on your other devices.</p>
@@ -56,7 +56,7 @@ panel.innerHTML = en ? `<button type="button" class="pwa-help">For grown-ups</bu
 <h3>MiniMig bliver bedre hele tiden</h3>
 <p>MiniMig er i test, og vi retter og udvikler spillet løbende. Nye udgaver kommer først her på minimig.dk. MiniMig udkommer i App Store og til Android i januar.</p>
 <h3>Spil i browseren</h3>
-<p>Indtil da spiller I bare her på minimig.dk – på iPad, Android-tablet, telefon eller computer. Spillet er bedst på en stor skærm som en tablet eller en computer.</p>
+<p>Indtil da spiller I bare her på minimig.dk – på PC, iPad, Android-tablet eller telefon. Spillet er bedst på en stor skærm som en PC eller en tablet.</p>
 <h3>Føj MiniMig til hjemmeskærmen</h3>
 <p>Så kan I åbne spillet direkte fra MiniMig-ikonet.</p>
 <p class="pwa-installed" hidden><strong>✓ MiniMig ligger allerede på hjemmeskærmen på denne enhed.</strong> Vejledningen nedenfor kan bruges på jeres andre enheder.</p>
