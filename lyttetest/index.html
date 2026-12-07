@@ -60,11 +60,12 @@ const t = document.getElementById('t');
 t.innerHTML = '<thead><tr><th>Replik</th>' + COLS.map(([n, s]) => `<th>${n}<small>${s}</small></th>`).join('') + '</tr></thead>';
 const tb = document.createElement('tbody'); t.append(tb);
 LINES.forEach(([k, txt]) => { const tr = document.createElement('tr'); tr.innerHTML = `<td class="t">${txt}</td>`;
-  COLS.forEach(([, , f]) => { const td = document.createElement('td'), b = document.createElement('button'); b.textContent = '▶';
+  COLS.forEach(([, , f], ci) => { const td = document.createElement('td'), b = document.createElement('button'); b.textContent = '▶';
+    if (ci < 2 && k !== OWN(k)) { td.textContent = '–'; tr.append(td); return; }
     b.onclick = () => { token++; play(f(k), b); }; b.dataset.k = k; td.append(b); tr.append(td); }); tb.append(tr); });
 const foot = document.createElement('tr'); foot.innerHTML = '<td><b>Hele rækken</b></td>';
 COLS.forEach(([, , f], ci) => { const td = document.createElement('td'), b = document.createElement('button'); b.className = 'all'; b.textContent = '▶ alle';
-  b.onclick = async () => { const my = ++token; for (const [k] of LINES) { if (my !== token) return;
+  b.onclick = async () => { const my = ++token; for (const [k] of LINES) { if (my !== token) return; if (ci < 2 && k !== OWN(k)) continue;
     await play(f(k), tb.querySelectorAll('tr')[LINES.findIndex(l => l[0] === k)].children[ci + 1].firstChild); await new Promise(r => setTimeout(r, 500)); } };
   td.append(b); foot.append(td); });
 tb.append(foot);
