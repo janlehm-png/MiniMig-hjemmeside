@@ -1146,6 +1146,8 @@ const EN = {
   'Hud': 'Skin', 'Negle': 'Nails', 'Hoved': 'Head', 'Rund': 'Round', 'Aflang': 'Long', 'Bred': 'Wide', 'Lille': 'Small', 'Hår': 'Hair', 'Øjne': 'Eyes', 'Bryn': 'Brows', 'Næse': 'Nose', 'Mund': 'Mouth', 'Ører': 'Ears', 'Pynt': 'Face art', 'Trøje': 'Top', 'Bukser': 'Pants', 'Kjole': 'Dress', 'Udstyr': 'Gear', 'Strømper': 'Socks', 'Sko': 'Shoes', 'Hat': 'Hat', 'Briller': 'Glasses', 'Ting': 'Things', 'Navn': 'Name', 'Baggrund': 'Back­ground',
   'Gem': 'Save', 'Mine figurer': 'My figures', 'Ny figur': 'New figure', 'Send foto': 'Send photo', 'Lyd': 'Sound', 'Stjerner og mønter': 'Stars and coins', 'Til voksne': 'For grown-ups',
   'Stå': 'Stand', 'Vink': 'Wave', 'Hop': 'Jump', 'Dans': 'Dance', 'Løb': 'Run', 'Jubel': 'Cheer', 'Kolbøtte': 'Roll', 'Spark': 'Kick', 'Drej rundt': 'Spin', 'Min dans': 'My dance',
+  'Forældrehjørne': "Parents' corner", 'Skriv bogstavet med fingeren': 'Write the letter with your finger', 'Færdig': 'Done', 'Sig det igen': 'Say it again', 'Voksen mandestemme': "Grown-up man's voice", 'Voksen kvindestemme': "Grown-up woman's voice", 'Skriv med fingeren': 'Write with your finger', 'Hør lyden igen': 'Hear the sound again', 'Hør spørgsmålet igen': 'Hear the question again', 'Hør ordet igen': 'Hear the word again',
+  'Mit navn': 'My name', 'Lær klokken': 'Tell the time', 'Bogstavtoget': 'The letter train', 'Tæl og hop': 'Count and hop', 'Ordfabrikken': 'The word factory', 'Min dag': 'My day',
   'Hop over bolden': 'Jump the ball', 'Skateboard': 'Skate­board', 'Skattejagt': 'Treasure hunt', 'Svømmeverden': 'Swim world', 'Gemmeleg': 'Hide and seek', 'Straffespark': 'Penalty kick',
   // (hair, face)
   'Kort': 'Short', 'Krøller': 'Curls', 'Hestehale': 'Ponytail', 'Knold': 'Bun', 'Langt hår': 'Long hair', 'Bølger': 'Waves', 'Strit': 'Spiky', 'Fletninger': 'Braids', 'Fletning': 'Braid',
@@ -4996,7 +4998,7 @@ const GREET_REC = new Set(['mand', 'kvinde']);
 // and where the name is recorded - »Indtal selv« - it is the recording that says it, and the whole greeting is people's voices)
 const GREET_GAIN = .55;
 function clipsWait(keys, gain) { return new Promise(res => { const t = setTimeout(res, 4000); kidHush(); kidClips(keys, () => { clearTimeout(t); res(); }, gain).catch(() => { clearTimeout(t); res(false); }); }); }
-async function greetName(n, own = voiceFor(n)) { const rec = LANG !== 'en' && VOICE_CLIPS[voiceKind] && GREET_REC.has(voiceKind) && sound.voice;
+async function greetName(n, own = voiceFor(n)) { const rec = VOICE_CLIPS[voiceKind] && GREET_REC.has(voiceKind) && sound.voice;
   if (rec && (await clipsWait(['hej-jeg-hedder'], own ? 1 : GREET_GAIN)) !== false) { if (own) await playOwnWait(own); else await kidSayWait(n + '.'); return; }
   if (own) { await playOwnWait(own); return; }
   await kidSayWait(T(`Hej! Jeg hedder ${n}.`, `Hi! My name is ${n}.`)); }
@@ -5024,7 +5026,13 @@ function ttsUnlock() { if (ttsOpen || !window.speechSynthesis) return; ttsOpen =
 for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, ttsUnlock, { capture: true, passive: true });
 // (clipMiss: a line not recorded yet is asked for once only - the test 03-12-2026)
 const clipMiss = new Set();
-const clipUrl = k => `lyd/stemme-${voiceKind}/${k.replace(/æ/g, 'ae').replace(/ø/g, 'oe').replace(/å/g, 'aa')}.mp3`, clipBufs = new Map();
+// (English - the owner 07-12-2026, for the launch in English as well: Ava and Guy from Azure, American, in lyd/stemme-kvinde-en and
+// lyd/stemme-mand-en, made by lav-stemmer.py en from stemmer-tekst-en.json, which lav-engelsk-tekst.py takes from this page's
+// own English texts, words to spell included (CAT, BUS). Only the Danish letters Æ, Ø, Å - in a name - are said by the Danish voice; a number
+// question is one whole clip in English - "Which number comes after three?" - and so is a time, "Quarter past three.")
+const clipFile = k => k.replace(/æ/g, 'ae').replace(/ø/g, 'oe').replace(/å/g, 'aa');
+const clipUrl = k => { const f = clipFile(k), da = LANG !== 'en' || /^bogstav-(ae|oe|aa)$/.test(f); return `lyd/stemme-${voiceKind}${da ? '' : '-en'}/${f}.mp3`; }, clipBufs = new Map();
+const enKeys = keys => LANG !== 'en' ? keys : keys.flatMap((k, i) => /^tal-(efter|foer)$/.test(k) && /^tal-\d+$/.test(keys[i + 1] || '') ? [k + '-' + keys[i + 1].slice(4)] : /^tal-\d+$/.test(k) && /^tal-(efter|foer)$/.test(keys[i - 1] || '') ? [] : [k]);
 // (one grown-up voice for the whole game - the owner 03-12-2026: the girl's and the boy's voice were never recorded, only
 // the device's own, and one clear voice is best for learning the sounds. The girl's and boy's buttons are gone; a choice of
 // either kept on a device becomes the woman's voice)
@@ -5035,7 +5043,7 @@ const kidTalking = () => !!clipsOn || !!window.speechSynthesis?.speaking;
 // 03-12-2026: it could play over the new one, or after the game had closed)
 let sayGen = 0;
 function kidHush() { sayGen++; try { speechSynthesis.cancel(); } catch (e) {} if (clipsOn) { clipsOn.forEach(s => { try { s.stop(); } catch (e) {} }); clipsOn = null; } }
-async function kidClips(keys, done, gain = 1) { const gen = sayGen, ctx = soundOut(); await ctx.resume(); let out = ctx.destination; if (gain !== 1) { out = ctx.createGain(); out.gain.value = gain; out.connect(ctx.destination); }
+async function kidClips(keys, done, gain = 1) { keys = enKeys(keys); const gen = sayGen, ctx = soundOut(); await ctx.resume(); let out = ctx.destination; if (gain !== 1) { out = ctx.createGain(); out.gain.value = gain; out.connect(ctx.destination); }
   const bufs = await Promise.all(keys.map(k => { const u = clipUrl(k); if (clipMiss.has(u)) return Promise.reject(new Error(u)); if (!clipBufs.has(u)) { const p = fetch(u).then(r => { if (!r.ok) { if (r.status === 404) clipMiss.add(u); throw new Error(u); } return r.arrayBuffer(); }).then(ab => new Promise((ok, bad) => { const q = ctx.decodeAudioData(ab, ok, bad); if (q?.then) q.then(ok, bad); }));
     clipBufs.set(u, p); p.catch(() => clipBufs.delete(u)); } return clipBufs.get(u); }));
   if (gen !== sayGen) { done?.(); return; } let at = ctx.currentTime + .05; const list = clipsOn = bufs.map(b => { const s = ctx.createBufferSource(); s.buffer = b; s.connect(out); s.start(at); at += b.duration + .06; return s; });
@@ -5044,11 +5052,11 @@ async function kidClips(keys, done, gain = 1) { const gen = sayGen, ctx = soundO
 // finished left a game waiting for good)
 function kidSay(text, keys, done) { if (done) { const d = done; let fired = false; const tm = setTimeout(() => once(), 4000 + String(text || '').length * 120); const once = () => { if (fired) return; fired = true; clearTimeout(tm); d(); }; done = once; }
   if (!sound.voice) { if (done) setTimeout(done, 500); return; } kidHush();
-  if (keys?.length && LANG !== 'en' && VOICE_CLIPS[voiceKind]) { kidClips(keys, done).catch(() => { clipsOn = null; kidSpeak(text, done); }); return; } kidSpeak(text, done); }
-// (a Danish word in «» - in English the words to spell are still Danish (HUS, MUS), so said with a Danish voice, not an
-// English one; the test 03-12-2026)
+  if (keys?.length && VOICE_CLIPS[voiceKind]) { kidClips(keys, done).catch(() => { clipsOn = null; kidSpeak(text, done); }); return; } kidSpeak(text, done); }
+// (a word to spell in «» - since 07-12-2026 English has its own words (CAT, BUS - the owner: the English version wholly in English),
+// so the marks only go; once a Danish word in English was said by a Danish voice, the test 03-12-2026)
 function kidSpeak(text, done) { if (!window.speechSynthesis) { done?.(); return; } text = String(text ?? '');
-  const parts = LANG === 'en' ? text.split(/[«»]/).map((p, i) => [p, i % 2 ? 'da' : 'en']).filter(p => /\p{L}|\d/u.test(p[0])) : [[text.replace(/[«»]/g, ''), 'da']];
+  const parts = [[text.replace(/[«»]/g, ''), LANG === 'en' ? 'en' : 'da']];
   if (!parts.length) { done?.(); return; } parts.forEach(([p, lang], i) => kidSpeakOne(p, lang, i === parts.length - 1 ? done : null)); }
 function kidSpeakOne(text, lang, done) { const man = voiceKind === 'mand', boy = voiceKind === 'dreng' || man;
   // (English as near a child's as a device can: none has a child's voice, so an American woman's voice - the lightest there
@@ -9132,7 +9140,7 @@ const klokSame = (a, b) => ((Math.round(a * 4) - Math.round(b * 4)) % 48 + 48) %
 const klokDigital = t => { const [h, m] = klokHM(t); return `${h}:${String(m).padStart(2, '0')}`; };
 // (the time in words - Danish says the coming hour at half and quarter to: 3:30 is "halv fire") and as recorded clips)
 function klokWords(t) { const [h, m] = klokHM(t), w = n => KLOK_WORDS[klokNum(n) - 1];
-  if (LANG === 'en') return [m === 0 ? `${w(h)[1]} o'clock` : m === 15 ? `quarter past ${w(h)[1]}` : m === 30 ? `half past ${w(h)[1]}` : `quarter to ${w(h + 1)[1]}`, []];
+  if (LANG === 'en') return [m === 0 ? `${w(h)[1]} o'clock` : m === 15 ? `quarter past ${w(h)[1]}` : m === 30 ? `half past ${w(h)[1]}` : `quarter to ${w(h + 1)[1]}`, [`klok-${h}-${m}`]];
   const [pre, n] = m === 0 ? ['klokken', h] : m === 15 ? ['kvart over', h] : m === 30 ? ['halv', h + 1] : ['kvart i', h + 1];
   return [`${pre} ${w(n)[0]}`, [pre.replace(' ', '-'), 'tal-' + klokNum(n)]]; }
 function klokBuild() { if (klok.built) return; klok.built = true; const NS = 'http://www.w3.org/2000/svg', svg = klok.svg, mk = (tag, at, into = svg) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); into.append(e); return e; };
@@ -9412,12 +9420,14 @@ for (const b of document.querySelectorAll('[data-voice]')) b.onclick = () => { s
 // »Prøv igen«, then the question again with the right letter glowing, then the answer shown. No time, nothing to lose; a
 // star for each found without the answer shown. The letters of the child's own name come first - the name is the best way
 // in. Only the voices with the sounds recorded (the man and the woman): with the girl or the boy chosen, the woman speaks ----
-const TOG_EASY = ['a', 'm', 's', 'o', 'i', 'l', 'e', 'f', 'r', 'u', 't', 'b'], TOG_ALL = 'abcdefghijklmnopqrstuvwxyzæøå'.split('');
+const TOG_EASY = ['a', 'm', 's', 'o', 'i', 'l', 'e', 'f', 'r', 'u', 't', 'b'], TOG_ALL = (LANG === 'en' ? 'abcdefghijklmnopqrstuvwxyz' : 'abcdefghijklmnopqrstuvwxyzæøå').split(''); // (English: A to Z - the owner 07-12-2026)
 // (letters too near each other in sound or look to be told apart at the start - never asked side by side)
 const TOG_NEAR = [['b', 'p', 'd'], ['d', 't'], ['g', 'k', 'q'], ['m', 'n', 'w'], ['c', 's', 'z', 'x'], ['w', 'v', 'f'], ['e', 'æ', 'i'], ['o', 'å', 'u', 'ø'], ['ø', 'y'], ['a', 'å', 'æ']];
 const togNear = (a, b) => a === b || TOG_NEAR.some(g => g.includes(a) && g.includes(b));
 // (the words recorded for the letters' sounds, and the letter each starts with - Meget svær)
-const TOG_WORDS = { bil: 'b', dukke: 'd', gris: 'g', hund: 'h', jul: 'j', kat: 'k', lampe: 'l', mus: 'm', naese: 'n', pind: 'p', raev: 'r', tog: 't', vand: 'v', taxa: 't' };
+// (English: its own words, each starting with its letter as it sounds - the owner 07-12-2026: the English version wholly English)
+const TOG_EN = { bus: 'b', doll: 'd', goat: 'g', hat: 'h', jam: 'j', kite: 'k', lamp: 'l', mouse: 'm', nose: 'n', pig: 'p', rabbit: 'r', train: 't', van: 'v', taxi: 't' };
+const TOG_WORDS = LANG === 'en' ? TOG_EN : { bil: 'b', dukke: 'd', gris: 'g', hund: 'h', jul: 'j', kat: 'k', lampe: 'l', mus: 'm', naese: 'n', pind: 'p', raev: 'r', tog: 't', vand: 'v', taxa: 't' };
 const TOG_WORD_SAY = { naese: 'næse', raev: 'ræv' };
 const tog = { el: document.getElementById('togGame'), opts: document.getElementById('togOpts'), want: '', filled: 0, tries: 0, right: 0, used: new Set(), token: 0, busy: false, wave: 0, idle: 0, auto: '', kind: 'lyd', word: '', row: null, gap: 0,
   world: null, train: null, cars: [], x: 0, to: 0, v: 0, smoke: [], puff: 0, pops: [], q: null };
@@ -9662,7 +9672,11 @@ document.getElementById('talSay').onclick = () => { soundOut()?.resume(); talSay
 // The help in the framework's three steps: »Prøv igen«, then the right letter glowing, then the letter put in. A star for a
 // word made without a letter put in; three words in a row without a wrong tap and the next is a step harder. The thing does
 // a happy jump when its word is done ----
-const ORD_WORDS = [['due', 'by-due.glb', .55], ['hus', 'skate-hus.glb', 1], ['bil', 'ting-bil.glb', .55], ['kat', 'dyr-kat.glb', .8], ['and', 'dyr-and.glb', .7], ['elg', 'sne-elg.glb', 1.15], ['abe', 'dyr-abe.glb', 1],
+// (English: its own short words for the same 3D things - the owner 07-12-2026: the English version wholly English)
+const ORD_EN = [['cat', 'dyr-kat.glb', .8], ['dog', 'dyr-hund.glb', .8], ['car', 'ting-bil.glb', .55], ['hut', 'sne-hytte.glb', 1], ['elk', 'sne-elg.glb', 1.15],
+  ['duck', 'dyr-and.glb', .7], ['fish', 'hav-blaafisk.glb', .5], ['bird', 'by-due.glb', .55], ['rock', 'oe-sten.glb', .45], ['crab', 'hav-krabbe.glb', .45], ['dino', 'ting-dino.glb', .8],
+  ['doll', 'ting-dukke.glb', .7], ['palm', 'oe-palme.glb', 1.4], ['bunny', 'dyr-kanin.glb', .6], ['igloo', 'sne-iglo.glb', .8], ['teddy', 'ting-bamse.glb', .7]];
+const ORD_WORDS = LANG === 'en' ? ORD_EN : [['due', 'by-due.glb', .55], ['hus', 'skate-hus.glb', 1], ['bil', 'ting-bil.glb', .55], ['kat', 'dyr-kat.glb', .8], ['and', 'dyr-and.glb', .7], ['elg', 'sne-elg.glb', 1.15], ['abe', 'dyr-abe.glb', 1],
   ['fisk', 'hav-blaafisk.glb', .5], ['busk', 'oe-busk.glb', .7], ['sten', 'oe-sten.glb', .45], ['gran', 'sne-gran.glb', 1.3], ['dino', 'ting-dino.glb', .8], ['iglo', 'sne-iglo.glb', .8],
   ['kanin', 'dyr-kanin.glb', .6], ['bamse', 'ting-bamse.glb', .7], ['palme', 'oe-palme.glb', 1.4]];
 const ORD_STEPS = [[{ kind: 'med', len: [3, 3] }, { kind: 'naeste', len: [3, 3], n: 2 }],
@@ -9675,7 +9689,7 @@ const ord = { el: document.getElementById('ordGame'), word: document.getElementB
 // (the cat and the rabbit as the pets are made - rigged, so not cloned: one of each, used again; the monkey as the goalkeeper
 // in Straffespark is read; the rest are plain models, read once and cloned)
 async function ordModel(file, h) { const kind = file.replace('.glb', '');
-  if (kind === 'dyr-kat' || kind === 'dyr-kanin') { if (!ord.models.has(kind)) { const me = makePet(kind); scene.remove(me.group); me.group.visible = true; ord.models.set(kind, Promise.resolve(me.group)); }
+  if (kind === 'dyr-kat' || kind === 'dyr-kanin' || kind === 'dyr-hund') { if (!ord.models.has(kind)) { const me = makePet(kind); scene.remove(me.group); me.group.visible = true; ord.models.set(kind, Promise.resolve(me.group)); }
     const g = await ord.models.get(kind); g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.scale.setScalar(h / .7); return g; }
   if (kind === 'dyr-abe') { if (!ord.models.has(kind)) ord.models.set(kind, readGlb('dyr-abe.glb', 'dyr-abe.jpg').then(({ inner }) => { const g = new THREE.Group(); g.add(inner); inner.updateMatrixWorld(true);
       const b = new THREE.Box3().setFromObject(inner), k = 1 / Math.max(.01, b.max.y - b.min.y); inner.scale.multiplyScalar(k); inner.position.y -= b.min.y * k; return g; })
@@ -9695,7 +9709,7 @@ function ordBlocks() { ord.word.innerHTML = ''; [...ord.w].forEach((ch, i) => { 
   b.style.setProperty('--c', NAVN_COLS[i % NAVN_COLS.length]); b.setAttribute('aria-label', ch); b.onclick = () => ordBlockTap(i, b); ord.word.append(b); }); }
 const ordBlock = i => ord.word.children[i];
 // (the letters to choose: the right one and others not too near it in sound or look)
-function ordChoices(want, n) { const opts = [want], rest = navnMix(TOG_ALL.filter(c => !togNear(c, want) && !'cqwxyzæøå'.includes(c)));
+function ordChoices(want, n) { const opts = [want], rest = navnMix(TOG_ALL.filter(c => !togNear(c, want) && !(LANG === 'en' ? 'qxz' : 'cqwxyzæøå').includes(c)));
   for (const c of rest) { if (opts.length >= n) break; if (!opts.some(o => togNear(o, c))) opts.push(c); } return navnMix(opts); }
 function ordOptBtn(l, i, onTap) { const b = document.createElement('button'); b.className = 'tog-l'; b.textContent = l.toUpperCase(); b.dataset.l = l; b.style.setProperty('--c', NAVN_COLS[(i * 3 + 1) % NAVN_COLS.length]); b.setAttribute('aria-label', l); b.onclick = () => onTap(l, b); ord.opts.append(b); return b; }
 async function ordAsk() { if (!game.on || game.mode !== 'ord') return; const t = ord.token, cfg = ord.cfg = ordCfg();
@@ -10373,6 +10387,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; let patY = 0; try { patY = patTick(dt); } catch (e) { console.error(e); } glb && (glb.rotation.y = spinAngle + patY);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } try { patArm(); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); qualTick(dt); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.26.0 (ef174b4)</div>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.26.0 (1e5a354)</div>
 </body>
 </html>
