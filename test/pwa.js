@@ -15,7 +15,7 @@ panel.innerHTML = en ? `<button type="button" class="pwa-help">For grown-ups</bu
 <p>No account and no ads.</p>
 <p>The buttons are pictograms in the simple style children know from kindergarten, so MiniMig works before a child can read – at home and in daycare. Small learning elements are built into the play: your child counts coins, practises rhythm and order in the dance and writes their own name.</p>
 <h3>MiniMig keeps getting better</h3>
-<p>MiniMig is in testing, and we keep fixing and developing the game. New versions come here to minimig.dk first. As an app, MiniMig comes to the App Store for iPhone and iPad in January 2027 and to Google Play for Android phones and tablets later in 2027.</p>
+<p>MiniMig is in testing, and we keep fixing and developing the game. New versions come here to minimig.dk first. MiniMig comes to the App Store and Android in January.</p>
 <h3>Playing in the browser</h3>
 <p>Until then, just play here on minimig.dk – on an iPad, Android tablet, phone or computer. The game is best on a big screen such as a tablet or a computer.</p>
 <h3>Add MiniMig to your home screen</h3>
@@ -54,7 +54,7 @@ panel.innerHTML = en ? `<button type="button" class="pwa-help">For grown-ups</bu
 <p>Uden konto og uden reklamer.</p>
 <p>Knapperne er piktogrammer i den enkle stil, børn kender fra børnehaven, så MiniMig kan bruges, før barnet kan læse – både derhjemme og i institutionen. I legen er der små læringselementer: barnet tæller med mønterne, øver rytme og rækkefølge i dansen og skriver sit eget navn.</p>
 <h3>MiniMig bliver bedre hele tiden</h3>
-<p>MiniMig er i test, og vi retter og udvikler spillet løbende. Nye udgaver kommer først her på minimig.dk. Som app kommer MiniMig i App Store til iPhone og iPad i januar 2027 og i Google Play til Android-telefoner og -tablets senere i 2027.</p>
+<p>MiniMig er i test, og vi retter og udvikler spillet løbende. Nye udgaver kommer først her på minimig.dk. MiniMig udkommer i App Store og til Android i januar.</p>
 <h3>Spil i browseren</h3>
 <p>Indtil da spiller I bare her på minimig.dk – på iPad, Android-tablet, telefon eller computer. Spillet er bedst på en stor skærm som en tablet eller en computer.</p>
 <h3>Føj MiniMig til hjemmeskærmen</h3>
