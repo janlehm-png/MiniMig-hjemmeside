@@ -6190,7 +6190,8 @@ function holdItem(t) { bubbleTick(t); if (drumStick && drumStick !== item?.stick
     if (a.lengthSq() > 1e-6 && x.lengthSq() > 1e-6) { a.normalize(); x.normalize(); let ang = Math.atan2(x.z * a.x - x.x * a.z, x.dot(a)); if (ang > Math.PI / 2) ang -= Math.PI; if (ang < -Math.PI / 2) ang += Math.PI; g.quaternion.premultiply(xq.setFromAxisAngle(iUp, ang)); }
     const hips = bone('Hips'); if (hips) { const out = g.position.clone().sub(hips.getWorldPosition(xv)); out.y = 0; if (out.lengthSq() > 1e-6) g.quaternion.premultiply(xq.setFromAxisAngle(xw.set(0, -1, 0).cross(out.normalize()).normalize(), HANG_OUT.tilt)); }
     if (H.top && item.inner) { // (the soft toys and the car, from Meshy: the top of the model found once, where the fist goes)
-      const ms = item.inner.children.filter(o => o.isMesh && o.visible); if (ms.length === 1) { item.grab ??= hangGrab(ms[0], H); item.inner.position.copy(item.grab).negate(); item.inner.position.y += H.sink / g.scale.x; } } }
+      const ms = item.inner.children.filter(o => o.isMesh && o.visible); if (ms.length === 1 && H.neck) hangByNeck(ms[0], H, g.scale.x);
+      else if (ms.length === 1) { item.grab ??= hangGrab(ms[0], H); item.inner.position.copy(item.grab).negate(); item.inner.position.y += H.sink / g.scale.x; } } }
   if (item.float) { // (the balloon a little above and out from the head, swaying; the string from the hand to it)
     // (never lower than a little over the hand - the user, 25-11-2026: cheering, the hand went up into the balloon)
     // (the kite higher, further out and behind, tipping in the wind)
@@ -6216,43 +6217,51 @@ const DRUM_AT = { f: .34, up: .12, tip: .35, chest: .16 }; // (f: out in front o
 // x and z the spot on it as parts of the model's width and depth, sink how far that top stands over the middle of the fist,
 // so the fingers close round it. HANG_OUT: the arm out from the body (degrees, more in a skirt, most in a wide one) and the
 // thing swung out from the leg (radians) ----
-const HANG = { bamse: { top: true, x: 0, z: 0, sink: .012 }, dino: { top: true, x: 0, z: .1, sink: .012 }, enhjoerning: { top: true, x: 0, z: -.08, sink: .012 },
-  dukke: { top: true, x: 0, z: 0, sink: .012 }, bil: { top: true, along: 'x', x: 0, z: 0, sink: .012 }, spand: { along: 'x' }, kikkert: { along: 'x' } };
+const HANG = { bamse: { top: true, neck: .62, sink: .02 }, dino: { top: true, neck: .55, sink: .02 }, enhjoerning: { top: true, neck: .55, sink: .02 },
+  dukke: { top: true, neck: .66, sink: .02 }, bil: { top: true, along: 'x', x: 0, z: 0, sink: .012 }, spand: { along: 'x' }, kikkert: { along: 'x' } };
 const HANG_OUT = { arm: 9, skirt: 8, wide: 18, tilt: .12 };
 function hangGrab(m, H) { const geo = m.geometry; geo.computeBoundingBox(); const b = geo.boundingBox, s = b.getSize(new THREE.Vector3());
   const x = H.x * s.x, z = H.z * s.z, hit = new THREE.Raycaster(new THREE.Vector3(x, b.max.y + 1, z), new THREE.Vector3(0, -1, 0)).intersectObject(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })))[0];
   return (hit ? hit.point : new THREE.Vector3(x, b.max.y, z)).multiply(m.scale); }
+// (held by the scruff - the owner, 7-12-2026: the closed hand round the back of the neck, under the head, so from the front only
+// the toy is seen and the hand and the end of the arm only from behind. The spot found from behind on the toy's back at the neck's
+// height; the toy hangs upright and faces forwards, the fist sunk a little into it)
+function hangByNeck(m, H, k) { const P = item.neck ??= (() => { const geo = m.geometry; geo.computeBoundingBox(); const b = geo.boundingBox, s = b.getSize(new THREE.Vector3());
+    const y = b.min.y + H.neck * s.y, hit = new THREE.Raycaster(new THREE.Vector3(0, y, b.min.z - 1), new THREE.Vector3(0, 0, 1)).intersectObject(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })))[0];
+    return (hit ? hit.point : new THREE.Vector3(0, y, b.min.z)).multiply(m.scale); })();
+  item.inner.quaternion.identity(); item.inner.position.copy(P).negate(); item.inner.position.z -= H.sink / k; }
 function hangArmOut() { const a = bone('LeftArm'), f = bone('LeftForeArm'); if (!a || !f) return; glb.updateMatrixWorld(true);
   const d = GARMENTS.dress.shown ? GARMENTS.dress.items.find(i => i[0] === GARMENTS.dress.shown)?.[2] || {} : null, deg = HANG_OUT.arm + (!d || d.skirt === false ? 0 : d.hang ? HANG_OUT.wide : HANG_OUT.skirt);
   // (only as far as the upper arm hangs down - lifted in a dance, it is left as the movement has it)
   const down = -f.getWorldPosition(xv).sub(a.getWorldPosition(xw)).normalize().y, k = Math.min(1, Math.max(0, (down - .5) / .4)); if (!k) return;
   turnBone('LeftArm', new THREE.Vector3(0, 0, 1).applyQuaternion(iq), deg * Math.PI / 180 * k); glb.updateMatrixWorld(true); }
-// ---- A soft toy or the car carried in the arm, standing or waving (the owner, 7-12-2026: hanging from the closed hand it
-// did not look held). The toy against the tummy, a little to the left, upright and leaning back a little; the left arm
-// under it, the hand round its front low down, the palm up towards it, the fingers a little closed. In a dance or a game
-// it hangs from the fist as before - eased from one to the other. (f: the toy's back this far in front of the hips; x: to
-// the left; y: its bottom over the hips; lean: back towards the body; hand: where the hand holds, as parts of the toy's
-// depth forwards, width inwards and height up; palm: the palm turned from up towards the toy; curl: the fingers) ----
-const CARRY = { f: .1, x: .06, y: .16, lean: .12, hand: [.42, .12, .06], palm: .7, curl: .5 };
-function carryToy(t) { const H = HANG[item.kind], g = item.group, ok = H.top && !game.on && !md.on && [...MOVES.staa, ...MOVES.vink].some(m => m[0] === anim) && !pat.on;
+// ---- A soft toy held by the back of its neck, standing or waving (the owner, 7-12-2026, from photos of his own hand: the
+// forearm pointing forwards, the toy out in front at the side, the hand round the middle of its back just under the head - the
+// palm over the top of the back, the four fingers nearly straight with only their tips a little into the toy, the thumb opened
+// to the other side, round it from the fingers; from the front only the toy is seen). In a dance or a game it hangs from the
+// fist by the back of the neck, see hangByNeck - eased from one to the other. (f, x, y: where the hand goes, from the hips
+// forwards, out and up; tip: the hand tipped; pa: the palm turned from facing in to facing forwards onto the back; curl: how far
+// the fingers close; in: how far the neck's middle is from the hand, as parts of its half width/depth; dy: the toy raised, so
+// the hand is under the head; th, th2, th3: the thumb's base turned about the palm's, the fingers' and the across line) ----
+const CARRY = { on: true, f: .32, x: .24, y: .18, tip: 0, curl: .22, in: .42, pa: 1.4, dy: .09, th: 2.3, th2: .9, th3: 0 };
+function carryToy(t) { const H = HANG[item.kind], g = item.group, ok = CARRY.on && H.neck && !game.on && !md.on && [...MOVES.staa, ...MOVES.vink].some(m => m[0] === anim) && !pat.on;
   const ms = item.inner?.children.filter(o => o.isMesh && o.visible) || []; if (ms.length !== 1) return false;
   item.cw = (item.cw || 0) + ((ok ? 1 : 0) - (item.cw || 0)) * Math.min(1, itemDt * 5); if (item.cw < .02) { item.cw = 0; return false; }
-  const m = ms[0], k = g.scale.x; item.grab ??= hangGrab(m, H); item.inner.position.copy(item.grab).negate(); item.inner.position.y += H.sink / k;
-  m.geometry.boundingBox || m.geometry.computeBoundingBox(); const sz = m.geometry.boundingBox.getSize(new THREE.Vector3()).multiply(m.scale).multiplyScalar(k), w = item.cw;
+  const m = ms[0], k = g.scale.x, w = item.cw; hangByNeck(m, H, k); const hangAt = item.inner.position.clone();
+  // (the middle of the neck: halfway between its back and its front at the neck's height)
+  const N = item.neckMid ??= (() => { const geo = m.geometry, b = geo.boundingBox, y = item.neck.y / m.scale.y, mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+    const f = new THREE.Raycaster(new THREE.Vector3(0, y, b.max.z + 1), new THREE.Vector3(0, 0, -1)).intersectObject(mesh)[0]; const z = f ? (f.point.z + item.neck.z / m.scale.z) / 2 : 0, sd = new THREE.Raycaster(new THREE.Vector3(b.max.x + 1, y, z), new THREE.Vector3(-1, 0, 0)).intersectObject(mesh)[0];
+    const v = new THREE.Vector3(0, item.neck.y, z * m.scale.z); v.r = (sd ? sd.point.x : b.max.x / 2) * m.scale.x; v.d = (z - item.neck.z / m.scale.z) * m.scale.z; return v; })();
   const fw = new THREE.Vector3(0, 0, 1).applyQuaternion(iq), side = new THREE.Vector3(1, 0, 0).applyQuaternion(iq), up = new THREE.Vector3(0, 1, 0).applyQuaternion(iq);
-  const deep = H.along === 'x' ? sz.x : sz.z, wide = H.along === 'x' ? sz.z : sz.x;
-  // (where the toy's bottom goes, and how it is turned - the car nose forwards)
-  const B = bone('Hips').getWorldPosition(new THREE.Vector3()).addScaledVector(fw, CARRY.f + deep / 2).addScaledVector(side, CARRY.x).addScaledVector(up, CARRY.y);
-  const Q = new THREE.Quaternion().setFromAxisAngle(side, -CARRY.lean).multiply(iq); if (H.along === 'x') Q.multiply(new THREE.Quaternion().setFromAxisAngle(iUp, -Math.PI / 2));
-  // (the arm to it, the hand turned palm up towards the toy, the fingers closed a little round it)
-  const T = B.clone().addScaledVector(fw, deep * CARRY.hand[0]).addScaledVector(side, -wide * CARRY.hand[1]).addScaledVector(up, sz.y * CARRY.hand[2]);
-  armIK('Left', T, w); drumHand('Left', side, up.clone().multiplyScalar(Math.cos(CARRY.palm)).addScaledVector(fw, -Math.sin(CARRY.palm)), w);
+  const T = bone('Hips').getWorldPosition(new THREE.Vector3()).addScaledVector(fw, CARRY.f).addScaledVector(side, CARRY.x).addScaledVector(up, CARRY.y);
+  armIK('Left', T, w); const pn = side.clone().multiplyScalar(-Math.cos(CARRY.pa)).addScaledVector(fw, Math.sin(CARRY.pa)); drumHand('Left', up.clone().multiplyScalar(Math.cos(CARRY.tip)).addScaledVector(fw, -Math.sin(CARRY.tip)), pn, w);
   const grip = fist(CARRY.curl * w + (H.curl ?? 1) * (1 - w), 0, false);
-  // (eased from hanging in the fist, as holdItem puts it, to carried)
-  const hq = iq.clone(), ax = grip.across.clone(); ax.y = 0; const x = new THREE.Vector3(H.along === 'x' ? 1 : 0, 0, H.along === 'x' ? 0 : 1).applyQuaternion(iq); x.y = 0;
-  if (ax.lengthSq() > 1e-6 && x.lengthSq() > 1e-6) { ax.normalize(); x.normalize(); let ang = Math.atan2(x.z * ax.x - x.x * ax.z, x.dot(ax)); if (ang > Math.PI / 2) ang -= Math.PI; if (ang < -Math.PI / 2) ang += Math.PI; hq.premultiply(new THREE.Quaternion().setFromAxisAngle(iUp, ang)); }
-  const cp = B.clone().sub(item.inner.position.clone().multiplyScalar(k).applyQuaternion(Q));
-  g.quaternion.copy(hq).slerp(Q, w); g.position.copy(grip.at).lerp(cp, w); return true; }
+  // (the thumb opened out to the neck's other side, round it from the fingers - the owner, 7-12-2026)
+  for (const [ax, a] of [[grip.palm, CARRY.th], [grip.dir, CARRY.th2], [grip.across, CARRY.th3]]) if (a) { const b = bone('LeftHandThumb1'), q = b.getWorldQuaternion(new THREE.Quaternion()).invert();
+    b.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(ax.clone().applyQuaternion(q).normalize(), a * w)); glb.updateMatrixWorld(true); }
+  item.inner.position.copy(hangAt).lerp(N.clone().negate(), w); g.quaternion.copy(iq);
+  // (the neck's middle out from the palm by its half depth, so the hand lies on its back)
+  g.position.copy(grip.at).addScaledVector(pn, (N.r * Math.abs(Math.cos(CARRY.pa)) + N.d * Math.abs(Math.sin(CARRY.pa))) * k * CARRY.in * w).addScaledVector(up, CARRY.dy * w); return true; }
 // ---- The drum played (the owner, 6-12-2026: "a drumstick in one hand - why? can one play on it?"). A stick in each hand,
 // both resting on the drum's skin; a tap on the drum (or the figure) and it plays a roll, the hands taking turns, each beat
 // a thud and the skin giving a little. The hands are brought to the drum by armIK, only standing or waving - in a dance
@@ -10361,6 +10370,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; let patY = 0; try { patY = patTick(dt); } catch (e) { console.error(e); } glb && (glb.rotation.y = spinAngle + patY);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } try { patArm(); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); qualTick(dt); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.26.0 (266eaf6)</div>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.26.0 (980d9f7)</div>
 </body>
 </html>
