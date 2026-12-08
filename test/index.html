@@ -2952,7 +2952,7 @@ async function loadHair(name, list = hairTexs, colourPart = 'hair', extra = {}) 
   if (opts.cap) list.at(-1).cap = opts.cap;
   body.parent.add(hair); hair.bind(body.skeleton, body.bindMatrix); scalpCap(hair, g, W, earLines, apart, eyeY); if (opts.under) hairUnder(hair, W, apart, eyeY, mine); if (picked[colourPart]) recolourHair(picked[colourPart], list); return hair; }
 var styleLists = () => ({ head: [HEADS, headNow, setHead], hair: [HAIRS, hairNow, setHair], eyes: [EYES, eyesNow, setEyes], brows: [BROWS, browsNow, setBrows], mouth: [MOUTHS, mouthNow, setMouth], pynt: [PYNT, pyntNow.map(k => 'pynt-' + k), setPynt], nose: [NOSES, noseNow, setNose], item: [ITEMS, itemNow, n => { petPick = false; setItem(n); showSwatches(); }, [PETS, petNow, n => { petPick = true; setPet(n); showSwatches(); }, 'dyr', petNow ? PET_TOYS_LIST() : null]], bg: [BGS, bgNow, setBg], ears: [EARS, earsNow, setEars, [EARRINGS, earringsNow, setEarrings, 'oerering']],
-  ...Object.fromEntries(Object.entries(GARMENTS).map(([part, G]) => [part, [G.items.filter(i => !i[2]?.winter), G.now, n => setGarment(part, n)]])),
+  ...Object.fromEntries(Object.entries(GARMENTS).map(([part, G]) => [part, [G.items.filter(i => !i[2]?.winter && !i[2]?.gone), G.now, n => setGarment(part, n)]])),
   // (Vintertøj - Viola, Ø12: the snowsuit, the winter hat, the scarf and the mittens in one row, each on or off by itself)
   // (and the snow boots too - the user, 01-12-2026: also under Vintertøj, not only under Udstyr › Sne)
   vinter: (() => { const items = Object.values(GARMENTS).flatMap(G => G.items.filter(i => i[2]?.winter).map(i => [i[0], i[1]])); return [items, items.map(i => i[0]).filter(n => GARMENTS[gearPart(n)].now === n), n => { const part = gearPart(n); winterNow = { hat: 'vhue', neck: 'vhals', gloves: 'vvanter', shoe: 'shoe' }[part] || 'suit'; setGarment(part, GARMENTS[part].now === n ? '' : n); showSwatches(); }]; })(),
@@ -3147,11 +3147,12 @@ const GARMENTS = {
     ['toej-fodbold', 'Fodboldtrøje', { made: true, sleeve: .32, length: .01, tuck: true, trim: true, relief: 'fodbold', cloth: 'smooth', game: 'pk', keep: true }],
     // (the Christmas set - the owner 8-12-2026: the jumper of the Christmas campaign as a choice of its own, and trousers to match;
     // each put on in red with its Christmas pattern - xmas, col - and the colour and pattern can be changed after as on the others)
-    ['toej-julesweater', 'Julesweater', { made: true, sleeve: 1.035, length: .01, wrist: true, relief: true, cloth: 'smooth', xmas: 'jul', col: '#C8102E' }]], texs: clothTexs },
+    // (gone: no longer a choice - Jan 8-12-2026, later; kept so a saved figure wearing them still looks as it did)
+    ['toej-julesweater', 'Julesweater', { gone: true, made: true, sleeve: 1.035, length: .01, wrist: true, relief: true, cloth: 'smooth', xmas: 'jul', col: '#C8102E' }]], texs: clothTexs },
   // (the folds lower than at first - the user - and the long trousers turned up a little too)
   pants: { items: [['', 'Undershorts'], ['bukser-trusser', 'Trusser', { made: true, hem: .41, brief: .07, under: .012, rise: .012, noBand: true, white: true }], ['bukser-lange', 'Lange bukser', { made: true, hem: .06, loose: .004, cuff: .014, rise: .04 }], ['bukser-shorts', 'Shorts', { made: true, hem: .3, cuff: .018, rise: .04 }],
     ['bukser-cowboy', 'Cowboyshorts', { made: true, hem: .24, cuff: .02, cloth: 'denim', rise: .04 }], ['bukser-fodbold', 'Fodboldbukser', { made: true, hem: .295, loose: .004, loops: false, cloth: 'smooth', game: 'pk', keep: true }],
-    ['bukser-jul', 'Julebukser', { made: true, hem: .06, loose: .004, cuff: .014, rise: .04, xmas: 'julb', col: '#C8102E' }]], texs: [], waist: true },
+    ['bukser-jul', 'Julebukser', { gone: true, made: true, hem: .06, loose: .004, cuff: .014, rise: .04, xmas: 'julb', col: '#C8102E' }]], texs: [], waist: true },
   // (closer at the waist, all of them - the user, 29-11-2026: the top of the dress and skirt laid on the body - snug - and
   // taken in at the waist; the princess skirt much smaller - flare, its width out from the middle - it was far too big;
   // and the arms a little out from the skirts, the hands went into them)
@@ -10445,6 +10446,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; let patY = 0; try { patY = patTick(dt); } catch (e) { console.error(e); } glb && (glb.rotation.y = spinAngle + patY);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } try { patArm(); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); qualTick(dt); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.26.0 (2347f8d)</div>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.26.0 (574a686)</div>
 </body>
 </html>
