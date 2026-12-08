@@ -268,7 +268,7 @@
   @keyframes trickIn { 0% { opacity: 0; transform: translate(-50%, -30%) scale(.6); } 15% { opacity: 1; transform: translate(-50%, -50%) scale(1.15); } 30% { transform: translate(-50%, -50%) scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -85%) scale(1); } }
   .lvl-pop .lvl-chal { display: block; width: 100%; height: auto; border: 0; border-radius: 16px; padding: 10px 14px; font: 800 1.05rem system-ui, sans-serif; background: linear-gradient(90deg, #FFD23F, #FF9F1C); color: #2B2153; cursor: pointer; }
   .lvl-pop .lvl-chal.on { background: #F4F0FF; }
-  .lvl-pop .lvl-chal { display: flex; align-items: center; gap: 10px; min-height: 84px; padding: 8px 16px 8px 8px; font-size: 1.15rem; text-align: left; } /* (bigger, with a pictogram - Jan 8-12-2026) */
+  .lvl-pop .lvl-chal { display: flex; align-items: center; justify-content: center; width: 84px; height: 84px; padding: 8px; } /* (bigger, with a pictogram - Jan 8-12-2026; the picture alone, the two side by side - Jan 8-12-2026, later) */
   .lvl-pop .lvl-chal img { flex: none; width: 68px; height: 68px; }
   /* (the TestFlight build's note - Plan C, 23-11-2026: only in builds made for TestFlight, never in the App Store's) */
   .tf-pill { position: absolute; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 3; pointer-events: none; width: max-content; max-width: calc(100% - 24px); text-align: center; /* (two lines on a narrow phone rather than wider than the figure - Jan's A55, 24-11-2026) */
@@ -10068,12 +10068,15 @@ function showLvl(open = false) { const learn = LEARN_GAMES.includes(game.mode); 
   const row = (items, now, set) => { const d = document.createElement('div'); for (const [id, label] of items) { const b = document.createElement('button'), i = new Image(); i.src = `ikoner/valg-${id}.png`; i.alt = ''; b.append(i); b.setAttribute('aria-label', tr(label)); b.classList.toggle('on', id === now);
       b.onclick = () => { lvlPop.hidden = true; if (id !== now) set(id); showLvl(); }; d.append(b); } lvlPop.append(d); };
   { const wr = worldRow(); if (wr) lvlPop.append(wr); }
+  const cr = document.createElement('div');
   if (SKATE_V11 && game.mode === 'skate' && !hpp.on) { const c = document.createElement('button'); c.className = 'lvl-chal'; c.classList.toggle('on', skc.want); chalBtn(c, skc.want ? 'knap-koer-frit' : 'knap-challenge', skc.want ? T('Kør frit', 'Ride freely') : T('Stjerne-challenge', 'Star challenge'));
-    c.onclick = () => { lvlPop.hidden = true; skc.want = !skc.want; stopGame(true); startGame('skate'); showLvl(); }; lvlPop.append(c); }
-  if (onBoard(game.mode)) { const c = document.createElement('button'); c.className = 'lvl-chal'; chalBtn(c, game.mode === 'snow' ? 'knap-mal-snow' : 'knap-mal-skate', game.mode === 'snow' ? T('Mal dit snowboard', 'Paint your snowboard') : T('Mal dit skateboard', 'Paint your skateboard')); c.onclick = () => { lvlPop.hidden = true; showLvl(); bdOpen(); }; lvlPop.append(c); }
+    c.onclick = () => { lvlPop.hidden = true; skc.want = !skc.want; stopGame(true); startGame('skate'); showLvl(); }; cr.append(c); }
+  if (onBoard(game.mode)) { const c = document.createElement('button'); c.className = 'lvl-chal'; chalBtn(c, game.mode === 'snow' ? 'knap-mal-snow' : 'knap-mal-skate', game.mode === 'snow' ? T('Mal dit snowboard', 'Paint your snowboard') : T('Mal dit skateboard', 'Paint your skateboard')); c.onclick = () => { lvlPop.hidden = true; showLvl(); bdOpen(); }; cr.append(c); }
+  if (cr.childElementCount) lvlPop.append(cr);
   if (learn) row(LEARN_LEVELS, LEARN_LEVELS[learnLvl()][0], setLevel); else row(LEVELS, game.level, setLevel); if (MODES[game.mode]?.from) row(HOP_WAYS, game.mode, setHopWay); }
-// (the challenge and paint buttons: a pictogram the children can read without letters, the words beside it - Jan 8-12-2026)
-function chalBtn(c, ico, label) { const i = new Image(); i.src = `ikoner/${ico}.png`; i.alt = ''; const sp = document.createElement('span'); sp.textContent = label; c.replaceChildren(i, sp); c.setAttribute('aria-label', label); }
+// (the challenge and paint buttons: a pictogram the children can read without letters; the words only for a screen reader, the
+// children cannot read them - Jan 8-12-2026)
+function chalBtn(c, ico, label) { const i = new Image(); i.src = `ikoner/${ico}.png`; i.alt = ''; c.replaceChildren(i); c.setAttribute('aria-label', label); }
 lvlBtn.onclick = () => showLvl(lvlPop.hidden);
 // (no menu from a long press anywhere but in the name box)
 document.querySelector('.main').addEventListener('contextmenu', e => { if (e.target.tagName !== 'INPUT') e.preventDefault(); });
@@ -10446,6 +10449,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; let patY = 0; try { patY = patTick(dt); } catch (e) { console.error(e); } glb && (glb.rotation.y = spinAngle + patY);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } try { patArm(); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); qualTick(dt); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.26.0 (574a686)</div>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.26.0 (c02cfc2)</div>
 </body>
 </html>
