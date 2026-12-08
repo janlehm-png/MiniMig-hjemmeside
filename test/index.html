@@ -5042,7 +5042,9 @@ const kidTalking = () => !!clipsOn || !!window.speechSynthesis?.speaking;
 // (sayGen: each hush starts a new say - a clip still loading from an older one is not played when it arrives; the test
 // 03-12-2026: it could play over the new one, or after the game had closed)
 let sayGen = 0;
-function kidHush() { sayGen++; try { speechSynthesis.cancel(); } catch (e) {} if (clipsOn) { clipsOn.forEach(s => { try { s.stop(); } catch (e) {} }); clipsOn = null; } }
+// (the device's voice stopped only when it is talking - the owner 08-12-2026 on the iPad: the name after »Hej! Jeg hedder« was silent;
+// Safari can drop a word said right after a cancel that had nothing to stop)
+function kidHush() { sayGen++; try { if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel(); } catch (e) {} if (clipsOn) { clipsOn.forEach(s => { try { s.stop(); } catch (e) {} }); clipsOn = null; } }
 async function kidClips(keys, done, gain = 1) { keys = enKeys(keys); const gen = sayGen, ctx = soundOut(); await ctx.resume(); let out = ctx.destination; if (gain !== 1) { out = ctx.createGain(); out.gain.value = gain; out.connect(ctx.destination); }
   const bufs = await Promise.all(keys.map(k => { const u = clipUrl(k); if (clipMiss.has(u)) return Promise.reject(new Error(u)); if (!clipBufs.has(u)) { const p = fetch(u).then(r => { if (!r.ok) { if (r.status === 404) clipMiss.add(u); throw new Error(u); } return r.arrayBuffer(); }).then(ab => new Promise((ok, bad) => { const q = ctx.decodeAudioData(ab, ok, bad); if (q?.then) q.then(ok, bad); }));
     clipBufs.set(u, p); p.catch(() => clipBufs.delete(u)); } return clipBufs.get(u); }));
@@ -5070,7 +5072,11 @@ function kidSpeakOne(text, lang, done) { const man = voiceKind === 'mand', boy =
     : lang === 'en' && voiceKind === 'kvinde' ? pref(us, ['ava', 'samantha', 'allison', 'susan', 'jenny', 'aria', 'zira']) || us.find(v => light.test(v.name)) || us[0] || da[0]
     : boy ? better(da.filter(v => male.test(v.name))) || da.find(v => male.test(v.name)) || (lang === 'en' ? us.find(v => light.test(v.name)) : better(da)) || us[0] || da[0]
     : lang === 'en' ? us.find(v => light.test(v.name)) || da.find(v => light.test(v.name)) || us[0] || da[0] : better(da) || da[0];
-  const u = new SpeechSynthesisUtterance(text); u.lang = lang === 'en' ? 'en-US' : 'da-DK'; if (v) u.voice = v; u.rate = lang === 'en' ? 1 : .92; u.pitch = man ? 1 : voiceKind === 'kvinde' ? (lang === 'en' ? 1 : 1.05) : boy ? (v && male.test(v.name) ? 1.5 : 1.15) : lang === 'en' ? 1.8 : 1.4; if (done) u.onend = u.onerror = () => done(); speechSynthesis.speak(u); }
+  const u = new SpeechSynthesisUtterance(text); u.lang = lang === 'en' ? 'en-US' : 'da-DK'; if (v) u.voice = v; u.rate = lang === 'en' ? 1 : .92; u.pitch = man ? 1 : voiceKind === 'kvinde' ? (lang === 'en' ? 1 : 1.05) : boy ? (v && male.test(v.name) ? 1.5 : 1.15) : lang === 'en' ? 1.8 : 1.4; if (done) u.onend = u.onerror = () => done();
+  // (not begun after a second - Safari now and then says nothing - it is said once more, the same way)
+  let begun = false; const gen = sayGen; u.onstart = () => { begun = true; }; try { speechSynthesis.resume(); } catch (e) {} speechSynthesis.speak(u);
+  setTimeout(() => { if (begun || gen !== sayGen || speechSynthesis.speaking) return; const u2 = new SpeechSynthesisUtterance(text); u2.lang = u.lang; if (u.voice) u2.voice = u.voice; u2.rate = u.rate; u2.pitch = u.pitch;
+    if (done) u2.onend = u2.onerror = () => done(); try { speechSynthesis.cancel(); speechSynthesis.resume(); } catch (e) {} setTimeout(() => speechSynthesis.speak(u2), 60); }, 1000); }
 // (recording one's own voice: a tap on the microphone, up to four seconds, a tap again stops it; kept in this browser
 // only, for the name written)
 const recBtn = document.getElementById('recBtn'), recDel = document.getElementById('recDel'), recNote = document.getElementById('recNote'); let recorder = null;
@@ -10392,6 +10398,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; let patY = 0; try { patY = patTick(dt); } catch (e) { console.error(e); } glb && (glb.rotation.y = spinAngle + patY);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } try { patArm(); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); qualTick(dt); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.26.0 (c14b365)</div>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.26.0 (5a73f81)</div>
 </body>
 </html>
