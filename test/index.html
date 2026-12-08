@@ -6026,9 +6026,10 @@ function setItem(name) { if (!ITEMS.some(i => i[0] === name)) name = ''; itemNow
   // (in the game Bold and Fodbold are the balls rolling in - not one in the hand and one more in the game - and Ingen
   // brings the beach ball back; the hand gets them again when the game stops)
   let playing = false; try { playing = game.on; } catch (e) { /* (before the game is set up) */ }
-  if (playing && (!name || BALL_ITEMS.includes(name))) { for (const it of Object.values(items)) it.group.visible = false; item = null; useGameBall(name); renderStyles(); return; }
+  if (playing && (!name || BALL_ITEMS.includes(name))) { for (const it of Object.values(items)) { it.group.visible = false; if (it.stick2) it.stick2.visible = false; } // (the drum's second stick too - test 8-12-2026)
+    item = null; useGameBall(name); renderStyles(); return; }
   if (name && !items[name]) items[name] = makeItem(name.slice(5));
-  for (const [n, it] of Object.entries(items)) it.group.visible = n === itemNow; item = items[itemNow] || null; paintItem(); renderStyles(); }
+  for (const [n, it] of Object.entries(items)) { it.group.visible = n === itemNow; if (it.stick2 && n !== itemNow) it.stick2.visible = false; } item = items[itemNow] || null; paintItem(); renderStyles(); }
 // (the colourable parts: each a material with its own colour, own, until a colour is picked)
 function paintItem() { if (item) paintItemOf(item); try { if (game.on && game.kind) gamePool().forEach(paintItemOf); if (kick.bold) paintItemOf(kick.bold); } catch (e) { /* (before the game is set up) */ } }
 function paintItemOf(it) { for (const m of it.paint) m.color.setStyle(picked.item || m.userData.own, THREE.SRGBColorSpace); if (it.repaint) it.repaint(); }
@@ -9814,7 +9815,7 @@ document.getElementById('ordSay').onclick = () => { soundOut()?.resume(); ordSay
 // ---- Min dag (LP-003 spil 2, the owner 02-12-2026: morning, day and evening - before, now and after; the first step to
 // telling the time). The child puts the day's picture cards in order, one after another into the day's places; each card
 // says what MiniMig does, and the sky over the picture goes with the day. All in place, the figure plays the day through
-// from waking to bed, and the day ends with »MiniMig skal i seng«: it goes dark. The levels:
+// from waking to bed, and the day ends with »MiniMig skal i seng« (or the bedtime story after it): it goes dark. The levels:
 //   Let    - two cards (first and after), then three (morning, day, evening) - the time of day shown in the places
 //   Mellem - three cards without the time of day, then four with it
 //   Svær   - four and then five cards, with nothing shown in the places
@@ -9860,7 +9861,9 @@ function dagAsk() { if (!game.on || game.mode !== 'dag') return; const cfg = dag
   const groups = navnMix(DAG_GROUPS.map((g, i) => i)).slice(0, n - 1).sort((a, b) => a - b);
   // (two cards: the morning and bedtime - first and after)
   if (n === 2) groups.splice(0, 1, 0);
-  dag.want = [...groups.map(i => DAG_GROUPS[i][Math.floor(Math.random() * DAG_GROUPS[i].length)]), 'sove'];
+  dag.want = groups.map(i => DAG_GROUPS[i][Math.floor(Math.random() * DAG_GROUPS[i].length)]);
+  // (to bed first, then the bedtime story - the card shows the child already in bed; Jan 8-12-2026)
+  { const h = dag.want.indexOf('historie'); if (h >= 0) dag.want.splice(h, 0, 'sove'); else dag.want.push('sove'); }
   Object.assign(dag, { at: 0, tries: 0, errs: 0, shown: false, helped: false, idle: 0, playing: false }); dagSkyTo('');
   dag.slots.innerHTML = dag.want.map(id => `<div class="dag-slot">${cfg.hint ? `<small>${DAG_CARDS[id][4]}</small>` : ''}</div>`).join(''); dag.slots.children[0].classList.add('ask');
   dag.cards.innerHTML = ''; navnMix([...dag.want]).forEach(id => { const b = document.createElement('button'); b.className = 'dag-card'; b.dataset.id = id; b.setAttribute('aria-label', T(DAG_CARDS[id][0], DAG_CARDS[id][1]));
@@ -10429,6 +10432,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; let patY = 0; try { patY = patTick(dt); } catch (e) { console.error(e); } glb && (glb.rotation.y = spinAngle + patY);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } try { patArm(); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); qualTick(dt); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.26.0 (12712e0)</div>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.26.0 (2511616)</div>
 </body>
 </html>
