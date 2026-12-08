@@ -6324,11 +6324,11 @@ function carryToy(t) { const H = HANG[item.kind], g = item.group, ok = CARRY.on 
 // the middle; slope: the stick's slope down to the skin; len: from the fist to the tip; lift: how far the wrist turns the
 // stick up for a beat; hand: how far the hand rises with it; palm: the palm turned in from straight down; beat: seconds
 // between beats; n: beats in a roll) ----
-const DRUMS = { rest: .065, inward: .62, slope: .38, len: .3, lift: .8, hand: .07, palm: .45, beat: .22, n: 8 };
+const DRUMS = { rest: .065, inward: .62, slope: .38, len: .3, lift: .8, hand: .07, palm: .45, beat: .22, n: 8, ball: .019 }; // (ball: the red knobs on the skin, not half in it - the owner 8-12-2026)
 const drumQ = new THREE.Quaternion(), drumV = new THREE.Vector3();
 function drumSkin() { const fw = new THREE.Vector3(0, 0, 1).applyQuaternion(iq), side = new THREE.Vector3(1, 0, 0).applyQuaternion(iq), up = new THREE.Vector3(0, 1, 0).applyQuaternion(iq);
   const k = item.group.scale.x, tip = new THREE.Quaternion().setFromAxisAngle(side, DRUM_AT.tip), n = up.clone().applyQuaternion(tip);
-  const at = bone('Hips').getWorldPosition(new THREE.Vector3()).addScaledVector(fw, DRUM_AT.f).add(new THREE.Vector3(0, DRUM_AT.up, 0)).addScaledVector(n, .06 * k); return { at, n, fw, side }; }
+  const at = bone('Hips').getWorldPosition(new THREE.Vector3()).addScaledVector(fw, DRUM_AT.f).add(new THREE.Vector3(0, DRUM_AT.up, 0)).addScaledVector(n, (.06 + DRUMS.ball) * k); return { at, n, fw, side }; }
 // (a hand turned, at the wrist, so its line across - little finger to forefinger - lies along across and its palm faces palm;
 // w: how much)
 function drumHand(side, across, palm, w) { const H = side + 'Hand', h = bone(H), P = n => bone(n).getWorldPosition(new THREE.Vector3()); if (!h || !bone(H + 'Middle2') || !bone(H + 'Pinky1')) return;
@@ -10426,6 +10426,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; let patY = 0; try { patY = patTick(dt); } catch (e) { console.error(e); } glb && (glb.rotation.y = spinAngle + patY);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } try { patArm(); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); qualTick(dt); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.26.0 (499cb1f)</div>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.26.0 (0f7babb)</div>
 </body>
 </html>
