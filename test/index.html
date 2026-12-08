@@ -6120,7 +6120,7 @@ function makeItem(kind) {
     const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const c = cv.getContext('2d'); c.fillStyle = '#E8384F'; c.fillRect(0, 0, 256, 64); c.strokeStyle = '#FFFFFF'; c.lineWidth = 3; c.beginPath(); for (let k = 0; k <= 16; k++) c.lineTo(k * 16, k % 2 ? 58 : 6); c.stroke(); const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.wrapS = THREE.RepeatWrapping; tx.repeat.x = 2;
     const drum = new THREE.Group(); g.add(drum); it.drum = drum; add(new THREE.CylinderGeometry(.13, .13, .12, 32, 1, true), new THREE.MeshStandardMaterial({ map: tx, roughness: .5, side: THREE.DoubleSide }), 0, 0, 0, 1, 1, 1, drum);
     const white = mat('#FFFFFF', .45); add(new THREE.CylinderGeometry(.128, .128, .118, 32), mat('#F7F1E4', .7), 0, 0, 0, 1, 1, 1, drum); for (const yy of [-.06, .06]) add(new THREE.TorusGeometry(.131, .012, 8, 36), white, 0, yy, 0, 1, 1, 1, drum).rotation.x = Math.PI / 2;
-    it.straps = [0, 1, 2, 3, 4, 5].map(() => add(stick(.005, 1, 6), mat('#7A4E2D', .75))); } // (thin, brown leather - Jan 8-12-2026)
+    it.straps = [0, 1, 2, 3].map(() => add(stick(.005, 1, 6), mat('#7A4E2D', .75))); } // (thin, brown leather - Jan 8-12-2026)
   if (kind === 'kikkert') { // (binoculars: two tubes wider at the front, big blue lenses in black rims,
     // black rubber eyecups at the back, a black grip band round each tube, the hinge between them with a focus wheel on top and a strap -
     // the owner 6-12-2026: the two plain green tubes looked like water bottles)
@@ -6258,11 +6258,12 @@ function itemExtras(t) { const g = item.group, dt = itemDt;
     const at = bone('Hips').getWorldPosition(new THREE.Vector3()).addScaledVector(fw, DRUM_AT.f).add(new THREE.Vector3(0, DRUM_AT.up, 0)); item.drum.position.copy(at.clone().applyMatrix4(inv)); item.drum.quaternion.copy(gq).multiply(iq).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), DRUM_AT.tip));
     // (the strap from each side of the drum up over the chest, over the collarbones by the neck and round the back of it - the owner
     // 8-12-2026: a blue line in the air; it is to hang round the neck)
-    const chest = bone('Spine2').getWorldPosition(new THREE.Vector3()).addScaledVector(fw, DRUM_AT.chest), neck = (bone('Neck') || bone('Spine2')).getWorldPosition(new THREE.Vector3());
-    const pts = [-1, 1].map(sd => [at.clone().addScaledVector(side, sd * .13 * k).add(new THREE.Vector3(0, .05 * k, 0)), chest.clone().addScaledVector(side, sd * DRUM_AT.strapW), neck.clone().addScaledVector(side, sd * DRUM_AT.neckW).addScaledVector(fw, DRUM_AT.neckF)]);
+    // (Jan 8-12-2026, later: quite straight from the drum to the neck - it bent in the middle on both sides)
+    const neck = (bone('Neck') || bone('Spine2')).getWorldPosition(new THREE.Vector3());
+    const pts = [-1, 1].map(sd => [at.clone().addScaledVector(side, sd * .13 * k).add(new THREE.Vector3(0, .05 * k, 0)), neck.clone().addScaledVector(side, sd * DRUM_AT.neckW).addScaledVector(fw, DRUM_AT.neckF)]);
     const back = neck.clone().addScaledVector(fw, -DRUM_AT.neckB), path = [...pts[0], back, ...pts[1].reverse()];
     path.slice(1).map((b, i) => [path[i], b]).forEach(([a, b], i) => { const s = item.straps[i], la = a.clone().applyMatrix4(inv), lb = b.clone().applyMatrix4(inv), d = lb.clone().sub(la); s.position.copy(la).lerp(lb, .5); s.scale.set(1, d.length(), 1); s.quaternion.setFromUnitVectors(iUp, d.normalize()); }); } }
-const DRUM_AT = { f: .34, up: .12, tip: .35, chest: .24, strapW: .08, neckW: .11, neckF: .1, neckB: .12 }; // (out over thick tops too: the strap went into the jumper from mid-chest up - Jan 8-12-2026) // (f: out in front of the hips - .2 had half the drum in the tummy, the owner 6-12-2026)
+const DRUM_AT = { f: .34, up: .12, tip: .35, neckW: .11, neckF: .1, neckB: .12 }; // (out over thick tops too: the strap went into the jumper from mid-chest up - Jan 8-12-2026) // (f: out in front of the hips - .2 had half the drum in the tummy, the owner 6-12-2026)
 // ---- Things hanging from the fist (the owner, 7-12-2026: they hung in the air beside the closed hand). along: the line through
 // the fist, in the thing's own frame - z front to back, x side to side. top: a model whose top is found by itself (hangGrab),
 // x and z the spot on it as parts of the model's width and depth, sink how far that top stands over the middle of the fist,
@@ -7756,8 +7757,15 @@ function skatePose() { glb.updateMatrixWorld(true); glb.getWorldQuaternion(skAxe
 function skateOwnPose(fwd, right, up, w = 1) { const kn = sk.knee || 0; // (LC-009 del 3: the knees' spring, see skKnee)
   for (const [n, s] of [['LeftUpLeg', 1], ['RightUpLeg', -1]]) { turnBone(n, fwd, s * .3 * w); turnBone(n, right, (.5 + KNEE.thigh * kn) * w); }
   glb.updateMatrixWorld(true); for (const n of ['LeftLeg', 'RightLeg']) turnBone(n, right, (-.85 + KNEE.shin * kn) * w); glb.updateMatrixWorld(true); for (const n of ['LeftFoot', 'RightFoot']) turnBone(n, right, (.38 + KNEE.foot * kn) * w);
-  for (const [n, s] of [['LeftArm', 1], ['RightArm', -1]]) turnBone(n, fwd, (s * 1.05 + (sk.arm || 0)) * w); glb.updateMatrixWorld(true); for (const [n, s] of [['LeftForeArm', 1], ['RightForeArm', -1]]) turnBone(n, fwd, s * .25 * w);
+  // (a trick in the air: the arms drawn in at its start and out again just before the landing - Jan 8-12-2026)
+  const tk = skArmTuck();
+  for (const [n, s] of [['LeftArm', 1], ['RightArm', -1]]) turnBone(n, fwd, (s * 1.05 * (1 - ARM_TUCK.arm * tk) + (sk.arm || 0) * (1 - tk)) * w); glb.updateMatrixWorld(true); for (const [n, s] of [['LeftForeArm', 1], ['RightForeArm', -1]]) turnBone(n, fwd, s * (.25 + ARM_TUCK.fore * tk) * w);
   turnBone('Spine', right, (-.12 - KNEE.lean * kn) * w); turnBone('Spine2', up, .35 * w); glb.updateMatrixWorld(true); turnBone('Neck', up, .4 * w); glb.updateMatrixWorld(true); turnBone('Head', up, .45 * w); glb.updateMatrixWorld(true); }
+// (arm: how much of the arms' spread goes, fore: the elbows' extra bend; in, out: where in the trick (0-1) they are drawn
+// in by and start out again - all out before the landing)
+const ARM_TUCK = { arm: .55, fore: .9, in: .2, out: .62, done: .85 };
+function skArmTuck() { if (!(sk.jy > 0) || !sk.trick || sk.trick === 'none') return 0; const q = sk.spin / (Math.PI * 2), sm = (a, b, x) => { const f = Math.max(0, Math.min(1, (x - a) / (b - a))); return f * f * (3 - 2 * f); };
+  return sm(0, ARM_TUCK.in, q) * (1 - sm(ARM_TUCK.out, ARM_TUCK.done, q)); }
 // ---- LC-009 del 3 (06-12-2026): the knees on the board - skateboard, snowboard and the halfpipe. Before, the figure stood in
 // one bend the whole time and a jump only lifted it all. Now the knees are a spring (sk.knee: 0 the riding bend, more is
 // deeper, less is straighter): it sinks down as a ramp or the edge comes near (the run-up), stretches up at the take-off,
@@ -10432,6 +10440,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; let patY = 0; try { patY = patTick(dt); } catch (e) { console.error(e); } glb && (glb.rotation.y = spinAngle + patY);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } try { patArm(); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); qualTick(dt); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.26.0 (2511616)</div>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.26.0 (746c0fd)</div>
 </body>
 </html>
