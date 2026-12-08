@@ -268,6 +268,8 @@
   @keyframes trickIn { 0% { opacity: 0; transform: translate(-50%, -30%) scale(.6); } 15% { opacity: 1; transform: translate(-50%, -50%) scale(1.15); } 30% { transform: translate(-50%, -50%) scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -85%) scale(1); } }
   .lvl-pop .lvl-chal { display: block; width: 100%; height: auto; border: 0; border-radius: 16px; padding: 10px 14px; font: 800 1.05rem system-ui, sans-serif; background: linear-gradient(90deg, #FFD23F, #FF9F1C); color: #2B2153; cursor: pointer; }
   .lvl-pop .lvl-chal.on { background: #F4F0FF; }
+  .lvl-pop .lvl-chal { display: flex; align-items: center; gap: 10px; min-height: 84px; padding: 8px 16px 8px 8px; font-size: 1.15rem; text-align: left; } /* (bigger, with a pictogram - Jan 8-12-2026) */
+  .lvl-pop .lvl-chal img { flex: none; width: 68px; height: 68px; }
   /* (the TestFlight build's note - Plan C, 23-11-2026: only in builds made for TestFlight, never in the App Store's) */
   .tf-pill { position: absolute; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 3; pointer-events: none; width: max-content; max-width: calc(100% - 24px); text-align: center; /* (two lines on a narrow phone rather than wider than the figure - Jan's A55, 24-11-2026) */
     background: rgba(255, 255, 255, .92); color: #2B2153; border-radius: 999px; padding: 5px 12px; font: 700 .8rem/1.2 system-ui, sans-serif; box-shadow: 0 2px 10px rgba(58, 46, 92, .18); }
@@ -289,7 +291,8 @@
   .bd-row .pt canvas { width: 100%; height: 100%; display: block; pointer-events: none; }
   .bd-name { margin-top: 10px; width: 100%; border: 3px solid transparent; border-radius: 16px; padding: 10px 14px; font: 800 1.05rem system-ui, sans-serif; background: #F4F0FF; color: #2B2153; cursor: pointer; }
   .bd-name.on { border-color: var(--accent); background: #fff; }
-  .bd-name:disabled { opacity: .6; font-weight: 600; font-size: .85rem; cursor: default; }
+  .bd-name:disabled { opacity: .75; font-size: 1rem; cursor: default; }
+  .bd-name small { display: block; margin-top: 2px; font-weight: 600; font-size: .8rem; }
   .bd-card .ww-go { margin-top: 12px; }
   .stage.playing .tap-hint { bottom: max(18px, env(safe-area-inset-bottom)); }
   .hud-left { display: flex; align-items: center; gap: 6px; }
@@ -5647,10 +5650,10 @@ function makeYarn() { const g = new THREE.Group(), wool = ilM('#E8384F', .95), r
 // (a frisbee: a flat yellow disc with a rim and a ring on top)
 function makeFrisbee() { const g = new THREE.Group(), y = ilM('#FFC233', .35); ilMesh(new THREE.CylinderGeometry(.15, .16, .025, 32), y, 0, 0, 0, g); ilMesh(new THREE.TorusGeometry(.155, .013, 8, 36), y, 0, -.004, 0, g).rotation.x = Math.PI / 2; ilMesh(new THREE.TorusGeometry(.085, .007, 6, 32), ilM('#3D8BFF', .4), 0, .013, 0, g).rotation.x = Math.PI / 2; g.visible = false; scene.add(g); return g; }
 // (the lead: from the figure's hand nearest the pet to its collar, hanging slack in a curve - it tightens as the pet goes off)
-function leashTick(on, g) { const c = on && g.visible && pet?.collar; if (!c) { if (leash) leash.visible = false; if (leashLoop) leashLoop.visible = false; return; } const L = bone('LeftHand'), R = bone('RightHand'); if (!L || !R) return; const leftBusy = !!(item && !item.ground && !item.ring);
+function leashTick(on, g) { const c = on && g.visible && pet?.collar; leashSide = null; if (!c) { if (leash) leash.visible = false; if (leashLoop) leashLoop.visible = false; return; } const L = bone('LeftHand'), R = bone('RightHand'); if (!L || !R) return; const leftBusy = !!(item && item.group.visible && !item.ground && !item.ring);
   // (held by a loop round the wrist - the owner, 4-12-2026: it came out between the fingers. The loop square to the forearm,
   // and the lead goes from the point on it nearest the pet)
-  c.getWorldPosition(leashB); const cc = leashB.clone(); L.getWorldPosition(leashA); R.getWorldPosition(leashH); const right = !pat.on && (leftBusy || leashH.distanceTo(leashB) < leashA.distanceTo(leashB)); /* (patting the pet with the right hand: the lead in the left) */ if (right) leashA.copy(leashH);
+  c.getWorldPosition(leashB); const cc = leashB.clone(); L.getWorldPosition(leashA); R.getWorldPosition(leashH); const right = leftBusy || (!pat.on && leashH.distanceTo(leashB) < leashA.distanceTo(leashB)); /* (patting the pet with the right hand: the lead in the left - but never in a hand that holds something, Jan 8-12-2026) */ leashSide = right ? 'Right' : 'Left'; if (right) leashA.copy(leashH);
   const lr = LEASH.loop * (GARMENTS.gloves.shown || GARMENTS.suit.shown ? LEASH.thick : 1), arm = leashA.clone().sub(bone(right ? 'RightForeArm' : 'LeftForeArm').getWorldPosition(leashH)).normalize(), wrist = leashA.clone().addScaledVector(arm, -LEASH.up);
   if (!leashLoop) { leashLoop = new THREE.Mesh(new THREE.TorusGeometry(1, LEASH.r / LEASH.loop, 8, 28), ilM('#E8384F', .5)); leashLoop.castShadow = true; scene.add(leashLoop); }
   // (asleep in the basket the figure lets go - the owner, 4-12-2026: held, the lead went into the dog's forehead whichever
@@ -5679,7 +5682,7 @@ function leashTick(on, g) { const c = on && g.visible && pet?.collar; if (!c) { 
   const cAxis = new THREE.Vector3(0, 0, 1).transformDirection(c.matrixWorld), cOut = from.clone().sub(cc); cOut.addScaledVector(cAxis, -cOut.dot(cAxis)); const cl = cOut.length(); cOut.y += LEASH.up2 * cl; cOut.addScaledVector(cAxis, -LEASH.backK * cl); cOut.normalize(); leashB.copy(cc).addScaledVector(cOut, (c.userData.r || 0) * c.getWorldScale(new THREE.Vector3()).x); const nape = leashB.clone().addScaledVector(cOut, LEASH.nape); /* (the lead leaves the collar on the side towards the hand, straight out from the neck and a little up, so it goes past the head, not through it - the owner, 4-12-2026: lying, it went into the forehead; drinking, it hung loose round the back of the neck) */ path.add(new THREE.CubicBezierCurve3(from.clone(), mid, nape, leashB.clone())); const geo = new THREE.TubeGeometry(path, 34, LEASH.r, 6);
   if (!leash) { leash = new THREE.Mesh(geo, ilM('#E8384F', .5)); leash.castShadow = true; leash.frustumCulled = false; scene.add(leash); } else { leash.geometry.dispose(); leash.geometry = geo; } leash.visible = true; }
 const LEASH = { r: .008, loop: .038, up: .012, thick: 1.6, web: .45, out: 1, nape: .12, up2: .3, backK: 0, coil: .34, curl: .85, inK: .7, outK: .75 };
-let leashWant = null;
+let leashWant = null, leashSide = null; // (leashSide: the hand with the lead in it now - nothing else goes in that hand, Jan 8-12-2026)
 // (LC-009 - living movement, shared with LP-005 MiniMig Skole: a hand closed round something thin - a lead, a rope, a
 // handle - after the movement has set its fingers. Either hand ('Left'/'Right'): each finger bent at its three joints
 // towards the palm and the thumb laid over, like fist() but without turning the wrist, and taken off again after the
@@ -6346,21 +6349,21 @@ let drumStick = null;
 function drumHold(t) { const ok = !game.on && !md.on && [...MOVES.staa, ...MOVES.vink].some(m => m[0] === anim) && !pat.on; item.dw = (item.dw || 0) + ((ok ? 1 : 0) - (item.dw || 0)) * Math.min(1, itemDt * 5);
   // (the right hand's stick: a copy of the left's, the same size)
   if (!item.stick2) { const g2 = new THREE.Group(); for (const c of item.group.children.slice(0, 2)) g2.add(c.clone()); g2.scale.copy(item.group.scale); scene.add(g2); item.stick2 = drumStick = g2; }
-  if (item.dw < .02) { item.stick2.visible = false; item.roll = null; return false; } item.stick2.visible = item.group.visible;
+  if (item.dw < .02) { item.stick2.visible = false; item.roll = null; return false; } const rFree = leashSide !== 'Right'; item.stick2.visible = item.group.visible && rFree; // (the lead in the right hand: the left stick alone - Jan 8-12-2026)
   const S = drumSkin(), w = item.dw, R = item.roll; let beatL = 0, beatR = 0;
   if (R) { R.t += itemDt; const k = Math.floor(R.t / DRUMS.beat), f = R.t / DRUMS.beat - k; if (k >= DRUMS.n) { item.roll = null; sfx('tromme'); } else {
       // (each beat: the stick up and down again, hitting the skin as the next begins - the left hand first)
       const up = f < .62 ? Math.sin(f / .62 * Math.PI / 2) : 1 - ((f - .62) / .38) ** 2; /* (up easing out, down quicker and quicker) */ if (k % 2) beatR = up; else beatL = up; if (k !== R.k) { R.k = k; if (k) sfx('tromme'); } } }
   const want = {};
-  for (const [side, sg, lift] of [['Left', 1, beatL], ['Right', -1, beatR]]) { const spot = S.at.clone().addScaledVector(S.side, sg * DRUMS.rest), inw = S.side.clone().multiplyScalar(-sg);
+  for (const [side, sg, lift] of [['Left', 1, beatL], ['Right', -1, beatR]]) { if (side === 'Right' && !rFree) continue; const spot = S.at.clone().addScaledVector(S.side, sg * DRUMS.rest), inw = S.side.clone().multiplyScalar(-sg);
     // (the stick from the fist to the spot: forwards and in towards the middle, sloping down to the skin)
     const d = S.fw.clone().multiplyScalar(Math.cos(DRUMS.inward)).addScaledVector(inw, Math.sin(DRUMS.inward)).multiplyScalar(Math.cos(DRUMS.slope)).addScaledVector(S.n, -Math.sin(DRUMS.slope)).normalize();
     const hand = spot.clone().addScaledVector(d, -DRUMS.len).addScaledVector(S.n, DRUMS.hand * lift);
     armIK(side, hand, w); want[side] = { spot, lift, d, palm: S.n.clone().multiplyScalar(-Math.cos(DRUMS.palm)).addScaledVector(inw, Math.sin(DRUMS.palm)) }; }
   // (each hand turned so its palm is down and its line across - little finger to forefinger - lies along the stick; then closed round it)
-  for (const side of ['Left', 'Right']) drumHand(side, want[side].d, want[side].palm, w);
-  const gl = fist(1, 0, false), gr = gripHand('Right', 1); glb.updateMatrixWorld(true);
-  for (const [m, g, W] of [[item.group, gl, want.Left], [item.stick2, gr, want.Right]]) { if (!g?.at) continue;
+  for (const side of ['Left', 'Right']) if (want[side]) drumHand(side, want[side].d, want[side].palm, w);
+  const gl = fist(1, 0, false), gr = rFree ? gripHand('Right', 1) : null; glb.updateMatrixWorld(true);
+  for (const [m, g, W] of [[item.group, gl, want.Left], [item.stick2, gr, want.Right]]) { if (!g?.at || !W) continue;
     // (resting, the tip on the spot; in a beat turned up about the fist, about the line across the stick and the skin's normal)
     const d = W.spot.clone().sub(g.at).normalize(); if (W.lift) d.applyAxisAngle(drumV.crossVectors(d, S.n).normalize(), W.lift * DRUMS.lift);
     m.position.copy(g.at); m.quaternion.setFromUnitVectors(iUp, d); }
@@ -7146,11 +7149,11 @@ function bdApply(kind) { const d = boardDeco(kind);
 // (the window: the board seen from above, lying across; under it the colours, the patterns, the pattern's colour and the name)
 function bdOpen() { const kind = game.mode === 'snow' ? 'snow' : 'skate', d = boardDeco(kind), name = playerNow().name || '', card = document.getElementById('bdCard'), win = document.getElementById('boardWin'), was = game.paused; game.paused = true;
   const swatches = k => BD_COLS.map(c => `<button class="sw${d[k] === c ? ' on' : ''}" data-${k}="${c}" style="background:${c}" aria-label="${c}"></button>`).join('');
-  card.innerHTML = `<h2>${kind === 'snow' ? T('🎨 Pynt dit snowboard', '🎨 Decorate your snowboard') : T('🎨 Pynt dit skateboard', '🎨 Decorate your skateboard')}</h2><canvas class="bd-prev" width="640" height="190"></canvas>
+  card.innerHTML = `<h2>${kind === 'snow' ? T('🎨 Mal dit snowboard', '🎨 Paint your snowboard') : T('🎨 Mal dit skateboard', '🎨 Paint your skateboard')}</h2><canvas class="bd-prev" width="640" height="190"></canvas>
     <div class="bd-lbl">${T('Farve', 'Colour')}</div><div class="bd-row">${swatches('bg')}</div>
     <div class="bd-lbl">${T('Mønster', 'Pattern')}</div><div class="bd-row">${BD_PATS.map(([id, da, en]) => `<button class="pt${d.pat === id ? ' on' : ''}" data-pat="${id}" aria-label="${T(da, en)}"><canvas width="96" height="64"></canvas></button>`).join('')}</div>
     <div class="bd-lbl">${T('Mønstrets farve', 'Pattern colour')}</div><div class="bd-row">${swatches('fg')}</div>
-    ${name ? `<button class="bd-name${d.name ? ' on' : ''}">${d.name ? '✅' : '✏️'} ${T('Mit navn på brættet', 'My name on the board')}: ${esc(name)}</button>` : `<button class="bd-name" disabled>${T('✏️ Navnet kan en voksen skrive under 🏆 Stjerner', '✏️ A grown-up can write the name under 🏆 Stars')}</button>`}
+    ${name ? `<button class="bd-name${d.name ? ' on' : ''}">${d.name ? '✅' : '✏️'} ${T('Mit navn på brættet', 'My name on the board')}: ${esc(name)}</button>` : `<button class="bd-name" disabled>${(kind === 'snow' ? T('✏️ Navn på snowboard', '✏️ Name on the snowboard') : T('✏️ Navn på skateboard', '✏️ Name on the skateboard')) + '<small>' + T('En voksen skriver navnet under Børn og spillere', 'A grown-up writes the name under Children and players') + '</small>'}</button>`}
     <div class="ww-go"><button class="ww-next">${T('Færdig', 'Done')}</button><button class="ww-stay">${T('Som før', 'As before')}</button></div>`;
   const prev = card.querySelector('.bd-prev'), [W, H] = BD_SIZE[kind], off = document.createElement('canvas'); off.width = W; off.height = H;
   const show = () => { const px = prev.getContext('2d'), PW = prev.width, PH = prev.height, bw = PW * .94, bh = Math.min(PH * .8, bw * W / H * (kind === 'snow' ? 1.5 : 1.25)), x0 = (PW - bw) / 2, y0 = (PH - bh) / 2;
@@ -10064,10 +10067,12 @@ function showLvl(open = false) { const learn = LEARN_GAMES.includes(game.mode); 
   const row = (items, now, set) => { const d = document.createElement('div'); for (const [id, label] of items) { const b = document.createElement('button'), i = new Image(); i.src = `ikoner/valg-${id}.png`; i.alt = ''; b.append(i); b.setAttribute('aria-label', tr(label)); b.classList.toggle('on', id === now);
       b.onclick = () => { lvlPop.hidden = true; if (id !== now) set(id); showLvl(); }; d.append(b); } lvlPop.append(d); };
   { const wr = worldRow(); if (wr) lvlPop.append(wr); }
-  if (SKATE_V11 && game.mode === 'skate' && !hpp.on) { const c = document.createElement('button'); c.className = 'lvl-chal'; c.classList.toggle('on', skc.want); c.textContent = skc.want ? T('🛹 Kør frit', '🛹 Ride freely') : T('🏁 Stjerne-challenge', '🏁 Star challenge');
+  if (SKATE_V11 && game.mode === 'skate' && !hpp.on) { const c = document.createElement('button'); c.className = 'lvl-chal'; c.classList.toggle('on', skc.want); chalBtn(c, skc.want ? 'knap-koer-frit' : 'knap-challenge', skc.want ? T('Kør frit', 'Ride freely') : T('Stjerne-challenge', 'Star challenge'));
     c.onclick = () => { lvlPop.hidden = true; skc.want = !skc.want; stopGame(true); startGame('skate'); showLvl(); }; lvlPop.append(c); }
-  if (onBoard(game.mode)) { const c = document.createElement('button'); c.className = 'lvl-chal'; c.textContent = T('🎨 Pynt brættet', '🎨 Decorate the board'); c.onclick = () => { lvlPop.hidden = true; showLvl(); bdOpen(); }; lvlPop.append(c); }
+  if (onBoard(game.mode)) { const c = document.createElement('button'); c.className = 'lvl-chal'; chalBtn(c, game.mode === 'snow' ? 'knap-mal-snow' : 'knap-mal-skate', game.mode === 'snow' ? T('Mal dit snowboard', 'Paint your snowboard') : T('Mal dit skateboard', 'Paint your skateboard')); c.onclick = () => { lvlPop.hidden = true; showLvl(); bdOpen(); }; lvlPop.append(c); }
   if (learn) row(LEARN_LEVELS, LEARN_LEVELS[learnLvl()][0], setLevel); else row(LEVELS, game.level, setLevel); if (MODES[game.mode]?.from) row(HOP_WAYS, game.mode, setHopWay); }
+// (the challenge and paint buttons: a pictogram the children can read without letters, the words beside it - Jan 8-12-2026)
+function chalBtn(c, ico, label) { const i = new Image(); i.src = `ikoner/${ico}.png`; i.alt = ''; const sp = document.createElement('span'); sp.textContent = label; c.replaceChildren(i, sp); c.setAttribute('aria-label', label); }
 lvlBtn.onclick = () => showLvl(lvlPop.hidden);
 // (no menu from a long press anywhere but in the name box)
 document.querySelector('.main').addEventListener('contextmenu', e => { if (e.target.tagName !== 'INPUT') e.preventDefault(); });
@@ -10440,6 +10445,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; let patY = 0; try { patY = patTick(dt); } catch (e) { console.error(e); } glb && (glb.rotation.y = spinAngle + patY);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } try { patArm(); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); qualTick(dt); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.26.0 (746c0fd)</div>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.26.0 (26f5e76)</div>
 </body>
 </html>
