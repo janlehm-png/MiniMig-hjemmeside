@@ -294,6 +294,16 @@
   .bd-name:disabled { opacity: .75; font-size: 1rem; cursor: default; }
   .bd-name small { display: block; margin-top: 2px; font-weight: 600; font-size: .8rem; }
   .bd-card .ww-go { margin-top: 12px; }
+  .bd-prev { cursor: pointer; } /* (the paint card's new parts - Jan 8-12-2026) */
+  .bd-sl { display: flex; align-items: center; gap: 8px; margin: 8px 0 2px; } .bd-sl svg { flex: none; width: 44px; height: 32px; } .bd-sl input { flex: 1; min-width: 0; height: 36px; accent-color: var(--accent); }
+  .bd-row .sy { width: 46px; height: 46px; padding: 0; border-radius: 12px; border: 3px solid transparent; background: #F4F0FF; font: 26px/1 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; color: #2B2153; cursor: pointer; }
+  .bd-row .sy.on { border-color: var(--accent); background: #fff; } .bd-syms { margin-top: 8px; }
+  .bd-txt { display: flex; align-items: center; gap: 8px; margin: 10px 0 6px; } .bd-txt img { flex: none; width: 60px; height: 60px; }
+  .bd-txt input { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 14px; border: 3px solid #D9D2F2; font: 800 1.25rem system-ui, sans-serif; color: #2B2153; }
+  .bd-row .ft { width: 88px; height: 46px; padding: 0; border-radius: 12px; border: 3px solid transparent; background: #F4F0FF; overflow: hidden; cursor: pointer; } .bd-row .ft.on { border-color: var(--accent); }
+  .bd-row .ft canvas { display: block; width: 100%; height: 100%; pointer-events: none; }
+  .bd-card .ww-go { flex-direction: row; justify-content: center; gap: 18px; } .bd-card .ww-go button { width: 100px; height: 100px; padding: 6px; display: flex; align-items: center; justify-content: center; }
+  .bd-card .ww-go img { width: 84px; height: 84px; pointer-events: none; }
   .stage.playing .tap-hint { bottom: max(18px, env(safe-area-inset-bottom)); }
   .hud-left { display: flex; align-items: center; gap: 6px; }
   .record { background: var(--tile); border-radius: 999px; padding: 4px 11px; font: 700 15px/1.2 system-ui, sans-serif; box-shadow: 0 2px 10px rgba(58, 46, 92, .15); }
@@ -7112,26 +7122,67 @@ function worldRow() { const L = WORLDS[game.mode]; if (!L) return null; const w 
 // the board's top: on the skateboard the grip, on the snowboard its upper face (taken from the model, its own top-facing
 // triangles with the picture laid straight down on them). Untouched (on: false) a board looks as it always did ----
 const BD_COLS = ['#7C5CFF', '#2F80ED', '#14B8A6', '#3DBE5A', '#FFC233', '#FF8A1F', '#E8384F', '#FF6FB5', '#2B2B33', '#F7F7F7'];
-const BD_PATS = [['ingen', 'Ingen', 'None'], ['striber', 'Striber', 'Stripes'], ['prikker', 'Prikker', 'Dots'], ['stjerner', 'Stjerner', 'Stars'], ['hjerter', 'Hjerter', 'Hearts'], ['flammer', 'Flammer', 'Flames'], ['tern', 'Tern', 'Checks'], ['zigzag', 'Zigzag', 'Zigzag']];
+const BD_PATS = [['ingen', 'Ingen', 'None'], ['striber', 'Striber', 'Stripes'], ['prikker', 'Prikker', 'Dots'], ['stjerner', 'Stjerner', 'Stars'], ['hjerter', 'Hjerter', 'Hearts'], ['flammer', 'Flammer', 'Flames'], ['tern', 'Tern', 'Checks'], ['zigzag', 'Zigzag', 'Zigzag'], ['marmor', 'Marmor', 'Marble'], ['overgang', 'Overgang', 'Blend']];
+// (Jan 8-12-2026: "virkelig fancy" - the board's marks, as the badges on the shirt, up to four anywhere on it; the text in
+// one of three lettering styles; and two sliders: the picture made to flow like paint stirred in water, and glitter)
+const BD_SYMS = [['lyn', '⚡'], ['stjerne', '⭐'], ['hjerte', '❤️'], ['flamme', '🔥'], ['krone', '👑'], ['smiley', '😎'], ['regnbue', '🌈'], ['raket', '🚀'], ['fodbold', '⚽'], ['dino', '🦖'], ['enhjoerning', '🦄'], ['blomst', '🌸']];
+const BD_FONTS = [['boble', 'Bobleskrift', 'Bubble letters'], ['graffiti', 'Graffiti', 'Graffiti'], ['haand', 'Håndskrift', 'Handwriting']], BD_SPOTS = [.15, .85, .5, .3, .7], BD_MAX_SYMS = 4;
+const EMOJI_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+// (the text on the board: what was typed - or, on a board painted before there was a text, the name if it was put on)
+const bdText = (d, name) => (d.txt ?? (d.name ? name : '')).trim().slice(0, 14);
+const bdRnd = seed => () => (seed = seed * 16807 % 2147483647) / 2147483647;
 const BD_SIZE = { skate: [256, 768], snow: [256, 1024] }, bd = { tex: {}, cv: {} };
 const boardDeco = kind => (playerNow().board ??= {})[kind] ??= { on: false, bg: kind === 'snow' ? '#2F80ED' : '#7C5CFF', fg: '#FFC233', pat: 'stjerner', name: false };
 function bdStar(cx, x, y, r, rot = 0) { cx.beginPath(); for (let i = 0; i < 10; i++) { const a = rot - Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .45 : r; cx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } cx.closePath(); cx.fill(); }
 function bdHeart(cx, x, y, r) { cx.beginPath(); cx.moveTo(x, y + r * .9); cx.bezierCurveTo(x - r * 1.4, y - r * .1, x - r * .7, y - r * 1.1, x, y - r * .35); cx.bezierCurveTo(x + r * .7, y - r * 1.1, x + r * 1.4, y - r * .1, x, y + r * .9); cx.fill(); }
-// (the picture: W across the board, H along it - the name read along it, from the tail to the nose)
-function bdDraw(cx, W, H, d, name) { cx.save(); cx.fillStyle = d.bg; cx.fillRect(0, 0, W, H); cx.fillStyle = cx.strokeStyle = d.fg; const u = W / 4;
+// (the picture: W across the board, H along it - the text read along it, from the tail to the nose. u, the pattern's size,
+// stays a quarter of the board's width also when the pattern is drawn on a bigger sheet to be made to flow)
+function bdBase(cx, W, H, d, u = W / 4, o = 0) { cx.save(); cx.fillStyle = d.bg; cx.fillRect(0, 0, W, H); cx.fillStyle = cx.strokeStyle = d.fg;
   if (d.pat === 'striber') { cx.lineWidth = u * .5; for (let y = -W; y < H + W; y += u * 1.5) { cx.beginPath(); cx.moveTo(-4, y); cx.lineTo(W + 4, y + W * .7); cx.stroke(); } }
   else if (d.pat === 'prikker') { for (let y = u * .5, r = 0; y < H; y += u * .9, r++) for (let x = r % 2 ? u : u * .5; x < W; x += u) { cx.beginPath(); cx.arc(x, y, u * .24, 0, 7); cx.fill(); } }
   else if (d.pat === 'stjerner') { for (let y = u * .7, r = 0; y < H; y += u * 1.25, r++) for (let x = r % 2 ? u * 1.3 : u * .6; x < W; x += u * 1.5) bdStar(cx, x, y, u * .42, (r * 7 + x) % 1); }
   else if (d.pat === 'hjerter') { for (let y = u * .7, r = 0; y < H; y += u * 1.2, r++) for (let x = r % 2 ? u * 1.4 : u * .65; x < W; x += u * 1.5) bdHeart(cx, x, y, u * .4); }
   else if (d.pat === 'tern') { for (let y = 0, r = 0; y < H; y += u, r++) for (let x = r % 2 ? u : 0; x < W; x += u * 2) cx.fillRect(x, y, u, u); }
   else if (d.pat === 'zigzag') { cx.lineWidth = u * .32; cx.lineJoin = 'round'; for (let y = u * .6; y < H; y += u * 1.4) { cx.beginPath(); for (let x = -u * .5, k = 0; x <= W + u; x += u * .5, k++) cx.lineTo(x, y + (k % 2 ? u * .45 : 0)); cx.stroke(); } }
-  else if (d.pat === 'flammer') { const inner = d.fg.toUpperCase() === '#FFC233' ? '#FFFFFF' : '#FFC233';
-    for (const [end, dir] of [[0, 1], [H, -1]]) for (const [col, k] of [[d.fg, 1], [inner, .55]]) { cx.fillStyle = col; cx.beginPath(); cx.moveTo(0, end); const n = 5, w = W / n;
-      for (let i = 0; i < n; i++) { const x = i * w, h = H * (.17 + .09 * ((i * 37) % 3) / 2) * k; cx.quadraticCurveTo(x + w * .1, end + dir * h * .6, x + w * .55, end + dir * h); cx.quadraticCurveTo(x + w * .45, end + dir * h * .4, x + w, end); }
-      cx.lineTo(W, end); cx.closePath(); cx.fill(); } }
-  if (d.name && name) { const dark = ['#F7F7F7', '#FFC233'].includes(d.bg.toUpperCase()); let f = Math.min(W * .66, H * .86 / (name.length * .62)); cx.translate(W / 2, H / 2); cx.rotate(-Math.PI / 2);
-    cx.font = `900 ${f}px system-ui, sans-serif`; while (cx.measureText(name).width > H * .86 && f > 10) { f *= .92; cx.font = `900 ${f}px system-ui, sans-serif`; }
-    cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineJoin = 'round'; cx.lineWidth = f * .22; cx.strokeStyle = dark ? '#FFFFFF' : '#2B2153'; cx.strokeText(name, 0, f * .04); cx.fillStyle = dark ? '#2B2153' : '#FFFFFF'; cx.fillText(name, 0, f * .04); }
+  else if (d.pat === 'marmor') { const rnd = bdRnd(11), soft = cx.fillStyle; cx.lineCap = 'round'; // (veins of the pattern's colour and of white wound along the board, as marbled paper)
+    for (let k = 0; k < Math.ceil(H / u * 1.6); k++) { cx.strokeStyle = k % 3 === 2 ? 'rgba(255,255,255,.55)' : soft; cx.globalAlpha = .55 + rnd() * .45; cx.lineWidth = u * (.12 + rnd() * .45);
+      const x = rnd() * W, y = rnd() * H, a = u * (1 + rnd() * 2); cx.beginPath(); cx.moveTo(x - a, y - a * 1.5); cx.bezierCurveTo(x + a * 1.6, y - a, x - a * 1.6, y + a, x + a, y + a * 1.6); cx.stroke(); } cx.globalAlpha = 1; }
+  else if (d.pat === 'overgang') { const g = cx.createLinearGradient(0, 0, W * .35, H); g.addColorStop(0, d.bg); g.addColorStop(.5, d.fg); g.addColorStop(1, d.bg); cx.fillStyle = g; cx.fillRect(0, 0, W, H); }
+  else if (d.pat === 'flammer') { const inner = d.fg.toUpperCase() === '#FFC233' ? '#FFFFFF' : '#FFC233'; cx.translate(o, o); const Wi = W - 2 * o, Hi = H - 2 * o;
+    for (const [end, dir] of [[0, 1], [Hi, -1]]) for (const [col, k] of [[d.fg, 1], [inner, .55]]) { cx.fillStyle = col; cx.beginPath(); cx.moveTo(0, end); const n = 5, w = Wi / n;
+      for (let i = 0; i < n; i++) { const x = i * w, h = Hi * (.17 + .09 * ((i * 37) % 3) / 2) * k; cx.quadraticCurveTo(x + w * .1, end + dir * h * .6, x + w * .55, end + dir * h); cx.quadraticCurveTo(x + w * .45, end + dir * h * .4, x + w, end); }
+      cx.lineTo(Wi, end); cx.closePath(); cx.fill(); } }
+  cx.restore(); }
+// (the text in one of the three styles, laid flat at x, y, f high - on the board turned along it, on the style buttons as it is)
+function bdLetters(cx, str, font, f, x, y, bg) { const dark = ['#F7F7F7', '#FFC233'].includes(String(bg).toUpperCase()); cx.save(); cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineJoin = 'round';
+  cx.font = bdFont(font, f);
+  if (font === 'graffiti') { const w = cx.measureText(str).width, g = cx.createLinearGradient(x - w / 2, 0, x + w / 2, 0); g.addColorStop(0, '#FF6FB5'); g.addColorStop(.5, '#FFC233'); g.addColorStop(1, '#2FE0C0');
+    cx.fillStyle = '#2B2153'; cx.fillText(str, x + f * .07, y + f * .09); cx.lineWidth = f * .14; cx.strokeStyle = '#2B2153'; cx.strokeText(str, x, y); cx.fillStyle = g; cx.fillText(str, x, y); }
+  else if (font === 'haand') { cx.shadowColor = 'rgba(0,0,0,.3)'; cx.shadowOffsetY = f * .05; cx.shadowBlur = f * .08; cx.lineWidth = f * .13; cx.strokeStyle = dark ? '#FFFFFF' : '#2B2153'; cx.strokeText(str, x, y); cx.shadowColor = 'transparent'; cx.fillStyle = dark ? '#2B2153' : '#FFFFFF'; cx.fillText(str, x, y); }
+  else { cx.lineWidth = f * .34; cx.strokeStyle = '#2B2153'; cx.strokeText(str, x, y); cx.lineWidth = f * .17; cx.strokeStyle = '#FFFFFF'; cx.strokeText(str, x, y); cx.fillStyle = String(bg).toUpperCase() === '#FFC233' ? '#FF6FB5' : '#FFC233'; cx.fillText(str, x, y); }
+  cx.restore(); }
+const bdFont = (font, f) => font === 'graffiti' ? `italic 900 ${f}px Impact, "Arial Black", "Helvetica Neue", system-ui, sans-serif` : font === 'haand' ? `700 ${f}px "Marker Felt", "Chalkboard SE", "Segoe Print", "Comic Sans MS", "Bradley Hand", cursive` : `900 ${f}px ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif`;
+function bdDraw(cx, W, H, d, name) { const u = W / 4, flow = d.flow || 0;
+  if (flow > .01) { // (flowing: the pattern drawn a little bigger, its rows pushed sideways in waves and then its columns along - stirred paint)
+    const p = Math.ceil(u * 1.1), amp = u * .95 * flow, A = bd.wA ??= document.createElement('canvas'), B = bd.wB ??= document.createElement('canvas');
+    A.width = W + 2 * p; A.height = H + 2 * p; B.width = W; B.height = H + 2 * p; bdBase(A.getContext('2d'), A.width, A.height, d, u, p); const b = B.getContext('2d'), k1 = Math.PI * 2 / (u * 3.2), k2 = Math.PI * 2 / (W * 1.1);
+    for (let y = 0; y < B.height; y += 2) b.drawImage(A, p + amp * Math.sin(y * k1 + 1.3) * (.6 + .4 * Math.sin(y * k1 * .37)), y, W, 2, 0, y, W, 2);
+    cx.save(); cx.fillStyle = d.bg; cx.fillRect(0, 0, W, H); for (let x = 0; x < W; x += 2) cx.drawImage(B, x, p + amp * .8 * Math.sin(x * k2 + 2), 2, H, x, 0, 2, H); cx.restore(); }
+  else bdBase(cx, W, H, d, u);
+  cx.save();
+  if (d.glit > .01) { const rnd = bdRnd(7), n = Math.round(d.glit * W * H / 700); // (glitter: a shine across, and small sparkles)
+    const sh = cx.createLinearGradient(0, 0, W, W * 1.4); sh.addColorStop(0, 'rgba(255,255,255,0)'); sh.addColorStop(.5, `rgba(255,255,255,${.28 * d.glit})`); sh.addColorStop(1, 'rgba(255,255,255,0)'); cx.fillStyle = sh;
+    for (let y = -W; y < H; y += W * 2.2) { cx.save(); cx.translate(0, y); cx.fillRect(0, 0, W, W * 1.4); cx.restore(); }
+    for (let k = 0; k < n; k++) { const x = rnd() * W, y = rnd() * H, r = u * (.03 + rnd() * .07); cx.globalAlpha = .55 + rnd() * .45; cx.fillStyle = rnd() < .5 ? '#FFFFFF' : '#FFF1B0';
+      if (rnd() < .3) { const q = r * 3.2; cx.beginPath(); cx.moveTo(x, y - q); cx.quadraticCurveTo(x, y, x + q, y); cx.quadraticCurveTo(x, y, x, y + q); cx.quadraticCurveTo(x, y, x - q, y); cx.quadraticCurveTo(x, y, x, y - q); cx.fill(); }
+      else { cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fill(); } } cx.globalAlpha = 1; }
+  const str = bdText(d, name), font = d.font || 'boble';
+  const room = H * ((d.syms || []).some(m => m.t < .27 || m.t > .73) ? .56 : .84); // (between the marks at the ends, when there are any)
+  if (str) { let f = Math.min(W * .62, room * 1.02 / (str.length * .62)); cx.font = bdFont(font, f); while (cx.measureText(str).width > room && f > 10) { f *= .92; cx.font = bdFont(font, f); }
+    cx.save(); cx.translate(W / 2, H / 2); cx.rotate(-Math.PI / 2); bdLetters(cx, str, font, f, 0, f * .04, d.bg); cx.restore(); }
+  // (the marks over the text, so one put where the text is can still be seen)
+  for (const m of d.syms || []) { const e = (BD_SYMS.find(b => b[0] === m.s) || [])[1]; if (!e) continue; cx.save(); cx.translate(m.x * W, m.t * H); cx.rotate(-Math.PI / 2);
+    cx.font = `${W * .5}px ${EMOJI_FONT}`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.shadowColor = 'rgba(0,0,0,.35)'; cx.shadowOffsetY = W * .02; cx.shadowBlur = W * .03; cx.fillText(e, 0, 0); cx.restore(); }
   cx.restore(); }
 function bdTex(kind) { if (!bd.tex[kind]) { const [W, H] = BD_SIZE[kind], cv = bd.cv[kind] = document.createElement('canvas'); cv.width = W; cv.height = H; const t = bd.tex[kind] = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; }
   const [W, H] = BD_SIZE[kind]; bdDraw(bd.cv[kind].getContext('2d'), W, H, boardDeco(kind), playerNow().name || ''); bd.tex[kind].needsUpdate = true; return bd.tex[kind]; }
@@ -7147,26 +7198,43 @@ function bdApply(kind) { const d = boardDeco(kind);
     const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); tg.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); tg.computeVertexNormals();
     bd.snowTop = new THREE.Mesh(tg, new THREE.MeshStandardMaterial({ roughness: .5, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); bd.snowTop.receiveShadow = true; mesh.add(bd.snowTop); }
   bd.snowTop.visible = d.on; if (d.on) { bd.snowTop.material.map = bdTex('snow'); bd.snowTop.material.needsUpdate = true; } }
-// (the window: the board seen from above, lying across; under it the colours, the patterns, the pattern's colour and the name)
+// (the window: the board seen from above, lying across; under it the colours, the patterns, the pattern's colour, the two
+// sliders, the marks, the text and its three styles - pictures, no words for the children to read (Jan 8-12-2026); a mark
+// tapped lands on the board at once, the board tapped puts it there instead, a mark on the board tapped takes it off)
+const BD_SL = { flow: ['<path d="M4 8h36M4 16h36M4 24h36"/>', '<path d="M4 8q9-8 18 0t18 0M4 16q9-8 18 0t18 0M4 24q9-8 18 0t18 0"/>'], glit: ['<rect x="6" y="6" width="32" height="20" rx="5"/>', '<rect x="6" y="6" width="32" height="20" rx="5"/><path d="M15 9v6M12 12h6M29 15v8M25 19h8" stroke="#fff"/>'] };
 function bdOpen() { const kind = game.mode === 'snow' ? 'snow' : 'skate', d = boardDeco(kind), name = playerNow().name || '', card = document.getElementById('bdCard'), win = document.getElementById('boardWin'), was = game.paused; game.paused = true;
+  d.txt ??= d.name ? name : ''; d.syms ??= []; d.font ??= 'boble'; d.flow ??= 0; d.glit ??= 0;
   const swatches = k => BD_COLS.map(c => `<button class="sw${d[k] === c ? ' on' : ''}" data-${k}="${c}" style="background:${c}" aria-label="${c}"></button>`).join('');
+  const svg = (k, w) => `<svg viewBox="0 0 44 32" aria-hidden="true" fill="${k === 'glit' ? '#B9AEE0' : 'none'}" stroke="#7C5CFF" stroke-width="3" stroke-linecap="round">${BD_SL[k][w]}</svg>`;
+  const slider = (k, da, en) => `<div class="bd-sl">${svg(k, 0)}<input type="range" min="0" max="100" value="${Math.round(d[k] * 100)}" data-sl="${k}" aria-label="${T(da, en)}">${svg(k, 1)}</div>`;
   card.innerHTML = `<h2>${kind === 'snow' ? T('🎨 Mal dit snowboard', '🎨 Paint your snowboard') : T('🎨 Mal dit skateboard', '🎨 Paint your skateboard')}</h2><canvas class="bd-prev" width="640" height="190"></canvas>
     <div class="bd-lbl">${T('Farve', 'Colour')}</div><div class="bd-row">${swatches('bg')}</div>
     <div class="bd-lbl">${T('Mønster', 'Pattern')}</div><div class="bd-row">${BD_PATS.map(([id, da, en]) => `<button class="pt${d.pat === id ? ' on' : ''}" data-pat="${id}" aria-label="${T(da, en)}"><canvas width="96" height="64"></canvas></button>`).join('')}</div>
     <div class="bd-lbl">${T('Mønstrets farve', 'Pattern colour')}</div><div class="bd-row">${swatches('fg')}</div>
-    ${name ? `<button class="bd-name${d.name ? ' on' : ''}">${d.name ? '✅' : '✏️'} ${T('Mit navn på brættet', 'My name on the board')}: ${esc(name)}</button>` : `<button class="bd-name" disabled>${(kind === 'snow' ? T('✏️ Navn på snowboard', '✏️ Name on the snowboard') : T('✏️ Navn på skateboard', '✏️ Name on the skateboard')) + '<small>' + T('En voksen skriver navnet under Børn og spillere', 'A grown-up writes the name under Children and players') + '</small>'}</button>`}
-    <div class="ww-go"><button class="ww-next">${T('Færdig', 'Done')}</button><button class="ww-stay">${T('Som før', 'As before')}</button></div>`;
-  const prev = card.querySelector('.bd-prev'), [W, H] = BD_SIZE[kind], off = document.createElement('canvas'); off.width = W; off.height = H;
-  const show = () => { const px = prev.getContext('2d'), PW = prev.width, PH = prev.height, bw = PW * .94, bh = Math.min(PH * .8, bw * W / H * (kind === 'snow' ? 1.5 : 1.25)), x0 = (PW - bw) / 2, y0 = (PH - bh) / 2;
+    ${slider('flow', 'Flydende', 'Flowing')}${slider('glit', 'Glimmer', 'Glitter')}
+    <div class="bd-row bd-syms">${BD_SYMS.map(([id, e]) => `<button class="sy" data-sym="${id}" aria-label="${id}">${e}</button>`).join('')}<button class="sy" data-sym="-" aria-label="${T('Fjern mærkerne', 'Take the marks off')}">✕</button></div>
+    <label class="bd-txt"><img src="ikoner/knap-skriv-tekst.png" alt=""><input type="text" maxlength="14" autocomplete="off" autocorrect="off" spellcheck="false" value="${esc(d.txt)}" aria-label="${T('Tekst på brættet', 'Text on the board')}"></label>
+    <div class="bd-row">${BD_FONTS.map(([id, da, en]) => `<button class="ft" data-font="${id}" aria-label="${T(da, en)}"><canvas width="168" height="88"></canvas></button>`).join('')}</div>
+    <div class="ww-go"><button class="ww-next" aria-label="${T('Færdig', 'Done')}"><img src="ikoner/knap-faerdig-board.png" alt=""></button><button class="ww-stay" aria-label="${T('Som før', 'As before')}"><img src="ikoner/knap-som-foer-board.png" alt=""></button></div>`;
+  const prev = card.querySelector('.bd-prev'), [W, H] = BD_SIZE[kind], off = document.createElement('canvas'); off.width = W; off.height = H; let geo = null;
+  const show = () => { const px = prev.getContext('2d'), PW = prev.width, PH = prev.height, bw = PW * .94, bh = Math.min(PH * .8, bw * W / H * (kind === 'snow' ? 1.5 : 1.25)), x0 = (PW - bw) / 2, y0 = (PH - bh) / 2; geo = { x0, y0, bw, bh };
     bdDraw(off.getContext('2d'), W, H, d, name); px.clearRect(0, 0, PW, PH); px.save(); px.beginPath(); px.roundRect(x0, y0, bw, bh, bh / 2); px.fillStyle = 'rgba(43,33,83,.18)'; px.translate(0, 5); px.fill(); px.translate(0, -5); px.clip();
     px.translate(x0 + bw, y0); px.rotate(Math.PI / 2); px.drawImage(off, 0, 0, W, H, 0, 0, bh, bw); px.restore(); px.lineWidth = 4; px.strokeStyle = 'rgba(43,33,83,.35)'; px.beginPath(); px.roundRect(x0, y0, bw, bh, bh / 2); px.stroke();
-    card.querySelectorAll('.pt').forEach(b => { const c = b.firstElementChild, cx = c.getContext('2d'), o2 = document.createElement('canvas'); o2.width = 64; o2.height = 96; bdDraw(o2.getContext('2d'), 64, 96, { ...d, pat: b.dataset.pat, name: false }, ''); cx.save(); cx.translate(0, 64); cx.rotate(-Math.PI / 2); cx.drawImage(o2, 0, 0); cx.restore(); });
+    card.querySelectorAll('.pt').forEach(b => { const c = b.firstElementChild, cx = c.getContext('2d'), o2 = document.createElement('canvas'); o2.width = 64; o2.height = 96; bdDraw(o2.getContext('2d'), 64, 96, { ...d, pat: b.dataset.pat, name: false, txt: '', syms: [], glit: 0 }, ''); cx.save(); cx.translate(0, 64); cx.rotate(-Math.PI / 2); cx.drawImage(o2, 0, 0); cx.restore(); });
+    card.querySelectorAll('.ft').forEach(b => { const c = b.firstElementChild, cx = c.getContext('2d'); cx.fillStyle = d.bg; cx.fillRect(0, 0, c.width, c.height); bdLetters(cx, 'Abc', b.dataset.font, 50, c.width / 2, c.height / 2 + 2, d.bg); b.classList.toggle('on', b.dataset.font === d.font); });
     card.querySelectorAll('[data-bg]').forEach(b => b.classList.toggle('on', b.dataset.bg === d.bg)); card.querySelectorAll('[data-fg]').forEach(b => b.classList.toggle('on', b.dataset.fg === d.fg)); card.querySelectorAll('[data-pat]').forEach(b => b.classList.toggle('on', b.dataset.pat === d.pat));
-    const nb = card.querySelector('.bd-name:not(:disabled)'); if (nb) { nb.classList.toggle('on', d.name); nb.firstChild.textContent = (d.name ? '✅' : '✏️') + ' ' + T('Mit navn på brættet', 'My name on the board') + ': ' + name; } };
-  const changed = () => { d.on = true; savePlayers(); bdApply(kind); show(); try { sfx('ding'); } catch (e) {} };
+    card.querySelectorAll('[data-sym]').forEach(b => b.classList.toggle('on', b.dataset.sym === bd.sel)); };
+  const changed = (quiet) => { d.on = true; savePlayers(); bdApply(kind); show(); if (!quiet) try { sfx('ding'); } catch (e) {} };
+  const put = (s, t, x = .5) => { if (d.syms.length >= BD_MAX_SYMS) d.syms.shift(); d.syms.push({ s, t: Math.min(.9, Math.max(.1, t)), x: Math.min(.7, Math.max(.3, x)) }); };
+  const spot = () => BD_SPOTS.find(t => !d.syms.some(m => Math.abs(m.t - t) < .1)) ?? BD_SPOTS[d.syms.length % BD_SPOTS.length];
+  prev.onclick = e => { if (!geo) return; const r = prev.getBoundingClientRect(), sx = (e.clientX - r.left) * prev.width / r.width, sy = (e.clientY - r.top) * prev.height / r.height, { x0, y0, bw, bh } = geo;
+    const t = (x0 + bw - sx) / bw, x = (sy - y0) / bh; if (t < 0 || t > 1 || x < 0 || x > 1) return; // (the board lies across: its length from right to left, its width from top to bottom)
+    const hit = d.syms.findIndex(m => Math.hypot((m.t - t) * H, (m.x - x) * W) < W * .32); if (hit >= 0) d.syms.splice(hit, 1); else if (bd.sel) put(bd.sel, t, x); else return; changed(); };
+  card.oninput = e => { const el = e.target; if (el.dataset.sl) { d[el.dataset.sl] = el.value / 100; changed(true); } else if (el.type === 'text') { d.txt = el.value.slice(0, 14); changed(true); } };
   card.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.bg) { d.bg = b.dataset.bg; if (d.fg === d.bg) d.fg = d.bg === '#FFC233' ? '#E8384F' : '#FFC233'; changed(); } else if (b.dataset.fg) { d.fg = b.dataset.fg; changed(); } else if (b.dataset.pat) { d.pat = b.dataset.pat; changed(); }
-    else if (b.classList.contains('bd-name')) { d.name = !d.name; changed(); } else if (b.classList.contains('ww-stay')) { d.on = false; savePlayers(); bdApply(kind); win.hidden = true; game.paused = was; } else if (b.classList.contains('ww-next')) { win.hidden = true; game.paused = was; } };
-  show(); win.hidden = false; }
+    else if (b.dataset.sym) { if (b.dataset.sym === '-') { d.syms = []; bd.sel = null; } else { bd.sel = b.dataset.sym; put(bd.sel, spot()); } changed(); } else if (b.dataset.font) { d.font = b.dataset.font; changed(); }
+    else if (b.classList.contains('ww-stay')) { d.on = false; savePlayers(); bdApply(kind); win.hidden = true; game.paused = was; } else if (b.classList.contains('ww-next')) { win.hidden = true; game.paused = was; } };
+  bd.sel = null; show(); win.hidden = false; }
 // ---- Byen: the skateboard's second world - a street of tall narrow town houses close by the road, shops below with
 // striped awnings, cars parked along the kerb, street lamps, trees in beds, traffic lights now and then, and town
 // roofs far off instead of the mountains. Paving instead of grass. Made of simple shapes, as the first things by the road
@@ -10449,6 +10517,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; let patY = 0; try { patY = patTick(dt); } catch (e) { console.error(e); } glb && (glb.rotation.y = spinAngle + patY);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } try { patArm(); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); qualTick(dt); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.26.0 (c02cfc2)</div>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.26.0 (11b48b6)</div>
 </body>
 </html>
