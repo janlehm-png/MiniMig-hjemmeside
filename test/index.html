@@ -57,7 +57,7 @@
   .tabgroup button { width: 70px; padding: 4px 2px 5px; font-size: 11px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
   /* (each part and each choice with its picture over its name, as in the app - the children cannot read yet) */
   .tabgroup button img { width: var(--ico); height: var(--ico); object-fit: contain; }
-  .no-words .tabgroup button > span:not(.price):not(.lock-badge):not(.emo), .no-words .choices button > span:not(.price) { display: none; }
+  .no-words .tabgroup button > span:not(.price):not(.lock-badge):not(.emo), .no-words .choices button > span:not(.price):not(.emo) { display: none; }
   .no-words .tabgroup button { width: 64px; padding: 6px 2px; }
   /* (the buy window without the thing's name over it - the picture says what it is, the user 24-11-2026: »der behøver ikke
      at stå hund«. Kept for screen readers, only not shown) */
@@ -435,6 +435,7 @@
   .stage.sea.rev { background: linear-gradient(#9DF5F0, #3CD0D8 35%, #1AA6C8 75%, #0F7AA6); }
   .stage.sea.skib { background: linear-gradient(#3E8FC4, #1C5C99 35%, #123E73 75%, #0A2448); }
   /* (Gemmeleg: green leaves over the picture while the figure hides, counting down) */
+  /* (the way out stays on top while MiniMig counts - test 8-12-2026) */ .stage:has(#hideCover:not([hidden])) .hud { z-index: 4; }
   .hide-cover { position: absolute; inset: 0; z-index: 3; display: grid; place-content: center; justify-items: center; gap: 8px; border-radius: inherit;
     background: radial-gradient(circle, #6CC24A, #2E8A3A); color: #fff; font: 800 88px/1 system-ui, sans-serif; pointer-events: none; }
   .hide-cover[hidden] { display: none; }
@@ -599,7 +600,7 @@
   .ord .ord-b.pop { animation: navnPop .5s ease; }
   .ord .tal-opts { min-height: clamp(84px, 11vw, 112px); }
   .ord .tog-l { width: clamp(66px, 9vw, 90px); height: clamp(80px, 10.6vw, 106px); font-size: clamp(44px, 6.6vw, 66px); }
-  .ord .tog-l.used { display: none; }
+  .ord .tog-l.used { visibility: hidden; } /* (keeps its place, so the other letters do not jump under the finger - test 8-12-2026) */
   /* (Min dag - LP-003 spil 2, the owner 02-12-2026: the day's picture cards put in order, the sky changing with the day) */
   .dag .tal-main { display: flex; flex-direction: column; align-items: center; gap: 12px; }
   .dag #dagSay { width: 62px; height: 62px; padding: 0; border-radius: 50%; font-size: 30px; line-height: 1; background: #FFC233; border: 2px solid #1E2A5A; cursor: pointer; }
@@ -820,7 +821,7 @@
 <!-- (the levels - and in Hop over bolden the three ways to play - chosen without leaving the game: the user, 11-11-2026) -->
 <div class="lvl-pop" id="lvlPop" hidden></div>
 <!-- (a world won: the cup, and the gate to the next world - the user, 18-11-2026) -->
-<div class="navn-draw" id="navnDraw" hidden><div class="nd-card"><div class="nd-letters" id="ndLetters" aria-hidden="true"></div><canvas id="ndCanvas" aria-label="Skriv bogstavet med fingeren"></canvas><div class="nd-go"><button id="ndAgain" aria-label="Forfra">↺</button><button id="ndClose" aria-label="Luk">✕</button></div></div></div><div class="klok-pause" id="klokPause" hidden><div class="kp-card"><div class="kp-stars" id="kpStars" aria-hidden="true"></div><div class="kp-go"><button id="kpSkate" aria-label="Skateparken" hidden><img src="ikoner/spil-skate.png" alt=""></button><button id="kpAgain" aria-label="En runde til">▶</button><button id="kpDone" aria-label="Færdig">✕</button></div></div></div><div class="world-win" id="worldWin" hidden><div class="ww-card"><div class="ww-cup" aria-hidden="true">🏆</div><h2 id="wwTitle"></h2><p id="wwText"></p><div class="ww-go"><button class="ww-next" id="wwNext"></button><button class="ww-stay" id="wwStay"></button></div></div></div><div class="world-win" id="boardWin" hidden><div class="ww-card bd-card" id="bdCard"></div></div>
+<div class="navn-draw" id="navnDraw" hidden><div class="nd-card"><div class="nd-letters" id="ndLetters" aria-hidden="true"></div><canvas id="ndCanvas" aria-label="Skriv bogstavet med fingeren"></canvas><div class="nd-go"><button id="ndAgain" aria-label="Start forfra">↺</button><button id="ndClose" aria-label="Luk">✕</button></div></div></div><div class="klok-pause" id="klokPause" hidden><div class="kp-card"><div class="kp-stars" id="kpStars" aria-hidden="true"></div><div class="kp-go"><button id="kpSkate" aria-label="Skateparken" hidden><img src="ikoner/spil-skate.png" alt=""></button><button id="kpAgain" aria-label="En runde til">▶</button><button id="kpDone" aria-label="Færdig">✕</button></div></div></div><div class="world-win" id="worldWin" hidden><div class="ww-card"><div class="ww-cup" aria-hidden="true">🏆</div><h2 id="wwTitle"></h2><p id="wwText"></p><div class="ww-go"><button class="ww-next" id="wwNext"></button><button class="ww-stay" id="wwStay"></button></div></div></div><div class="world-win" id="boardWin" hidden><div class="ww-card bd-card" id="bdCard"></div></div>
 <div class="tap-hint" id="tapHint" hidden>👆 Tryk for at hoppe</div>
 <!-- (Cypher: the round's four parts chosen one at a time - the user, 15-11-2026) -->
 <div class="cy-pick" id="cyPick" hidden><div class="cy-title" id="cyTitle"></div><div class="cy-opts" id="cyOpts"></div></div>
@@ -1191,7 +1192,7 @@ const EN = {
   'Ingen grænse': 'No limit', '⏱️ Hold knappen inde i 3 sekunder': '⏱️ Hold the button down for 3 seconds',
   'Gem i Mine figurer': 'Save in My figures', 'Ny MiniMig': 'New MiniMig', 'Dreng': 'Boy', 'Pige': 'Girl', 'Den figur, du har nu, bliver gemt i Mine figurer 🖼️.': 'The figure you have now is saved in My figures 🖼️.', 'Børn': 'Children', '🖼️ Gemte figurer': '🖼️ Saved figures', 'Børn og spillere – for voksne': 'Children and players – for grown-ups',
   'Dit billede': 'Your picture', 'Tryk og hold på billedet, og vælg': 'Press and hold the picture, and choose', 'Gem i Fotos': 'Save to Photos', 'eller': 'or', 'Del': 'Share', '💾 Gem billedet': '💾 Save the picture', 'Billedet gemmes i mappen Overførsler. Du kan også højreklikke på billedet og vælge': 'The picture is saved in your Downloads folder. You can also right-click the picture and choose', 'Gem billede som': 'Save image as',
-  'Sådan gør du': 'How it works', 'Musik til og fra': 'Music on and off', 'Skift beat': 'Change beat', 'Trommer': 'Drums', 'Skriv dit navn': 'Write your name', 'Navn på trøjen': 'Name on the top', 'Sig navnet': 'Say the name', 'Slet din egen stemme': 'Delete your own voice', 'Gem dansen': 'Save the dance', 'Start forfra': 'Start again', 'Navn på dansen': 'Name of the dance', 'Luk': 'Close', 'Slet': 'Delete', 'Mønterne på disken': 'The coins on the counter', 'Billedet af figuren': 'The picture of the figure', 'Min MiniMig': 'My MiniMig',
+  'Sådan gør du': 'How it works', 'Start forfra': 'Start again', 'Skateparken': 'The skate park', 'En runde til': 'One more round', 'Musik til og fra': 'Music on and off', 'Skift beat': 'Change beat', 'Trommer': 'Drums', 'Skriv dit navn': 'Write your name', 'Navn på trøjen': 'Name on the top', 'Sig navnet': 'Say the name', 'Slet din egen stemme': 'Delete your own voice', 'Gem dansen': 'Save the dance', 'Start forfra': 'Start again', 'Navn på dansen': 'Name of the dance', 'Luk': 'Close', 'Slet': 'Delete', 'Mønterne på disken': 'The coins on the counter', 'Billedet af figuren': 'The picture of the figure', 'Min MiniMig': 'My MiniMig',
   'Hele MiniMig': 'The full MiniMig', 'Ensfarvet': 'Plain', 'Striber': 'Stripes', 'Kontrastærmer': 'Contrast sleeves', 'Bånd': 'Band', 'Lodrette striber': 'Vertical stripes', 'Sidestriber': 'Side stripes', 'Knælapper': 'Knee patches', 'Opslag': 'Turn-ups', 'Stribe': 'Stripe', 'Tåkappe': 'Toe cap', 'Hælkappe': 'Heel cap', 'Hele MiniMig™': 'The full MiniMig™', 'Køb Hele MiniMig': 'Buy the full MiniMig', 'Gendan køb': 'Restore purchase', '✓ I har Hele MiniMig': '✓ You have the full MiniMig',
   'Ét køb – intet abonnement. Det gælder alle børn på denne enhed.': 'One purchase – no subscription. It covers every child on this device.',
   'Kun på testsiden: prøv spillet som': 'Test site only: try the game as', 'Basis': 'Basic',
@@ -10179,8 +10180,8 @@ function holdToOpen(btn, then, ms = 3000) { let t0 = 0, raf = 0, ring = null;
   btn.addEventListener('contextmenu', e => e.preventDefault()); btn.addEventListener('click', e => e.preventDefault()); }
 holdToOpen(document.getElementById('timeBtn'), () => askGrownUp(() => { showTime(); document.getElementById('timeSheet').hidden = false; }));
 holdToOpen(document.getElementById('pauseAdult'), () => askGrownUp(() => { showTime(); document.getElementById('timeSheet').hidden = false; }));
-setInterval(() => { tlDay(); if (!pauseScreen.hidden) { tlCheck(); return; } if (!tl.limit || document.visibilityState !== 'visible') return;
-  tl.used++; if (tl.used % 5 === 0) tlSave(); const left = tlLeft();
+setInterval(() => { tlDay(); if (!pauseScreen.hidden) { tlCheck(); return; } if (document.visibilityState !== 'visible') return;
+  tl.used++; if (tl.used % 5 === 0) tlSave(); if (!tl.limit) return; const left = tlLeft(); // (counted also with no limit, so »used today« is true - test 8-12-2026)
   if (left === 120) tlNote(T('⏱️ 2 minutter tilbage', '⏱️ 2 minutes left')); if (left <= 0) { tlSave(); tlCheck(); } }, 1000);
 addEventListener('pagehide', tlSave); tlCheck();
 // (no sound from a page one cannot see - another tab or the app in the background)
@@ -10426,6 +10427,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; let patY = 0; try { patY = patTick(dt); } catch (e) { console.error(e); } glb && (glb.rotation.y = spinAngle + patY);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } try { patArm(); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); qualTick(dt); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.26.0 (0f7babb)</div>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.26.0 (7fc20a0)</div>
 </body>
 </html>
