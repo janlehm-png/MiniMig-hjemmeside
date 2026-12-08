@@ -5015,7 +5015,11 @@ const GREET_REC = new Set(['mand', 'kvinde']);
 const GREET_GAIN = .55;
 function clipsWait(keys, gain) { return new Promise(res => { const t = setTimeout(res, 4000); kidHush(); kidClips(keys, () => { clearTimeout(t); res(); }, gain).catch(() => { clearTimeout(t); res(false); }); }); }
 async function greetName(n, own = voiceFor(n)) { const rec = VOICE_CLIPS[voiceKind] && GREET_REC.has(voiceKind) && sound.voice;
-  if (rec && (await clipsWait(['hej-jeg-hedder'], own ? 1 : GREET_GAIN)) !== false) { if (own) await playOwnWait(own); else await kidSayWait(n + '.'); return; }
+  // (the owner 08-12-2026, the iPad in Danish: a tap on the shirt said »Hej! Jeg hedder« and then nothing - written anew, it worked, as the
+  // letters said while writing had woken the Danish voice. So the device's voice is woken, unheard, while the recorded words play, and the
+  // name is said without a cancel just before it)
+  if (rec) { const w = clipsWait(['hej-jeg-hedder'], own ? 1 : GREET_GAIN); if (!own) kidSpeakOne(' ', LANG === 'en' ? 'en' : 'da', null, true);
+    if ((await w) !== false) { if (own) await playOwnWait(own); else await new Promise(res => { const t = setTimeout(res, Math.max(1500, n.length * 250)); kidSpeakOne(n + '.', LANG === 'en' ? 'en' : 'da', () => { clearTimeout(t); res(); }); }); return; } }
   if (own) { await playOwnWait(own); return; }
   await kidSayWait(T(`Hej! Jeg hedder ${n}.`, `Hi! My name is ${n}.`)); }
 // (the figure's voice: a girl's or a boy's, chosen with the little faces in Lær klokken and kept on the device - the user,
@@ -5076,7 +5080,7 @@ function kidSay(text, keys, done) { if (done) { const d = done; let fired = fals
 function kidSpeak(text, done) { if (!window.speechSynthesis) { done?.(); return; } text = String(text ?? '');
   const parts = [[text.replace(/[«»]/g, ''), LANG === 'en' ? 'en' : 'da']];
   if (!parts.length) { done?.(); return; } parts.forEach(([p, lang], i) => kidSpeakOne(p, lang, i === parts.length - 1 ? done : null)); }
-function kidSpeakOne(text, lang, done) { const man = voiceKind === 'mand', boy = voiceKind === 'dreng' || man;
+function kidSpeakOne(text, lang, done, quiet) { const man = voiceKind === 'mand', boy = voiceKind === 'dreng' || man;
   // (English as near a child's as a device can: none has a child's voice, so an American woman's voice - the lightest there
   // are - raised far up, the user 04-11-2026)
   const light = /samantha|zira|jenny|aria|ava|allison|susan|nicky|shelley|flo|sandy|google us english/i, all = speechSynthesis.getVoices().filter(v => v.localService), da = all.filter(v => (lang === 'en' ? /^en/i : /^da/i).test(v.lang)), us = da.filter(v => /^en[-_]US/i.test(v.lang));
@@ -5088,10 +5092,11 @@ function kidSpeakOne(text, lang, done) { const man = voiceKind === 'mand', boy =
     : lang === 'en' && voiceKind === 'kvinde' ? pref(us, ['ava', 'samantha', 'allison', 'susan', 'jenny', 'aria', 'zira']) || us.find(v => light.test(v.name)) || us[0] || da[0]
     : boy ? better(da.filter(v => male.test(v.name))) || da.find(v => male.test(v.name)) || (lang === 'en' ? us.find(v => light.test(v.name)) : better(da)) || us[0] || da[0]
     : lang === 'en' ? us.find(v => light.test(v.name)) || da.find(v => light.test(v.name)) || us[0] || da[0] : better(da) || da[0];
-  const u = new SpeechSynthesisUtterance(text); u.lang = lang === 'en' ? 'en-US' : 'da-DK'; if (v) u.voice = v; u.rate = lang === 'en' ? 1 : .92; u.pitch = man ? 1 : voiceKind === 'kvinde' ? (lang === 'en' ? 1 : 1.05) : boy ? (v && male.test(v.name) ? 1.5 : 1.15) : lang === 'en' ? 1.8 : 1.4; if (done) u.onend = u.onerror = () => done();
+  const u = new SpeechSynthesisUtterance(text); u.lang = lang === 'en' ? 'en-US' : 'da-DK'; if (v) u.voice = v; u.rate = lang === 'en' ? 1 : .92; u.pitch = man ? 1 : voiceKind === 'kvinde' ? (lang === 'en' ? 1 : 1.05) : boy ? (v && male.test(v.name) ? 1.5 : 1.15) : lang === 'en' ? 1.8 : 1.4; if (done) u.onend = u.onerror = () => done(); if (quiet) { u.volume = 0; speechSynthesis.speak(u); return; }
   // (not begun after a second - Safari now and then says nothing - it is said once more, the same way)
   let begun = false; const gen = sayGen; u.onstart = () => { begun = true; }; try { speechSynthesis.resume(); } catch (e) {} speechSynthesis.speak(u);
-  setTimeout(() => { if (begun || gen !== sayGen || speechSynthesis.speaking) return; const u2 = new SpeechSynthesisUtterance(text); u2.lang = u.lang; if (u.voice) u2.voice = u.voice; u2.rate = u.rate; u2.pitch = u.pitch;
+  setTimeout(() => { if (begun || gen !== sayGen) return; // (Safari can say it is speaking, stuck and silent - the owner 08-12-2026)
+    const u2 = new SpeechSynthesisUtterance(text); u2.lang = u.lang; if (u.voice) u2.voice = u.voice; u2.rate = u.rate; u2.pitch = u.pitch;
     if (done) u2.onend = u2.onerror = () => done(); try { speechSynthesis.cancel(); speechSynthesis.resume(); } catch (e) {} setTimeout(() => speechSynthesis.speak(u2), 60); }, 1000); }
 // (recording one's own voice: a tap on the microphone, up to four seconds, a tap again stops it; kept in this browser
 // only, for the name written)
@@ -5126,6 +5131,8 @@ renderer.domElement.addEventListener('pointerdown', e => { tapStart = { x: e.cli
 renderer.domElement.addEventListener('pointerup', e => { const s = tapStart; tapStart = null; if (!s || game.on || !nameInput.value.trim() || Math.hypot(e.clientX - s.x, e.clientY - s.y) > 10 || performance.now() - s.t > 450) return;
   const rect = renderer.domElement.getBoundingClientRect(); tapAt.set((e.clientX - rect.left) / rect.width * 2 - 1, -(e.clientY - rect.top) / rect.height * 2 + 1); tapRay.setFromCamera(tapAt, camera);
   const hit = tapRay.intersectObject(holder, true).find(h => h.object.isMesh && h.object.visible && h.object.material?.visible !== false); if (!hit) return;
+  // (a tap on the thing held - the drum played with a tap - is not a tap on the shirt; the owner 08-12-2026: the drum said »Hej! Jeg hedder«)
+  let o = hit.object; while (o && o !== item?.group) o = o.parent; if ((o && !item.straps?.includes(hit.object)) || (item?.drum && tapRay.intersectObject(item.drum, true).length)) return; // (the drum's strap over the shirt is the shirt)
   const y = holder.worldToLocal(hit.point.clone()).y - (glb?.position.y || 0); if (y > 1.0 && y < 1.72) sayName(); });
 showRec();
 nameInput.addEventListener('focus', () => { if (window.speechSynthesis && !sayOpen) { sayOpen = true; speechSynthesis.speak(new SpeechSynthesisUtterance('')); } });
@@ -10415,6 +10422,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; let patY = 0; try { patY = patTick(dt); } catch (e) { console.error(e); } glb && (glb.rotation.y = spinAngle + patY);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } try { patArm(); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); qualTick(dt); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.26.0 (b229b0a)</div>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.26.0 (3663330)</div>
 </body>
 </html>
