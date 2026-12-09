@@ -304,6 +304,8 @@
   .bd-row .ft canvas { display: block; width: 100%; height: 100%; pointer-events: none; }
   .bd-card .ww-go { flex-direction: row; justify-content: center; gap: 18px; } .bd-card .ww-go button { width: 100px; height: 100px; padding: 6px; display: flex; align-items: center; justify-content: center; }
   .bd-card .ww-go img { width: 84px; height: 84px; pointer-events: none; }
+  /* (the whole paint card on an iPad/tablet screen without scrolling - Jan 9-12-2026: two columns when there is room) */
+  @media (min-width: 700px) { .bd-card { max-width: 980px; width: 96vw; max-height: 96vh; display: grid; grid-template-columns: 1fr 1fr; gap: 0 22px; align-items: start; padding: 14px 18px; } .bd-a, .bd-b { min-width: 0; } .bd-b .bd-sl:first-child { margin-top: 0; } }
   .stage.playing .tap-hint { bottom: max(18px, env(safe-area-inset-bottom)); }
   .hud-left { display: flex; align-items: center; gap: 6px; }
   .record { background: var(--tile); border-radius: 999px; padding: 4px 11px; font: 700 15px/1.2 system-ui, sans-serif; box-shadow: 0 2px 10px rgba(58, 46, 92, .15); }
@@ -7208,15 +7210,15 @@ function bdOpen() { const kind = game.mode === 'snow' ? 'snow' : 'skate', d = bo
   const svg = (k, w) => `<svg viewBox="0 0 44 32" aria-hidden="true" fill="${k === 'glit' ? '#B9AEE0' : 'none'}" stroke="#7C5CFF" stroke-width="3" stroke-linecap="round">${BD_SL[k][w]}</svg>`;
   const slider = (k, da, en) => `<div class="bd-sl">${svg(k, 0)}<input type="range" min="0" max="100" value="${Math.round(d[k] * 100)}" data-sl="${k}" aria-label="${T(da, en)}">${svg(k, 1)}</div>`;
   card.setAttribute('aria-label', kind === 'snow' ? T('Mal dit snowboard', 'Paint your snowboard') : T('Mal dit skateboard', 'Paint your skateboard'));
-  card.innerHTML = `<canvas class="bd-prev" width="640" height="190"></canvas>
+  card.innerHTML = `<div class="bd-a"><canvas class="bd-prev" width="640" height="190"></canvas>
     <div class="bd-lbl">${T('Farve', 'Colour')}</div><div class="bd-row">${swatches('bg')}</div>
     <div class="bd-lbl">${T('Mønster', 'Pattern')}</div><div class="bd-row">${BD_PATS.map(([id, da, en]) => `<button class="pt${d.pat === id ? ' on' : ''}" data-pat="${id}" aria-label="${T(da, en)}"><canvas width="96" height="64"></canvas></button>`).join('')}</div>
     <div class="bd-lbl">${T('Mønstrets farve', 'Pattern colour')}</div><div class="bd-row">${swatches('fg')}</div>
-    ${slider('flow', 'Flydende', 'Flowing')}${slider('glit', 'Glimmer', 'Glitter')}
+    </div><div class="bd-b">${slider('flow', 'Flydende', 'Flowing')}${slider('glit', 'Glimmer', 'Glitter')}
     <div class="bd-row bd-syms">${BD_SYMS.map(([id, e]) => `<button class="sy" data-sym="${id}" aria-label="${id}">${e}</button>`).join('')}<button class="sy" data-sym="-" aria-label="${T('Fjern mærkerne', 'Take the marks off')}">✕</button></div>
     <label class="bd-txt"><img src="ikoner/knap-skriv-tekst.png" alt=""><input type="text" maxlength="14" autocomplete="off" autocorrect="off" spellcheck="false" value="${esc(d.txt)}" aria-label="${T('Tekst på brættet', 'Text on the board')}"></label>
     <div class="bd-row">${BD_FONTS.map(([id, da, en]) => `<button class="ft" data-font="${id}" aria-label="${T(da, en)}"><canvas width="168" height="88"></canvas></button>`).join('')}</div>
-    <div class="ww-go"><button class="ww-next" aria-label="${T('Færdig', 'Done')}"><img src="ikoner/knap-faerdig-board.png" alt=""></button><button class="ww-stay" aria-label="${T('Som før', 'As before')}"><img src="ikoner/knap-som-foer-board.png" alt=""></button></div>`;
+    <div class="ww-go"><button class="ww-next" aria-label="${T('Færdig', 'Done')}"><img src="ikoner/knap-faerdig-board.png" alt=""></button><button class="ww-stay" aria-label="${T('Som før', 'As before')}"><img src="ikoner/knap-som-foer-board.png" alt=""></button></div></div>`;
   const prev = card.querySelector('.bd-prev'), [W, H] = BD_SIZE[kind], off = document.createElement('canvas'); off.width = W; off.height = H; let geo = null;
   const show = () => { const px = prev.getContext('2d'), PW = prev.width, PH = prev.height, bw = PW * .94, bh = Math.min(PH * .8, bw * W / H * (kind === 'snow' ? 1.5 : 1.25)), x0 = (PW - bw) / 2, y0 = (PH - bh) / 2; geo = { x0, y0, bw, bh };
     bdDraw(off.getContext('2d'), W, H, d, name); px.clearRect(0, 0, PW, PH); px.save(); px.beginPath(); px.roundRect(x0, y0, bw, bh, bh / 2); px.fillStyle = 'rgba(43,33,83,.18)'; px.translate(0, 5); px.fill(); px.translate(0, -5); px.clip();
@@ -10518,6 +10520,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; let patY = 0; try { patY = patTick(dt); } catch (e) { console.error(e); } glb && (glb.rotation.y = spinAngle + patY);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } try { patArm(); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); qualTick(dt); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.26.0 (e60a49b)</div>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.26.0 (26a9dec)</div>
 </body>
 </html>
