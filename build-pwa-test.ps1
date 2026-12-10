@@ -11,8 +11,10 @@ if ($html -notmatch 'src="pwa\.js"') { $html = $html.Replace('</head>', '<link r
 [IO.File]::WriteAllText($side, $html, $utf8)
 # (skal vaere der, foer spillet kaldes klar: figuren, alle bevaegelser, aben i Straffespark, ikoner og baggrunde; resten
 # - toej, haar, hatte, kaeledyr - henter pwa.js bagefter)
-$core = '^(index\.html|pwa\.js|pwa\.css|manifest\.webmanifest|three/.*|ikoner/.*|baggrund/.*|figur\.fbx|figur-farve\.jpg|figur-[a-z0-9-]+\.json|dyr-abe\.(glb|jpg)|haar-kort\.(json|jpg))$'
-$all = @(Get-ChildItem -LiteralPath $root -Recurse -File | Where-Object { $_.Name -notin 'service-worker.js', 'precache-manifest.js' } | Sort-Object FullName)
+$core = '^(index\.html|pwa\.js|pwa\.css|manifest\.webmanifest|three/.*|ikoner/.*|baggrund/.*|figur\.fbx|figur-p\.glb|figur-farve\.jpg|figur-[a-z0-9-]+\.json|dyr-abe\.(glb|jpg)|haar-kort\.(json|jpg))$'
+# (figur-p.glb - the figure packed, 10-12-2026 - is the one the game reads: figur.fbx, 13 MB, is then not kept as well)
+$packed = Test-Path -LiteralPath (Join-Path $root 'figur-p.glb')
+$all = @(Get-ChildItem -LiteralPath $root -Recurse -File | Where-Object { $_.Name -notin 'service-worker.js', 'precache-manifest.js' -and -not ($packed -and $_.FullName -eq (Join-Path $root 'figur.fbx')) } | Sort-Object FullName)
 $hashes = [ordered]@{}; $must = @(); $rest = @(); $mustSize = 0
 foreach ($f in $all) {
   $rel = $f.FullName.Substring($root.Length + 1).Replace('\', '/')
