@@ -3310,7 +3310,7 @@ async function setGarment(part, name) { const G = GARMENTS[part], ask = ++dressi
   try {
   for (const [p, g] of Object.entries(GARMENTS)) if (g.now && !g.meshes[g.now]) { const n = g.now;
     g.loading[n] ??= g.items.find(i => i[0] === n)?.[2]?.beanie ? makeBeanie(n) : g.items.find(i => i[0] === n)?.[2]?.scarf ? makeScarf(n) : g.items.find(i => i[0] === n)?.[2]?.nisse ? makeSantaHat(n) : g.items.find(i => i[0] === n)?.[2]?.gevir ? makeAntlers(n) : g.items.find(i => i[0] === n)?.[2]?.pack ? makePack(n) : g.items.find(i => i[0] === n)?.[2]?.skimask ? makeSkiGoggles(n) : g.items.find(i => i[0] === n)?.[2]?.helmet === 'rum' ? makeSpaceHelmet(n) : g.items.find(i => i[0] === n)?.[2]?.helmet ? makeHelmet(n, g.items.find(i => i[0] === n)[2].helmet === 'ski' ? 'udstyr-skihjelm.glb' : 'udstyr-skaterhjelm.glb') : g.items.find(i => i[0] === n)?.[2]?.pad ? Promise.resolve(makePads(n, g.items.find(i => i[0] === n)[2])) : g.items.find(i => i[0] === n)?.[2]?.goggles ? Promise.resolve(makeGoggles(n, p, g.items.find(i => i[0] === n)[2])) : g.head ? loadHair(n, g.texs, p, g.items.find(i => i[0] === n)?.[2] || {})
-      : g.items.find(i => i[0] === n)?.[2]?.made ? Promise.resolve(makeCloth(n, p, g.items.find(i => i[0] === n)[2])) : loadCloth(n, p);
+      : g.items.find(i => i[0] === n)?.[2]?.made ? clothKept(p, n, g.items.find(i => i[0] === n)[2], () => makeCloth(n, p, g.items.find(i => i[0] === n)[2])) : clothKept(p, n, g.items.find(i => i[0] === n)?.[2], () => loadCloth(n, p));
     // (one that cannot come - no internet the first time - holds nothing else up, and is tried again the next time)
     g.meshes[n] = await g.loading[n].catch(() => null); if (!g.meshes[n]) { delete g.loading[n]; if (p === part && ask === dressing) toast(NO_NET); } }
   } finally { if (slow) busyOff(); }
@@ -5896,6 +5896,8 @@ const PET_PAW = { a: -2.2, b: 1.6 };
 
 
 
+
+
 const PET_LIE = { thigh: -.9, shin: 2.4, foot: -1.9, fa: -1.3, fb: .6, fc: .5, y: -.8, head: .35, tail: .2 };
 function petSit(m, dt, want, g) { const L = m.lieW || 0; if (L > .01) want = true; if (!want && !m.sitW) return; m.sitW += ((want ? 1 : 0) - m.sitW) * Math.min(1, dt * (want ? 3.5 : 8)); if (!want && m.sitW < .02) { m.sitW = 0; for (const e of [...m.rear, ...m.front].flat()) e.b.quaternion.copy(e.rest); m.group.rotation.x = 0; m.group.position.set(0, 0, 0); return; }
   const w = m.sitW * m.sitW * (3 - 2 * m.sitW), S = { ...PET_SIT, tip: m.sitTip ?? PET_SIT.tip, front: m.sitTip ?? PET_SIT.front }; g.updateWorldMatrix(true, false); petSide.set(1, 0, 0).transformDirection(g.matrixWorld); const ws = w * (1 - L), Z = PET_LIE; m.group.rotation.x = -S.tip * ws; m.group.position.set(0, (m.sitY ?? S.y) * ws + Z.y * m.legH * L, S.z * ws); m.group.updateMatrixWorld(true);
@@ -6457,6 +6459,63 @@ function keepDb() { return new Promise(ok => { try { const r = indexedDB.open('m
 function keepRead() { if (!keep.on) return Promise.resolve([]); return keepDb().then(db => new Promise(ok => { if (!db) return ok([]); try { const st = db.transaction('figur').objectStore('figur'), a = st.get(keep.name + 'figur'), b = st.get(keep.name + 'glat');
   b.onsuccess = () => ok([a.result, b.result]); b.onerror = a.onerror = () => ok([]); } catch (e) { ok([]); } })); }
 function keepWrite(id, rec) { if (!keep.on) return; keepDb().then(db => { try { db?.transaction('figur', 'readwrite').objectStore('figur').put(rec, keep.name + id); } catch (e) {} }); }
+// ---- clothes kept on the device (Jan 10-12-2026: a garment's first choice waited a second or more on an older iPad/
+// tablet every time the game was opened - fitted to the figure afresh, though nothing had changed). What makeCloth or
+// loadCloth made of it - its shapes, its pictures, how it hangs on the bones - is kept in the same store as the figure's
+// work, under a key from the figure, the clothes' own code and UDREGNING_V, and put back next time as it was made. The
+// picture its colour is taken from is kept, and the colour then laid on as when it was made. Anything not kept exactly -
+// a function in it, bones other than the body's or the skirt's - is simply made as before ----
+const clothCode = (() => { try { const all = [...document.scripts].map(e => e.textContent).join('|'), a = all.indexOf('// ---- clothes: <name>.json'), b = all.indexOf('// ---- the name on the chest');
+  return keepHash(new TextEncoder().encode(keepCode + '|' + (a >= 0 && b > a ? all.slice(a, b) : all))); } catch (e) { return 0; } })();
+function clothLists() { const L = { hair: hairTexs, cloth: clothTexs, gear: gearTexs }; for (const [k, v] of Object.entries(WINTER_TEXS)) L['w:' + k] = v;
+  for (const [p, g] of Object.entries(GARMENTS)) if (g.texs && !Object.values(L).includes(g.texs)) L['g:' + p] = g.texs; return L; }
+function clothKey(part, name) { const w = hairBase.whole.pts; return [UDREGNING_V, clothCode, FIGUR_V, part, name, keepHash(new Uint8Array(Float32Array.from({ length: Math.ceil(w.length / 61) }, (_, j) => w[j * 61]).buffer))].join('|'); }
+const CLOTH_MAT = ['name', 'side', 'vertexColors', 'transparent', 'opacity', 'depthWrite', 'depthTest', 'alphaTest', 'flatShading', 'wireframe', 'roughness', 'metalness', 'envMapIntensity', 'emissiveIntensity', 'polygonOffset', 'polygonOffsetFactor', 'polygonOffsetUnits', 'toneMapped', 'fog', 'visible', 'colorWrite', 'shadowSide', 'blending', 'dithering', 'premultipliedAlpha', 'forceSinglePass', 'clipShadows', 'alphaToCoverage', 'bumpScale', 'aoMapIntensity', 'lightMapIntensity', 'displacementScale', 'displacementBias', 'normalMapType'];
+const CLOTH_TEX = ['wrapS', 'wrapT', 'magFilter', 'minFilter', 'anisotropy', 'format', 'type', 'generateMipmaps', 'premultiplyAlpha', 'flipY', 'unpackAlignment', 'colorSpace', 'rotation', 'channel', 'name', 'matrixAutoUpdate'];
+// (all of it copied into plain numbers and arrays at once, before anything else changes it; null: not to be kept)
+function clothPack(root, part) { const objs = [], idOf = new Map(), lists = clothLists(), body = hairBase.body, texs = [], texId = new Map(), mats = [], matId = new Map();
+  const plain = v => { if (typeof v === 'function') throw 0; if (v && typeof v === 'object') { if (ArrayBuffer.isView(v)) return v.slice(); if (v.isObject3D || v.isMaterial || v.isTexture) throw 0; if (Array.isArray(v)) return v.map(plain); return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, plain(x)])); } return v; };
+  const pix = img => { if (!img || !img.width) throw 0; const c = img instanceof HTMLCanvasElement ? img : Object.assign(document.createElement('canvas'), { width: img.width, height: img.height }); if (c !== img) c.getContext('2d').drawImage(img, 0, 0);
+    return { w: c.width, h: c.height, px: c.getContext('2d').getImageData(0, 0, c.width, c.height).data.slice() }; };
+  const tex = t => { if (!t) return null; if (texId.has(t)) return texId.get(t); if (t.isCompressedTexture || t.isDataTexture || t.isVideoTexture) throw 0; let reg = null;
+    for (const [k, l] of Object.entries(lists)) { const e = l.find(e => e.texture === t); if (e) { reg = { list: k, at: l.indexOf(e), e: Object.fromEntries(Object.entries(e).filter(([q]) => !['ctx', 'texture'].includes(q)).map(([q, v]) => [q, plain(v)])) }; break; } }
+    const r = { reg, img: reg ? null : pix(t.image), p: Object.fromEntries(CLOTH_TEX.map(k => [k, t[k]])), repeat: t.repeat.toArray(), offset: t.offset.toArray(), center: t.center.toArray(), ud: plain(t.userData) };
+    texs.push(r); texId.set(t, texs.length - 1); return texs.length - 1; };
+  const mat = m => { if (matId.has(m)) return matId.get(m); if (m.onBeforeCompile && m.onBeforeCompile.toString() !== THREE.Material.prototype.onBeforeCompile.toString()) throw 0;
+    const r = { type: m.type, p: Object.fromEntries(CLOTH_MAT.filter(k => k in m).map(k => [k, m[k]])), c: {}, t: {}, v: {}, ud: plain(m.userData) };
+    for (const [k, v] of Object.entries(m)) { if (v?.isColor) r.c[k] = [v.r, v.g, v.b]; else if (v?.isTexture) r.t[k] = tex(v); else if (v?.isVector2) r.v[k] = v.toArray(); }
+    mats.push(r); matId.set(m, mats.length - 1); return mats.length - 1; };
+  try { if (root.parent !== body.parent) return null; root.traverse(o => { idOf.set(o, objs.length); objs.push(o); });
+    const nodes = objs.map(o => { const n = { type: o.type, name: o.name, parent: o === root ? -1 : idOf.get(o.parent), p: o.position.toArray(), q: o.quaternion.toArray(), s: o.scale.toArray(), vis: o.visible, cs: o.castShadow, rs: o.receiveShadow, fc: o.frustumCulled, ro: o.renderOrder, mau: o.matrixAutoUpdate, ud: plain(o.userData) };
+      if (o.parent && !idOf.has(o.parent) && o !== root) throw 0; if (!['Mesh', 'SkinnedMesh', 'Group', 'Object3D'].includes(o.type)) throw 0;
+      if (o.isMesh) { const g = o.geometry; if (Object.keys(g.morphAttributes).length) throw 0;
+        n.g = { a: Object.fromEntries(Object.entries(g.attributes).map(([k, A]) => { if (A.isInterleavedBufferAttribute) throw 0; return [k, [A.array.slice(), A.itemSize, A.normalized, A.constructor.name]]; })), i: g.index ? [g.index.array.slice(), g.index.constructor.name] : null, gr: g.groups.map(x => ({ ...x })), dr: [g.drawRange.start, g.drawRange.count], name: g.name, ud: plain(g.userData) };
+        n.m = Array.isArray(o.material) ? o.material.map(mat) : mat(o.material); n.multi = Array.isArray(o.material);
+        if (o.isSkinnedMesh) { const sk = o.skeleton === body.skeleton ? 'body' : o.skeleton === hairBase.skirt?.skeleton ? 'skirt' : null; if (!sk) throw 0; n.skin = { sk, bind: o.bindMatrix.toArray(), mode: o.bindMode }; } }
+      return n; });
+    return { nodes, texs, mats }; } catch (e) { return null; } }
+function clothUnpack(R, part, opts) { const lists = clothLists(), body = hairBase.body, G = GARMENTS[part], made = [];
+  const T = R.texs.map(r => { let t; if (r.reg) { const l = lists[r.reg.list]; if (!l) throw 0; const { w, h, src } = r.reg.e, c = Object.assign(document.createElement('canvas'), { width: w, height: h }), ctx = c.getContext('2d', { willReadFrequently: true });
+      const im = ctx.createImageData(w, h); im.data.set(src); ctx.putImageData(im, 0, 0); t = new THREE.CanvasTexture(c); made.push([l, { ...r.reg.e, ctx, texture: t }]); }
+    else { const c = Object.assign(document.createElement('canvas'), { width: r.img.w, height: r.img.h }), ctx = c.getContext('2d'), im = ctx.createImageData(r.img.w, r.img.h); im.data.set(r.img.px); ctx.putImageData(im, 0, 0); t = new THREE.CanvasTexture(c); }
+    Object.assign(t, r.p); t.repeat.fromArray(r.repeat); t.offset.fromArray(r.offset); t.center.fromArray(r.center); t.userData = r.ud; t.needsUpdate = true; return t; });
+  const M = R.mats.map(r => { const m = new THREE[r.type](); Object.assign(m, r.p); for (const [k, v] of Object.entries(r.c)) m[k].setRGB(...v); for (const [k, v] of Object.entries(r.t)) m[k] = v === null ? null : T[v]; for (const [k, v] of Object.entries(r.v)) m[k].fromArray(v); m.userData = r.ud; m.needsUpdate = true; return m; });
+  const objs = R.nodes.map(n => { let o; if (n.g) { const g = new THREE.BufferGeometry(); for (const [k, [a, s, nm]] of Object.entries(n.g.a)) g.setAttribute(k, new THREE.BufferAttribute(a, s, nm));
+      if (n.g.i) g.setIndex(new THREE.BufferAttribute(n.g.i[0], 1)); for (const x of n.g.gr) g.addGroup(x.start, x.count, x.materialIndex); g.setDrawRange(...n.g.dr); g.name = n.g.name; g.userData = n.g.ud;
+      const m = n.multi ? n.m.map(i => M[i]) : M[n.m]; o = n.skin ? new THREE.SkinnedMesh(g, m) : new THREE.Mesh(g, m); }
+    else o = n.type === 'Group' ? new THREE.Group() : new THREE.Object3D();
+    o.name = n.name; o.position.fromArray(n.p); o.quaternion.fromArray(n.q); o.scale.fromArray(n.s); o.visible = n.vis; o.castShadow = n.cs; o.receiveShadow = n.rs; o.frustumCulled = n.fc; o.renderOrder = n.ro; o.matrixAutoUpdate = n.mau; o.userData = n.ud; return o; });
+  R.nodes.forEach((n, i) => { if (n.parent >= 0) objs[n.parent].add(objs[i]); });
+  R.nodes.forEach((n, i) => { if (n.skin) { objs[i].bind(n.skin.sk === 'skirt' ? skirtSkeleton().skeleton : body.skeleton, new THREE.Matrix4().fromArray(n.skin.bind)); objs[i].bindMode = n.skin.mode; } });
+  // (into the scene and the colour lists only when all of it is there - half put back, it is made as before instead)
+  body.parent.add(objs[0]); for (const [l, e] of made) l.push(e);
+  // (the colour laid on as makeCloth and loadCloth do it)
+  if (picked[part]) recolourHair(picked[part], G.texs); if (G.texs === gearTexs && picked.suit) recolourHair(picked.suit, gearTexs); if (opts?.mitten) recolourHair(picked.vvanter || START.vvanter, WINTER_TEXS.vvanter);
+  if (objs[0].userData.sock) paintSocks(objs[0]); return objs[0]; }
+function clothRead(id) { if (!keep.on) return Promise.resolve(null); return keepDb().then(db => new Promise(ok => { if (!db) return ok(null); try { const r = db.transaction('figur').objectStore('figur').get(keep.name + id); r.onsuccess = () => ok(r.result || null); r.onerror = () => ok(null); } catch (e) { ok(null); } })); }
+// (make: the garment made as before, when it is not kept or cannot be put back)
+async function clothKept(part, name, opts, make) { let key = ''; try { key = clothKey(part, name); const R = await clothRead('toej:' + part + ':' + name); if (R?.key === key) return clothUnpack(R.rec, part, opts); } catch (e) {}
+  const cloth = await make(); if (cloth && key && keep.on) { const rec = clothPack(cloth, part); if (rec) keepWrite('toej:' + part + ':' + name, { key, rec }); } return cloth; }
 // (what whitesByPlace and setupBrows leave in tex: the parts of each pixel, the underwear's seam and light, and the eyes',
 // mouth's, ornaments', nose's and brows' measures. The body itself is put back by hand, the brows' lines made again.
 // Copied at once, before anything changes them)
@@ -10597,6 +10656,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; let patY = 0; try { patY = patTick(dt); } catch (e) { console.error(e); } glb && (glb.rotation.y = spinAngle + patY);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } try { patArm(); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); qualTick(dt); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.27.0 (6fc0863)</div>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.27.0 (17fe179)</div>
 </body>
 </html>
