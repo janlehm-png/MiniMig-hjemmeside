@@ -40,10 +40,12 @@ if ($html -notmatch 'src="\.\./pwa\.js"') { # (the page's own comments speak of 
 # backgrounds. The rest of the game - clothes, hair, hats, pets - pwa.js fetches one at a time afterwards. Each file is
 # kept under its own hash, so a new version fetches only what changed. Version 1, the old addresses that only send on,
 # the test page and the tests are left out
-$core = '^bygogspil/(index\.html|manifest\.webmanifest|three/.*|ikoner/.*|baggrund/.*|figur\.fbx|figur-farve\.jpg|figur-[a-z0-9-]+\.json|dyr-abe\.(glb|jpg)|haar-kort\.(json|jpg))$'
+$core = '^bygogspil/(index\.html|manifest\.webmanifest|three/.*|ikoner/.*|baggrund/.*|figur\.fbx|figur-p\.glb|figur-farve\.jpg|figur-[a-z0-9-]+\.json|dyr-abe\.(glb|jpg)|haar-kort\.(json|jpg))$'
+# (figur-p.glb - the figure packed, 10-12-2026 - is the one the game reads: figur.fbx, 13 MB, is then not kept as well)
+$packed = Test-Path -LiteralPath (Join-Path $root 'bygogspil/figur-p.glb')
 $files = @(Get-ChildItem -LiteralPath $root -Recurse -File | Where-Object {
   $rel = $_.FullName.Substring($root.Length + 1).Replace('\', '/')
-  $rel -notmatch '^(\.git|\.claude|tests|test|pwa-naeste|version1|version2|proev|3d-forsoeg)/' -and $_.Name -notin 'service-worker.js', 'precache-manifest.js' -and
+  -not ($packed -and $rel -eq 'bygogspil/figur.fbx') -and $rel -notmatch '^(\.git|\.claude|tests|test|pwa-naeste|version1|version2|proev|3d-forsoeg)/' -and $_.Name -notin 'service-worker.js', 'precache-manifest.js' -and
   ($rel -like 'bygogspil/*' -or $_.Extension -in '.html', '.css', '.png', '.jpg', '.webp', '.webmanifest', '.js')
 } | Sort-Object FullName)
 $hashes = [ordered]@{}; $must = @(); $rest = @(); $mustSize = 0; $allSize = 0
