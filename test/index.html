@@ -74,7 +74,8 @@
   #games { background: #DDF3D6; } #learn { background: #D9EAFF; }
   /* (the grown-ups' buttons folded under one lilac button, held 3 seconds to open as Tid was - Jan 11-12-2026: eight lilac buttons
      looked like the children's own and were tapped for fun; each still asks its sum when opened) */
-  #grownups.shut > button:not(#grownBtn) { display: none; } #grownups:not(.shut) > #grownBtn { display: none; }
+  /* (the Voksne button last in the first row, so there are four rows in all - Jan 11-12-2026; the grown-ups' row only shows when opened) */
+  #grownups.shut { display: none; }
   /* the choices and colours for the tab chosen, in a white box under the tabs */
   .box[hidden] { display: none; }
   .box { background: var(--tile); border-radius: 20px; padding: 12px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 4px 16px rgba(58, 46, 92, .1); }
@@ -1492,7 +1493,7 @@ for (const el of Object.values(S)) el.addEventListener('input', () => { paintTra
 document.getElementById('parts').append(document.getElementById('moves'), document.getElementById('dance'), document.getElementById('games'), document.getElementById('learn')); showFold(); document.getElementById('parts').prepend(document.getElementById('saving'));
 // (the grown-ups' buttons - the lilac ones - in a group of their own, last of all: furthest to the right - the user, 13-11-2026)
 { const g = Object.assign(document.createElement('div'), { className: 'tabgroup', id: 'grownups' }); for (const b of document.querySelectorAll('#saving .grown, #adultBtn')) g.append(b); document.getElementById('parts').append(g);
-  const k = iconButton('ikoner/knap-voksne.png', 'Voksne'); k.id = 'grownBtn'; k.classList.add('grown', 'hold-btn'); g.prepend(k); g.classList.add('shut'); }
+  const k = iconButton('ikoner/knap-voksne.png', 'Voksne'); k.id = 'grownBtn'; k.classList.add('grown', 'hold-btn'); document.getElementById('saving').append(k); g.classList.add('shut'); }
 showSwatches();
 
 // The AI figure's colours are painted into one picture (its texture). Each pixel of it is sorted once by its colour
@@ -10421,7 +10422,7 @@ function holdToOpen(btn, then, ms = 3000) { let t0 = 0, raf = 0, ring = null;
 holdToOpen(document.getElementById('timeBtn'), () => askGrownUp(() => { showTime(); document.getElementById('timeSheet').hidden = false; }));
 // (the grown-ups' buttons: held 3 seconds open, and folded away again a minute after the last tap there - Jan 11-12-2026)
 { const g = document.getElementById('grownups'); let t = 0; const shut = () => { clearTimeout(t); t = setTimeout(() => g.classList.add('shut'), 60000); };
-  holdToOpen(document.getElementById('grownBtn'), () => { g.classList.remove('shut'); shut(); }); g.addEventListener('pointerdown', () => { if (!g.classList.contains('shut')) shut(); }); }
+  holdToOpen(document.getElementById('grownBtn'), () => { g.classList.remove('shut'); shut(); g.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); }); g.addEventListener('pointerdown', () => { if (!g.classList.contains('shut')) shut(); }); }
 holdToOpen(document.getElementById('pauseAdult'), () => askGrownUp(() => { showTime(); document.getElementById('timeSheet').hidden = false; }));
 setInterval(() => { tlDay(); if (!pauseScreen.hidden) { tlCheck(); return; } if (document.visibilityState !== 'visible') return;
   tl.used++; if (tl.used % 5 === 0) tlSave(); if (!tl.limit) return; const left = tlLeft(); // (counted also with no limit, so »used today« is true - test 8-12-2026)
@@ -10673,6 +10674,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; let patY = 0; try { patY = patTick(dt); } catch (e) { console.error(e); } glb && (glb.rotation.y = spinAngle + patY);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } try { patArm(); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); qualTick(dt); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.27.1 (5a27513)</div>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.27.1 (51fe0bb)</div>
 </body>
 </html>
