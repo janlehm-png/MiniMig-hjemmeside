@@ -145,7 +145,13 @@ function applyUpdate() {
 // (an installed app is rarely opened afresh - it just comes back from the background - so it looks for a new version then)
 document.addEventListener('visibilitychange', () => { if(document.hidden) applyUpdate(); else registration?.update().catch(() => {}); });
 navigator.storage?.persist?.().catch(() => {}); // (asks the browser not to clear the saved game when space runs short)
-navigator.serviceWorker.register(new URL('service-worker.js', root), {scope:root.pathname, updateViaCache:'none'}).then(reg => {
+// (Jan 10-12-2026: in the game the offline part waits till the figure stands there - its 60 MB took the line from the figure's own
+// files, and the first start took far longer. The game says when with 'minimig-klar'; never later than a minute. A new version's
+// service worker, which the browser may start fetching by itself, is told the same, and waits for it too)
+const gameReady = !document.getElementById('scene') || window.minimigKlar ? Promise.resolve() : new Promise(ok => { addEventListener('minimig-klar', ok, {once:true}); setTimeout(ok, 60000); });
+const tellReady = reg => { for(const w of [reg.installing, reg.waiting, reg.active]) w?.postMessage({type:'GAME_READY'}); };
+gameReady.then(() => navigator.serviceWorker.register(new URL('service-worker.js', root), {scope:root.pathname, updateViaCache:'none'})).then(reg => {
+ tellReady(reg); reg.addEventListener('updatefound', () => tellReady(reg));
  registration = reg;
  const waiting = applyUpdate;
  waiting(); checkReady();

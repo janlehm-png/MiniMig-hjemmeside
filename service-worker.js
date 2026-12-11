@@ -1,5 +1,5 @@
 'use strict';
-importScripts('./precache-manifest.js?v=8E1D92081255898C');
+importScripts('./precache-manifest.js?v=8A3E07B689E57A34');
 const PREFIX = 'minimig-' + encodeURIComponent(self.registration.scope) + '-';
 // One cache for all versions. Each file is kept under its own hash, so a new version fetches only the files that changed
 // (each new version used to throw away everything, so what had been played with no longer worked without internet).
@@ -10,12 +10,16 @@ const key = href => href + '?h=' + HASH.get(href);
 // What must be there before the game is called ready; the rest (MINIMIG_REST) is fetched by pwa.js afterwards.
 const MUST = self.MINIMIG_FILES.map(full), REST = self.MINIMIG_REST.map(full);
 const GAME = '/' + self.MINIMIG_GAME + '/';
+// (a new version found while a game is starting waits till the page says the figure stands there - or a minute - so its files
+// don't take the line from the figure's own, Jan 10-12-2026. The very first time pwa.js only starts this when the figure is there)
+let gameReady; const ready = new Promise(ok => { gameReady = ok; });
 self.addEventListener('install', event => {
  event.waitUntil((async () => {
+  if(self.registration.active) await Promise.race([ready, new Promise(ok => setTimeout(ok, 60000))]);
   const cache = await caches.open(CACHE), todo = [];
   for(const url of MUST) if(!(await cache.match(key(url)))) todo.push(url);
-  // (a few at a time: all at once could fail on a slow connection)
-  await Promise.all(Array.from({length:6}, async () => {
+  // (a few at a time: all at once could fail on a slow connection - and three, not six, leave room for the game itself)
+  await Promise.all(Array.from({length:3}, async () => {
    for(let url; (url = todo.shift());) {
     const response = await fetch(new Request(url,{cache:'reload'}));
     if(!response.ok) throw new Error(url);
@@ -35,6 +39,7 @@ self.addEventListener('activate', event => {
  })());
 });
 self.addEventListener('message', event => {
+ if(event.data?.type === 'GAME_READY') gameReady();
  if(event.data?.type === 'SKIP_WAITING') self.skipWaiting();
  if(event.data?.type === 'CHECK_OFFLINE') event.waitUntil((async () => {
   const cache = await caches.open(CACHE), have = async url => !!(await cache.match(key(url)));
