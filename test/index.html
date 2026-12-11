@@ -69,7 +69,12 @@
   .no-words .w { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .gico { width: 30px; height: 30px; vertical-align: middle; margin-right: 6px; border-radius: 8px; }
   .no-words .gico { margin-right: 0; }
-  #games button { width: 80px; padding: 6px 4px; } #games button img { width: var(--ico-game); height: var(--ico-game); } #games button span { display: none; }
+  #games button, #learn button { width: 80px; padding: 6px 4px; } #games button img, #learn button img { width: var(--ico-game); height: var(--ico-game); } #games button span, #learn button span { display: none; }
+  /* (the two shelves told apart by colour alone - no words, the children cannot read: green for the play, blue for the learning - Jan 11-12-2026) */
+  #games { background: #DDF3D6; } #learn { background: #D9EAFF; }
+  /* (the grown-ups' buttons folded under one lilac button, held 3 seconds to open as Tid was - Jan 11-12-2026: eight lilac buttons
+     looked like the children's own and were tapped for fun; each still asks its sum when opened) */
+  #grownups.shut > button:not(#grownBtn) { display: none; } #grownups:not(.shut) > #grownBtn { display: none; }
   /* the choices and colours for the tab chosen, in a white box under the tabs */
   .box[hidden] { display: none; }
   .box { background: var(--tile); border-radius: 20px; padding: 12px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 4px 16px rgba(58, 46, 92, .1); }
@@ -407,7 +412,7 @@
   .coin-have { font: 800 1.2rem/1 system-ui, sans-serif; color: #3A3550; display: flex; align-items: center; gap: 6px; }
   .earn { display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 16px; border: 3px solid #2FB457; background: #ECFBEF; font: 800 1.6rem/1 system-ui, sans-serif; color: #2FB457; cursor: pointer; animation: dressPulse 1.4s ease-in-out infinite; }
   .earn img { width: 48px; height: 48px; } .earn .coin-sym { font-size: 1.4rem; }
-  #games.todo { animation: dressPulse 1.1s ease-in-out 3; }
+  #games.todo, #learn.todo { animation: dressPulse 1.1s ease-in-out 3; }
   .buy-yes { justify-self: center; font: 800 1.3rem/1.2 system-ui, sans-serif; padding: 12px 30px; border-radius: 16px; background: #2FB872; color: #fff; border: 0; }
   .buy-yes[disabled] { background: #C9C2E0; }
   /* Min dans: the row of five places, the one dancing now ringed in yellow; a ✕ on each to take it out */
@@ -928,6 +933,10 @@
     <button data-game="space"><img src="ikoner/spil-rum.png" alt=""><span>Rum&shy;rejse</span></button>
     <button data-game="hide"><img src="ikoner/spil-gemmeleg.png" alt=""><span>Gemme&shy;leg</span></button>
     <button data-game="pk"><img src="ikoner/spil-straffe.png" alt=""><span>Straffe&shy;spark</span></button>
+  </div>
+  <!-- (the learning games on a shelf of their own, in a colour of their own - Jan 11-12-2026: the menu thought through for
+       3-6 years; 14 games in one block were too many to take in, and grown-ups look for the learning games) -->
+  <div class="tabgroup" id="learn">
     <!-- (Mit navn - Ø18, the user 29-11-2026: the name said aloud in a place of its own) -->
     <button data-game="navn"><img src="ikoner/spil-navn.png" alt=""><span>Mit navn</span></button>
     <!-- (Lær klokken - Ø23, the user 29-11-2026: edutainment, like the name said aloud) -->
@@ -1335,7 +1344,7 @@ const moreCol = document.getElementById('moreCol'); moreCol.onclick = () => { mo
 // tabs, with the box under it)
 let boxOpen = false;
 function placeBox() { const box = document.getElementById('optBox'), parts = document.getElementById('parts'); box.hidden = !boxOpen; if (!boxOpen) return;
-  const tab = /^game-/.test(partNow) ? document.getElementById('games') : partNow === 'move-mindans' ? document.getElementById('myDanceTab') : partNow.startsWith('move-') ? document.querySelector(`[data-anim="${partNow.slice(5)}"]`) : document.querySelector(`#subs [data-part="${partNow}"]`);
+  const tab = /^game-/.test(partNow) ? (document.querySelector(`[data-game="${partNow.slice(5)}"]`)?.closest('.tabgroup') || document.getElementById('games')) : partNow === 'move-mindans' ? document.getElementById('myDanceTab') : partNow.startsWith('move-') ? document.querySelector(`[data-anim="${partNow.slice(5)}"]`) : document.querySelector(`#subs [data-part="${partNow}"]`);
   // (held upright the groups are one sideways row: the chosen group's own tabs then in a row of their own under it, the
   // choices under that; otherwise the tabs right after their group)
   const group = tab?.closest('.tabgroup'), subs = document.getElementById('subs'); if (matchMedia('(max-aspect-ratio: 4/5)').matches) { if (subs.previousElementSibling !== parts) parts.after(subs); if (box.previousElementSibling !== subs) subs.after(box); return; }
@@ -1480,9 +1489,10 @@ for (const el of Object.values(S)) el.addEventListener('input', () => { paintTra
   // (and two more beside them - the user, 15-11-2026: the movements, and the dances with Min dans and the dance games,
   // each folded away under one button like the others; a tap shows its row, a tap again folds it away)
   for (const [id, name, icon] of FOLDS) { const m = iconButton(`ikoner/${icon}.png`, name); m.dataset.fold = id; m.onclick = () => tapFold(id); mains.append(m); } }
-document.getElementById('parts').append(document.getElementById('moves'), document.getElementById('dance'), document.getElementById('games')); showFold(); document.getElementById('parts').prepend(document.getElementById('saving'));
+document.getElementById('parts').append(document.getElementById('moves'), document.getElementById('dance'), document.getElementById('games'), document.getElementById('learn')); showFold(); document.getElementById('parts').prepend(document.getElementById('saving'));
 // (the grown-ups' buttons - the lilac ones - in a group of their own, last of all: furthest to the right - the user, 13-11-2026)
-{ const g = Object.assign(document.createElement('div'), { className: 'tabgroup', id: 'grownups' }); for (const b of document.querySelectorAll('#saving .grown, #adultBtn')) g.append(b); document.getElementById('parts').append(g); }
+{ const g = Object.assign(document.createElement('div'), { className: 'tabgroup', id: 'grownups' }); for (const b of document.querySelectorAll('#saving .grown, #adultBtn')) g.append(b); document.getElementById('parts').append(g);
+  const k = iconButton('ikoner/knap-voksne.png', 'Voksne'); k.id = 'grownBtn'; k.classList.add('grown', 'hold-btn'); g.prepend(k); g.classList.add('shut'); }
 showSwatches();
 
 // The AI figure's colours are painted into one picture (its texture). Each pixel of it is sorted once by its colour
@@ -10291,7 +10301,7 @@ document.querySelector('.main').addEventListener('contextmenu', e => { if (e.tar
 // (the game's tab starts it and shows its levels in the box, as a movement's tab shows its kinds)
 // (the games' names kept for screen readers and as a tip on a computer, now they are not shown - every icon button the same)
 document.querySelectorAll('.tabgroup button').forEach(b => { if (b.getAttribute('aria-label')) return; const t = b.querySelector('span:not(.price):not(.lock-badge)')?.textContent.replace(/­/g, '').trim(); if (t) { b.setAttribute('aria-label', tr(t)); b.title = tr(t); } });
-document.querySelectorAll('#games [data-game]').forEach(b => { const t = b.querySelector('span')?.textContent.replace(/­/g, ''); if (t) { b.setAttribute('aria-label', tr(t)); b.title = tr(t); } });
+document.querySelectorAll('#games [data-game], #learn [data-game]').forEach(b => { const t = b.querySelector('span')?.textContent.replace(/­/g, ''); if (t) { b.setAttribute('aria-label', tr(t)); b.title = tr(t); } });
 document.querySelectorAll('[data-game]').forEach(b => b.onclick = () => { soundOut()?.resume(); askWho(() => { boxOpen = true; stopGame(true); skc.want = false; /* (the star challenge only where chosen - not again by itself next time the skateboard is picked, the test 03-12-2026) */ startGame(b.dataset.game === 'hop' ? game.hopWay || 'side' : b.dataset.game); if (!dressWant) { partNow = 'game-hop'; showSwatches(); } }); });
 // (Hop over bolden: under the levels the three ways to see it, each with its picture)
 const HOP_WAYS = [['side', 'Fra siden'], ['back', 'Bagfra'], ['front', 'Forfra']];
@@ -10409,6 +10419,9 @@ function holdToOpen(btn, then, ms = 3000) { let t0 = 0, raf = 0, ring = null;
   for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) btn.addEventListener(ev, end);
   btn.addEventListener('contextmenu', e => e.preventDefault()); btn.addEventListener('click', e => e.preventDefault()); }
 holdToOpen(document.getElementById('timeBtn'), () => askGrownUp(() => { showTime(); document.getElementById('timeSheet').hidden = false; }));
+// (the grown-ups' buttons: held 3 seconds open, and folded away again a minute after the last tap there - Jan 11-12-2026)
+{ const g = document.getElementById('grownups'); let t = 0; const shut = () => { clearTimeout(t); t = setTimeout(() => g.classList.add('shut'), 60000); };
+  holdToOpen(document.getElementById('grownBtn'), () => { g.classList.remove('shut'); shut(); }); g.addEventListener('pointerdown', () => { if (!g.classList.contains('shut')) shut(); }); }
 holdToOpen(document.getElementById('pauseAdult'), () => askGrownUp(() => { showTime(); document.getElementById('timeSheet').hidden = false; }));
 setInterval(() => { tlDay(); if (!pauseScreen.hidden) { tlCheck(); return; } if (document.visibilityState !== 'visible') return;
   tl.used++; if (tl.used % 5 === 0) tlSave(); if (!tl.limit) return; const left = tlLeft(); // (counted also with no limit, so »used today« is true - test 8-12-2026)
@@ -10660,6 +10673,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; let patY = 0; try { patY = patTick(dt); } catch (e) { console.error(e); } glb && (glb.rotation.y = spinAngle + patY);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } try { patArm(); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); qualTick(dt); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.27.1 (279ca72)</div>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.27.1 (5a27513)</div>
 </body>
 </html>
