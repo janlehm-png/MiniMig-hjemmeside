@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>MiniMig™ – byg og spil i 3D</title>
-<meta name="minimig-version" content="0.27.0">
+<meta name="minimig-version" content="0.27.1">
 <!-- (the number of this version, shown under the i - see VERSIONER.md - raised for each package and each fix put out) -->
 <!-- (the same icon as version 1 on a home screen, under the name MiniMig 2 - the icons lie in the website's billeder/;
      the user, 03-11-2026, sharing version 2 with testers) -->
@@ -221,8 +221,9 @@
   .chal[hidden] { display: none; }
   .chal b { position: relative; display: block; width: 84px; height: 10px; border-radius: 6px; background: #E9E3FF; overflow: hidden; }
   .chal i { position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--f, 0) * 100%); background: linear-gradient(90deg, #7C5CFF, #FF6FB1); border-radius: 6px; }
-  /* (the busy star: shown at once when something takes a while to make - it turns on the GPU, so it keeps turning while the page works) */
-  .busy { position: absolute; left: 50%; top: 50%; z-index: 8; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; background: rgba(255,255,255,.92); box-shadow: 0 6px 24px rgba(58,46,92,.25); display: grid; place-items: center; pointer-events: none; }
+  /* (the busy star: shown at once when something takes a while to make - it turns on the GPU, so it keeps turning while the page works.
+     No white circle behind it since 10-12-2026 (Jan): the star alone, with a soft shadow so it is seen on light backgrounds too) */
+  .busy { position: absolute; left: 50%; top: 50%; z-index: 8; width: 64px; height: 64px; margin: -32px 0 0 -32px; background: transparent; filter: drop-shadow(0 3px 6px rgba(58,46,92,.35)); display: grid; place-items: center; pointer-events: none; }
   .busy[hidden] { display: none; }
   .busy span { font-size: 36px; line-height: 1; animation: busy-spin 1s linear infinite; will-change: transform; }
   @keyframes busy-spin { to { transform: rotate(360deg); } }
@@ -2571,14 +2572,17 @@ function headShape() { const b = typeof bone === 'function' && glb ? bone('Head'
 function measureHead(fbx) {
   // (the eye whites: white in its colour picture, in the head - the figure's top 15 %)
   fbx.updateMatrixWorld(true); let body = null; fbx.traverse(o => { if (o.isSkinnedMesh && !body) body = o; }); if (!body || !tex) { console.warn('hår: ingen figur'); return; }
-  const all = new THREE.Box3().setFromObject(body, true), topY = all.max.y - (all.max.y - all.min.y) * .15, midX = (all.min.x + all.max.x) / 2;
+  // (where each of the body's points stands now, worked out once - it was worked out three times over, the body's
+  // 364,000 points through its bones each time: over a second on an older iPad. The same numbers, read back)
+  const WP = new Float64Array(body.geometry.attributes.position.count * 3); { const q = new THREE.Vector3(); for (let i = 0; i < WP.length / 3; i++) { body.getVertexPosition(i, q).applyMatrix4(body.matrixWorld); WP[i * 3] = q.x; WP[i * 3 + 1] = q.y; WP[i * 3 + 2] = q.z; } }
+  const all = body.children.length ? new THREE.Box3().setFromObject(body, true) : (() => { const b = new THREE.Box3(), q = new THREE.Vector3(); for (let i = 0; i < WP.length; i += 3) b.expandByPoint(q.set(WP[i], WP[i + 1], WP[i + 2])); return b; })(), topY = all.max.y - (all.max.y - all.min.y) * .15, midX = (all.min.x + all.max.x) / 2;
   const geo = body.geometry, uv = geo.attributes.uv, ix = geo.index, at = k => ix ? ix.getX(k) : k, v = new THREE.Vector3();
   const eyes = [[0, 0, 0, 0], [0, 0, 0, 0]];
   for (let k = 0, n = ix ? ix.count : geo.attributes.position.count; k < n; k += 3) {
     let u = 0, w = 0; for (let j = 0; j < 3; j++) { u += uv.getX(at(k + j)) / 3; w += uv.getY(at(k + j)) / 3; }
     const i = (Math.min(tex.h - 1, Math.max(0, Math.floor((1 - w) * tex.h))) * tex.w + Math.min(tex.w - 1, Math.max(0, Math.floor(u * tex.w)))) * 4, s = tex.src;
     const mx = Math.max(s[i], s[i + 1], s[i + 2]), mn = Math.min(s[i], s[i + 1], s[i + 2]); if (mx < 200 || mx - mn > 40) continue;
-    body.getVertexPosition(at(k), v); v.applyMatrix4(body.matrixWorld); if (v.y < topY) continue;
+    { const t = at(k) * 3; v.set(WP[t], WP[t + 1], WP[t + 2]); } if (v.y < topY) continue;
     const e = eyes[v.x < midX ? 0 : 1]; e[0] += v.x; e[1] += v.y; e[2] += v.z; e[3]++; }
   if (!eyes[0][3] || !eyes[1][3]) { console.warn('hår: fandt ikke figurens øjne', eyes, topY, midX); return; }
   // (the head and the upper chest, as they are now: for each, what takes a point of the figure as it was made to where
@@ -2594,7 +2598,7 @@ function measureHead(fbx) {
   // (and, seen from the front, how far forward the figure comes at each spot - in squares a sixteenth of the eyes'
   // distance wide: where a braid rests, the chest right behind it, not the rounder middle of the chest beside it)
   const fine = .06 * apart, face = new Map();
-  for (let i = 0; i < P.count; i++) { body.getVertexPosition(i, q).applyMatrix4(body.matrixWorld); if (q.y > eyeY - .5 * apart || q.y < eyeY - 5 * apart) continue;
+  for (let i = 0; i < P.count; i++) { q.set(WP[i * 3], WP[i * 3 + 1], WP[i * 3 + 2]); if (q.y > eyeY - .5 * apart || q.y < eyeY - 5 * apart) continue;
     nn.fromBufferAttribute(N, i).applyMatrix3(turn).normalize(); const key = [q.x, q.y, q.z].map(c => Math.floor(c / box)).join();
     if (!grid.has(key)) grid.set(key, []); grid.get(key).push(q.x, q.y, q.z, nn.x, nn.y, nn.z);
     const fk = `${Math.floor(q.x / fine)},${Math.floor(q.y / fine)}`; if (!(face.get(fk) >= q.z)) face.set(fk, q.z); }
@@ -2602,17 +2606,26 @@ function measureHead(fbx) {
   // (the whole body as it stands, for clothes: each point with the way out of the body there, in little boxes)
   // (each spot once in the boxes: the figure's triangles each have their own corners, about six at every spot)
   const H = all.max.y - all.min.y, cell = .04 * H, pts = new Float32Array(P.count * 6), wgrid = new Map(), spots = new Map(); // (spots: by x, then y, then z)
-  for (let i = 0; i < P.count; i++) { body.getVertexPosition(i, q).applyMatrix4(body.matrixWorld); nn.fromBufferAttribute(N, i).applyMatrix3(turn).normalize();
+  for (let i = 0; i < P.count; i++) { q.set(WP[i * 3], WP[i * 3 + 1], WP[i * 3 + 2]); nn.fromBufferAttribute(N, i).applyMatrix3(turn).normalize();
     pts.set([q.x, q.y, q.z, nn.x, nn.y, nn.z], i * 6); const ax = P.getX(i), ay = P.getY(i), az = P.getZ(i); let sx = spots.get(ax); if (!sx) spots.set(ax, sx = new Map()); let sy = sx.get(ay); if (!sy) sx.set(ay, sy = new Set()); if (sy.has(az)) continue; sy.add(az); const key = `${Math.floor(q.x / cell)},${Math.floor(q.y / cell)},${Math.floor(q.z / cell)}`;
     if (!wgrid.has(key)) wgrid.set(key, []); wgrid.get(key).push(i); }
   hairBase.whole = { pts, cell, grid: wgrid, inv: body.matrixWorld.clone().invert(), H }; hairBase.box = all.clone(); }
 // how far a point lies inside the figure's surface (more than a small margin), and the way out: by the nearest point of it
-function inside(p, margin) { const { grid, box } = hairBase.surface, k = [p.x, p.y, p.z].map(c => Math.floor(c / box));
-  let best = null, bestD = Infinity;
-  for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) { const list = grid.get([k[0] + dx, k[1] + dy, k[2] + dz].join()); if (!list) continue;
-    for (let j = 0; j < list.length; j += 6) { const d2 = (p.x - list[j]) ** 2 + (p.y - list[j + 1]) ** 2 + (p.z - list[j + 2]) ** 2; if (d2 < bestD) { bestD = d2; best = list.slice(j, j + 6); } } }
-  if (!best) return null; const need = margin - ((p.x - best[0]) * best[3] + (p.y - best[1]) * best[4] + (p.z - best[2]) * best[5]);
-  return need > 0 ? { need, way: new THREE.Vector3(best[3], best[4], best[5]) } : null; }
+// (the boxes by number, not by text, and the nearest point kept as where it lies, not copied out - an older iPad spent
+// 10 of the 12 seconds of the hairstyle Bølger here, 10-12-2026. The same boxes, looked through in the same order: the
+// same nearest point)
+const cellKey = (a, b, c) => ((a + 1024) * 2048 + (b + 1024)) * 2048 + (c + 1024);
+// (each spot once: the body's triangles each have their own corners, about six at every spot, and a later one at the
+// same spot is never nearer than the first - so only the first is kept, and the same point is found)
+function surfaceCells(grid) { const m = new Map(); for (const [k, list] of grid) { const [a, b, c] = k.split(',').map(Number), seen = new Set(), out = [];
+  for (let j = 0; j < list.length; j += 6) { const at = list[j] + ',' + list[j + 1] + ',' + list[j + 2]; if (seen.has(at)) continue; seen.add(at); for (let t = 0; t < 6; t++) out.push(list[j + t]); }
+  m.set(cellKey(a, b, c), Float64Array.from(out)); } return m; }
+function inside(p, margin) { const S = hairBase.surface, box = S.box, G = S.cells ??= surfaceCells(S.grid), px = p.x, py = p.y, pz = p.z, kx = Math.floor(px / box), ky = Math.floor(py / box), kz = Math.floor(pz / box);
+  let bl = null, bj = 0, bestD = Infinity;
+  for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) { const list = G.get(cellKey(kx + dx, ky + dy, kz + dz)); if (!list) continue;
+    for (let j = 0; j < list.length; j += 6) { const d2 = (px - list[j]) ** 2 + (py - list[j + 1]) ** 2 + (pz - list[j + 2]) ** 2; if (d2 < bestD) { bestD = d2; bl = list; bj = j; } } }
+  if (!bl) return null; const need = margin - ((px - bl[bj]) * bl[bj + 3] + (py - bl[bj + 1]) * bl[bj + 4] + (pz - bl[bj + 2]) * bl[bj + 5]);
+  return need > 0 ? { need, way: new THREE.Vector3(bl[bj + 3], bl[bj + 4], bl[bj + 5]) } : null; }
 const LIFT = .5; // (how far long hair below the chin is lifted, in eyes' distances)
 // each braid (the hair below the ears, on each side) turned in place: about its start under the ear, from where it hangs
 // now to a line down to the front of the chest, a little in from the shoulder and resting just off it. The turn fades in
@@ -2811,7 +2824,7 @@ function hugHead(W, n, opts, a, eyeY, eyes) {
       let front = -Infinity, back = Infinity; for (const [z] of P) { front = Math.max(front, z); back = Math.min(back, z); }
       // (on either side of the head: through the ear's opening one saw right through the head to the hair by the other ear)
       // (a little wider for the hair: a piece lying just behind the ear showed through the ear's opening)
-      outlines.push(Object.assign((x, y, z) => inside(z, y, .07 * a), { s, cz, cy, Rm, inside, front, back, mx, mid: c })); } }
+      outlines.push(Object.assign((x, y, z) => inside(z, y, .07 * a), { s, cz, cy, Rm, reach: Rm + .07 * a, inside, front, back, mx, mid: c })); } }
   return outlines; }
 // (short hair's scalp round the ears: the Meshy hair has none just above and in front of the ear - it hung down over it
 // from further out - and with the ear clear there was bare skin there. A thin layer of the head itself, from the ear's
@@ -2876,6 +2889,10 @@ function hairOverEar(g, W, outlines) { if (!outlines.length) return; const idx =
   const at = (wts, c) => wts.reduce((s, [p, w]) => s + W[p * 3 + c] * w, 0);
   for (let t = 0; t < idx.length; t += 3) { const [i, j, k] = [idx[t], idx[t + 1], idx[t + 2]];
     if ([i, j, k].some(p => outlines.gone.has(p))) continue;
+    // (a piece whose corners all lie, seen from the side, further from an ear's middle than the ear reaches can have no
+    // spot over it: kept at once - most of the hair. The spots were tried for every piece, 1.5-3 s on an older iPad)
+    { const z0 = Math.min(W[i * 3 + 2], W[j * 3 + 2], W[k * 3 + 2]), z1 = Math.max(W[i * 3 + 2], W[j * 3 + 2], W[k * 3 + 2]), y0 = Math.min(W[i * 3 + 1], W[j * 3 + 1], W[k * 3 + 1]), y1 = Math.max(W[i * 3 + 1], W[j * 3 + 1], W[k * 3 + 1]);
+      if (!outlines.some(f => Math.hypot(Math.max(z0 - f.cz, 0, f.cz - z1), Math.max(y0 - f.cy, 0, f.cy - y1)) < f.reach + 1e-6)) { keep.push(i, j, k); continue; } }
     // (spots all over it, closer together the bigger it is: a long thin piece reaching across the ear slipped between a
     // few spots and stuck through the ear's bowl)
     const len = Math.max(...[[i, j], [j, k], [k, i]].map(([p, q]) => Math.hypot(W[p * 3] - W[q * 3], W[p * 3 + 1] - W[q * 3 + 1], W[p * 3 + 2] - W[q * 3 + 2]))), m = Math.min(40, Math.max(5, Math.ceil(len / (.03 * outlines[0].Rm / .43 * 1))));
@@ -2932,7 +2949,8 @@ async function loadHair(name, list = hairTexs, colourPart = 'hair', extra = {}) 
   const weight = new Float32Array(n), shift = [new THREE.Vector3(), new THREE.Vector3()], needs = [[], []], W = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) { p.fromBufferAttribute(pos, i).applyMatrix4(place); W.set([p.x, p.y, p.z], i * 3);
     const k = Math.min(1, Math.max(0, (p.y - bottom) / (top - bottom))); weight[i] = k * k * (3 - 2 * k);
-    if (!opts.braids && weight[i] < 1 && hairBase.surface) { const hit = inside(p, .12 * apart); if (hit) needs[p.x < 0 ? 0 : 1].push(hit.need / Math.max(.5, hit.way.z)); } }
+    // (not for hair laid on the skull: that is measured again after it is laid there, and this was thrown away)
+    if (!opts.braids && !opts.skull && weight[i] < 1 && hairBase.surface) { const hit = inside(p, .12 * apart); if (hit) needs[p.x < 0 ? 0 : 1].push(hit.need / Math.max(.5, hit.way.z)); } }
   // (Bølger laid on the head first - and then what of it comes inside the shoulders measured again, so each side is
   // moved forward as one piece from where it now is)
   // (skull, not wrap: the hats' own wrap - Kaninører's - came here too, and the ears went missing)
@@ -3304,7 +3322,7 @@ async function setGarment(part, name) { const G = GARMENTS[part], ask = ++dressi
   try {
   for (const [p, g] of Object.entries(GARMENTS)) if (g.now && !g.meshes[g.now]) { const n = g.now;
     g.loading[n] ??= g.items.find(i => i[0] === n)?.[2]?.beanie ? makeBeanie(n) : g.items.find(i => i[0] === n)?.[2]?.scarf ? makeScarf(n) : g.items.find(i => i[0] === n)?.[2]?.nisse ? makeSantaHat(n) : g.items.find(i => i[0] === n)?.[2]?.gevir ? makeAntlers(n) : g.items.find(i => i[0] === n)?.[2]?.pack ? makePack(n) : g.items.find(i => i[0] === n)?.[2]?.skimask ? makeSkiGoggles(n) : g.items.find(i => i[0] === n)?.[2]?.helmet === 'rum' ? makeSpaceHelmet(n) : g.items.find(i => i[0] === n)?.[2]?.helmet ? makeHelmet(n, g.items.find(i => i[0] === n)[2].helmet === 'ski' ? 'udstyr-skihjelm.glb' : 'udstyr-skaterhjelm.glb') : g.items.find(i => i[0] === n)?.[2]?.pad ? Promise.resolve(makePads(n, g.items.find(i => i[0] === n)[2])) : g.items.find(i => i[0] === n)?.[2]?.goggles ? Promise.resolve(makeGoggles(n, p, g.items.find(i => i[0] === n)[2])) : g.head ? loadHair(n, g.texs, p, g.items.find(i => i[0] === n)?.[2] || {})
-      : g.items.find(i => i[0] === n)?.[2]?.made ? Promise.resolve(makeCloth(n, p, g.items.find(i => i[0] === n)[2])) : loadCloth(n, p);
+      : g.items.find(i => i[0] === n)?.[2]?.made ? clothKept(p, n, g.items.find(i => i[0] === n)[2], () => makeCloth(n, p, g.items.find(i => i[0] === n)[2])) : clothKept(p, n, g.items.find(i => i[0] === n)?.[2], () => loadCloth(n, p));
     // (one that cannot come - no internet the first time - holds nothing else up, and is tried again the next time)
     g.meshes[n] = await g.loading[n].catch(() => null); if (!g.meshes[n]) { delete g.loading[n]; if (p === part && ask === dressing) toast(NO_NET); } }
   } finally { if (slow) busyOff(); }
@@ -4100,8 +4118,12 @@ function makeCloth(name, part, opts) {
   const twins = []; if (opts.space || opts.swim) { const grp = new Map(); list.forEach((c, i) => { const k = c.p.map(v => Math.round(v * 2e4)).join(','), g = grp.get(k); if (g) g.push(i); else grp.set(k, [i]); });
     for (const g of grp.values()) if (g.length > 1) { const u = [...new Set(g.flatMap(i => nbs[i]))].filter(j => !g.includes(j)); g.forEach(i => { nbs[i] = u; }); twins.push(g); } }
   list.forEach((c, i) => { n.fromArray(c.n).normalize(); dir.set([n.x, n.y, n.z], i * 3); });
-  for (let it = 0; it < 30; it++) { for (let i = 0; i < m; i++) { let x = dir[i * 3], y = dir[i * 3 + 1], z = dir[i * 3 + 2]; for (const j of nbs[i]) { x += dir[j * 3]; y += dir[j * 3 + 1]; z += dir[j * 3 + 2]; }
-      if (list[i].p[1] < level) y = 0; const l = Math.hypot(x, y, z) || 1; tmp[i * 3] = x / l; tmp[i * 3 + 1] = y / l; tmp[i * 3 + 2] = z / l; } dir.set(tmp); }
+  // (the neighbours laid out in one row of numbers, and which corners lie below the level found once - the same sums in
+  // the same order; the 30 rounds were the slowest part of a top on an older iPad, 10-12-2026)
+  const nbAt = new Int32Array(m + 1); for (let i = 0; i < m; i++) nbAt[i + 1] = nbAt[i] + nbs[i].length; const nbRow = new Int32Array(nbAt[m]); for (let i = 0; i < m; i++) nbRow.set(nbs[i], nbAt[i]);
+  const below = Uint8Array.from(list, c => c.p[1] < level ? 1 : 0);
+  for (let it = 0; it < 30; it++) { for (let i = 0; i < m; i++) { let x = dir[i * 3], y = dir[i * 3 + 1], z = dir[i * 3 + 2]; for (let q = nbAt[i], qe = nbAt[i + 1]; q < qe; q++) { const j = nbRow[q]; x += dir[j * 3]; y += dir[j * 3 + 1]; z += dir[j * 3 + 2]; }
+      if (below[i]) y = 0; const l = Math.hypot(x, y, z) || 1; tmp[i * 3] = x / l; tmp[i * 3 + 1] = y / l; tmp[i * 3 + 2] = z / l; } dir.set(tmp); }
   // (the turned-up fold only a little further out than the leg - at .012 it stood out, the user)
   list.forEach((c, i) => { const e = edges[c.fold], fold = e ? .005 * (1 - (-e.f(c.p) / e.fold) ** 8) : 0; want[i] = out(c.p) + fold * H;
     w.fromArray(c.p).addScaledVector(n.fromArray(dir, i * 3), want[i]);
@@ -4295,6 +4317,9 @@ function clothRelief(list, tri, K, H, hem, sleeveX, hood, pocket, kind = 'haette
   // (the hood's folds: soft valleys from up by the middle out and down, two each side)
   const folds = [[.012, -.04, .03, -.09], [.025, -.035, .05, -.065]].flatMap(([ax, ay, bx, by]) => [-1, 1].map(s => [K.mid + s * ax * H, K.neckY + ay * H, K.mid + s * bx * H, K.neckY + by * H]));
   const segD = (x, y, [ax, ay, bx, by]) => { const dx = bx - ax, dy = by - ay, t = Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy))); return [Math.hypot(x - ax - dx * t, y - ay - dy * t), t]; };
+  // (the lines that are the same for every spot of the picture made once, not for each of its million spots)
+  const shoulderSegs = [[0, 0], [.012, -.02]].map(([dx, dy]) => [K.shoulderX - .006 * H - dx * H, K.neckY - .125 * H + dy * H, .075 * H - dx * H, K.neckY - .175 * H + dy * H]);
+  const hemFolds = [[0, .065], [1, .095], [2, .125]];
   for (let r = 0; r < R; r++) { const y = y0 + (1 - (r + .5) / R) * (y1 - y0);
     for (let c = 0; c < W; c++) { const s = c >= W / 2 ? 1 : 0, x = K.mid - X + ((c % (W / 2)) + .5) * sx, ax = Math.abs(x - K.mid), arm = ax > K.shoulderX; let v = 0;
       // (a swimsuit: every edge finished with an elastic band, stitched twice a little in from it; nothing else - it
@@ -4309,12 +4334,12 @@ function clothRelief(list, tri, K, H, hem, sleeveX, hood, pocket, kind = 'haette
       if (!hood1 && arm && ax < sleeveX) v -= .22 * (groove(ax - sleeveX + .011 * H, .001 * H) + groove(ax - sleeveX + .015 * H, .001 * H)) - .05 * ease((ax - sleeveX + .016 * H) / (.003 * H));
       // (the sleeves sewn in round the shoulder, and soft creases from under the arms in over the chest and back)
       if (!hood1) { v -= .22 * groove(ax - K.shoulderX - .004 * H, .0015 * H);
-        for (const [dx, dy] of [[0, 0], [.012, -.02]]) { const [d, t] = segD(ax, y, [K.shoulderX - .006 * H - dx * H, K.neckY - .125 * H + dy * H, .075 * H - dx * H, K.neckY - .175 * H + dy * H]); v -= .4 * groove(d, .007 * H) * Math.sin(Math.PI * t); } }
+        for (const sg of shoulderSegs) { const [d, t] = segD(ax, y, sg); v -= .4 * groove(d, .007 * H) * Math.sin(Math.PI * t); } }
       // (the football shirt: a seam down each side from under the arm, and small holes in the cloth outside it)
       if (kind === 'fodbold' && !arm) { const sx2 = .085 * H; v -= .22 * groove(ax - sx2, .0015 * H);
         if (ax > sx2 + .003 * H && y < K.neckY - .12 * H) v -= .12 * Math.max(0, Math.cos(2 * Math.PI * x / (.0045 * H)) * Math.cos(2 * Math.PI * y / (.0045 * H))) ** 4; }
       // (folds above it, soft and a little wavy, more out at the sides)
-      if (!arm) for (const [k, f] of [[0, .065], [1, .095], [2, .125]].entries()) { const yc = hem + f[1] * H + .006 * H * Math.sin(x / (.045 * H) + k * 2.1 + s); v -= (.3 + .2 * ease(ax / (.09 * H))) * groove(y - yc, (.007 + .002 * k) * H) * (1 - .5 * ease(1 - ax / (.12 * H))); }
+      if (!arm) for (let k = 0; k < 3; k++) { const f = hemFolds[k], yc = hem + f[1] * H + .006 * H * Math.sin(x / (.045 * H) + k * 2.1 + s); v -= (.3 + .2 * ease(ax / (.09 * H))) * groove(y - yc, (.007 + .002 * k) * H) * (1 - .5 * ease(1 - ax / (.12 * H))); }
       // (the cuffs: a seam round the arm where they begin, ribs along them)
       if (hood1 && arm && ax > sleeveX - .035 * H) { const cf = ax > sleeveX - .03 * H; v -= .25 * groove(ax - (sleeveX - .03 * H), .0018 * H); if (cf) v += .1 * Math.cos(2 * Math.PI * y / (.006 * H)); }
       // (creases round the inside of the elbows)
@@ -5411,7 +5436,11 @@ function setupEars() { const hb = hairBase, { pts, inv } = hb.whole, [L, R] = hb
     for (let j = 0; j < pts.length / 6; j++) { const out = (pts[j * 6] - mx) * s, y = (pts[j * 6 + 1] - ey) / a, z = (pts[j * 6 + 2] - ez) / a; if (out < .5 * a || (y > -.68 && y < .44 && z > -1.52 && z < -.54)) continue;
       const gz = Math.floor((pts[j * 6 + 2] - z0) / d), gy = Math.floor((pts[j * 6 + 1] - y0) / d); if (gz >= 0 && gy >= 0 && gz < G && gy < G && out > T[gz + G * gy]) T[gz + G * gy] = out; }
     const known = T.map(x => x >= 0 ? 1 : 0);
-    for (let it = 0; it < 900; it++) for (let i = 0; i < G; i++) for (let k = 0; k < G; k++) { const c = i + G * k; if (known[c]) continue; let sum = 0, cnt = 0; for (const [di, dk] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const x = i + di < 0 || i + di >= G || k + dk < 0 || k + dk >= G ? -1 : T[c + di + G * dk]; if (x >= 0) { sum += x; cnt++; } } if (cnt) T[c] = sum / cnt; }
+    // (the four neighbours read straight off, in the same order - a little list made for each of them, 900 times over the
+    // grid, was over a second at the start on an older iPad, 10-12-2026)
+    for (let it = 0; it < 900; it++) for (let i = 0; i < G; i++) for (let k = 0; k < G; k++) { const c = i + G * k; if (known[c]) continue; let sum = 0, cnt = 0, x;
+      x = i > 0 ? T[c - 1] : -1; if (x >= 0) { sum += x; cnt++; } x = i < G - 1 ? T[c + 1] : -1; if (x >= 0) { sum += x; cnt++; }
+      x = k > 0 ? T[c - G] : -1; if (x >= 0) { sum += x; cnt++; } x = k < G - 1 ? T[c + G] : -1; if (x >= 0) { sum += x; cnt++; } if (cnt) T[c] = sum / cnt; }
     // (smoothed only where it is stretched over: smoothed where the head itself is, it lay under it, and the cheek stood up through the ear's front)
     for (let it = 0; it < 3; it++) { const U = T.slice(); for (let i = 1; i < G - 1; i++) for (let k = 1; k < G - 1; k++) { if (known[i + G * k]) continue; let sum = 0; for (let di = -1; di <= 1; di++) for (let dk = -1; dk <= 1; dk++) sum += U[i + di + G * (k + dk)]; T[i + G * k] = sum / 9; } }
     sides[s].head = { T, G, x0: z0, y0, d }; }
@@ -5872,6 +5901,15 @@ const PET_SIT = { tip: .72, thigh: -.5, shin: 2.3, foot: -2.35, front: .72, y: -
 // bone just went. Closer to the bowl, the chest and head bent further down, the front legs bent a little)
 const PET_EAT = { d: .38, chest: .45, head: 1.1, pitch: .25, drop: .12, fa: .6, fb: -1.7, ra: -.25, rb: 0 }, PET_EAT_KIND = { 'dyr-kanin': { d: .55, pitch: .35, drop: .15, fa: .75, fb: -2, ra: -.35, chest: .5, head: 1.3 } }, petEat = () => ({ ...PET_EAT, ...PET_EAT_KIND[petNow] });
 const PET_PAW = { a: -2.2, b: 1.6 };
+
+
+
+
+
+
+
+
+
 const PET_LIE = { thigh: -.9, shin: 2.4, foot: -1.9, fa: -1.3, fb: .6, fc: .5, y: -.8, head: .35, tail: .2 };
 function petSit(m, dt, want, g) { const L = m.lieW || 0; if (L > .01) want = true; if (!want && !m.sitW) return; m.sitW += ((want ? 1 : 0) - m.sitW) * Math.min(1, dt * (want ? 3.5 : 8)); if (!want && m.sitW < .02) { m.sitW = 0; for (const e of [...m.rear, ...m.front].flat()) e.b.quaternion.copy(e.rest); m.group.rotation.x = 0; m.group.position.set(0, 0, 0); return; }
   const w = m.sitW * m.sitW * (3 - 2 * m.sitW), S = { ...PET_SIT, tip: m.sitTip ?? PET_SIT.tip, front: m.sitTip ?? PET_SIT.front }; g.updateWorldMatrix(true, false); petSide.set(1, 0, 0).transformDirection(g.matrixWorld); const ws = w * (1 - L), Z = PET_LIE; m.group.rotation.x = -S.tip * ws; m.group.position.set(0, (m.sitY ?? S.y) * ws + Z.y * m.legH * L, S.z * ws); m.group.updateMatrixWorld(true);
@@ -6422,11 +6460,74 @@ const FIGUR_V = '?v=11';
 // Not there, or anything wrong: worked out as before. ?ingen-gem: never read nor kept (for testing) ----
 const keep = { on: !location.search.includes('ingen-gem'), key: '', glat: null, name: location.pathname + ':' };
 const keepHash = (u, x = 2166136261) => { for (let i = 0; i < u.length; i++) x = Math.imul(x ^ u[i], 16777619); return x >>> 0; };
-const keepCode = (() => { try { const t = new TextEncoder().encode([...document.scripts].map(e => e.textContent).join('|')); return keepHash(t); } catch (e) { return 0; } })();
+// (the code part of the key from the figure's own code only - from »colours« to »Min dans«, measureHead and the keeping
+// itself - not the whole page: until 10-12-2026 every new version of the game made the next start slow again for everyone,
+// as the whole page was in the key. Code anywhere else changed so that the face, the underwear or the light come out
+// otherwise: raise UDREGNING_V, and it is all worked out anew)
+const UDREGNING_V = 1;
+const keepCode = (() => { try { const all = [...document.scripts].map(e => e.textContent).join('|'), a = all.indexOf('// ---- colours: the figure'), b = all.indexOf('// ---- Min dans');
+  const part = a >= 0 && b > a ? [all.slice(a, b), measureHead, keepFigur, keepBack].join('|') : all; return keepHash(new TextEncoder().encode(UDREGNING_V + '|' + part)); } catch (e) { return 0; } })();
 function keepDb() { return new Promise(ok => { try { const r = indexedDB.open('minimig-udregning', 1); r.onupgradeneeded = () => r.result.createObjectStore('figur'); r.onsuccess = () => ok(r.result); r.onerror = r.onblocked = () => ok(null); } catch (e) { ok(null); } }); }
 function keepRead() { if (!keep.on) return Promise.resolve([]); return keepDb().then(db => new Promise(ok => { if (!db) return ok([]); try { const st = db.transaction('figur').objectStore('figur'), a = st.get(keep.name + 'figur'), b = st.get(keep.name + 'glat');
   b.onsuccess = () => ok([a.result, b.result]); b.onerror = a.onerror = () => ok([]); } catch (e) { ok([]); } })); }
 function keepWrite(id, rec) { if (!keep.on) return; keepDb().then(db => { try { db?.transaction('figur', 'readwrite').objectStore('figur').put(rec, keep.name + id); } catch (e) {} }); }
+// ---- clothes kept on the device (Jan 10-12-2026: a garment's first choice waited a second or more on an older iPad/
+// tablet every time the game was opened - fitted to the figure afresh, though nothing had changed). What makeCloth or
+// loadCloth made of it - its shapes, its pictures, how it hangs on the bones - is kept in the same store as the figure's
+// work, under a key from the figure, the clothes' own code and UDREGNING_V, and put back next time as it was made. The
+// picture its colour is taken from is kept, and the colour then laid on as when it was made. Anything not kept exactly -
+// a function in it, bones other than the body's or the skirt's - is simply made as before ----
+const clothCode = (() => { try { const all = [...document.scripts].map(e => e.textContent).join('|'), a = all.indexOf('// ---- clothes: <name>.json'), b = all.indexOf('// ---- the name on the chest');
+  return keepHash(new TextEncoder().encode(keepCode + '|' + (a >= 0 && b > a ? all.slice(a, b) : all))); } catch (e) { return 0; } })();
+function clothLists() { const L = { hair: hairTexs, cloth: clothTexs, gear: gearTexs }; for (const [k, v] of Object.entries(WINTER_TEXS)) L['w:' + k] = v;
+  for (const [p, g] of Object.entries(GARMENTS)) if (g.texs && !Object.values(L).includes(g.texs)) L['g:' + p] = g.texs; return L; }
+function clothKey(part, name) { const w = hairBase.whole.pts; return [UDREGNING_V, clothCode, FIGUR_V, part, name, keepHash(new Uint8Array(Float32Array.from({ length: Math.ceil(w.length / 61) }, (_, j) => w[j * 61]).buffer))].join('|'); }
+const CLOTH_MAT = ['name', 'side', 'vertexColors', 'transparent', 'opacity', 'depthWrite', 'depthTest', 'alphaTest', 'flatShading', 'wireframe', 'roughness', 'metalness', 'envMapIntensity', 'emissiveIntensity', 'polygonOffset', 'polygonOffsetFactor', 'polygonOffsetUnits', 'toneMapped', 'fog', 'visible', 'colorWrite', 'shadowSide', 'blending', 'dithering', 'premultipliedAlpha', 'forceSinglePass', 'clipShadows', 'alphaToCoverage', 'bumpScale', 'aoMapIntensity', 'lightMapIntensity', 'displacementScale', 'displacementBias', 'normalMapType'];
+const CLOTH_TEX = ['wrapS', 'wrapT', 'magFilter', 'minFilter', 'anisotropy', 'format', 'type', 'generateMipmaps', 'premultiplyAlpha', 'flipY', 'unpackAlignment', 'colorSpace', 'rotation', 'channel', 'name', 'matrixAutoUpdate'];
+// (all of it copied into plain numbers and arrays at once, before anything else changes it; null: not to be kept)
+function clothPack(root, part) { const objs = [], idOf = new Map(), lists = clothLists(), body = hairBase.body, texs = [], texId = new Map(), mats = [], matId = new Map();
+  const plain = v => { if (typeof v === 'function') throw 0; if (v && typeof v === 'object') { if (ArrayBuffer.isView(v)) return v.slice(); if (v.isObject3D || v.isMaterial || v.isTexture) throw 0; if (Array.isArray(v)) return v.map(plain); return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, plain(x)])); } return v; };
+  const pix = img => { if (!img || !img.width) throw 0; const c = img instanceof HTMLCanvasElement ? img : Object.assign(document.createElement('canvas'), { width: img.width, height: img.height }); if (c !== img) c.getContext('2d').drawImage(img, 0, 0);
+    return { w: c.width, h: c.height, px: c.getContext('2d').getImageData(0, 0, c.width, c.height).data.slice() }; };
+  const tex = t => { if (!t) return null; if (texId.has(t)) return texId.get(t); if (t.isCompressedTexture || t.isDataTexture || t.isVideoTexture) throw 0; let reg = null;
+    for (const [k, l] of Object.entries(lists)) { const e = l.find(e => e.texture === t); if (e) { reg = { list: k, at: l.indexOf(e), e: Object.fromEntries(Object.entries(e).filter(([q]) => !['ctx', 'texture'].includes(q)).map(([q, v]) => [q, plain(v)])) }; break; } }
+    const r = { reg, img: reg ? null : pix(t.image), p: Object.fromEntries(CLOTH_TEX.map(k => [k, t[k]])), repeat: t.repeat.toArray(), offset: t.offset.toArray(), center: t.center.toArray(), ud: plain(t.userData) };
+    texs.push(r); texId.set(t, texs.length - 1); return texs.length - 1; };
+  const mat = m => { if (matId.has(m)) return matId.get(m); if (m.onBeforeCompile && m.onBeforeCompile.toString() !== THREE.Material.prototype.onBeforeCompile.toString()) throw 0;
+    const r = { type: m.type, p: Object.fromEntries(CLOTH_MAT.filter(k => k in m).map(k => [k, m[k]])), c: {}, t: {}, v: {}, ud: plain(m.userData) };
+    for (const [k, v] of Object.entries(m)) { if (v?.isColor) r.c[k] = [v.r, v.g, v.b]; else if (v?.isTexture) r.t[k] = tex(v); else if (v?.isVector2) r.v[k] = v.toArray(); }
+    mats.push(r); matId.set(m, mats.length - 1); return mats.length - 1; };
+  try { if (root.parent !== body.parent) return null; root.traverse(o => { idOf.set(o, objs.length); objs.push(o); });
+    const nodes = objs.map(o => { const n = { type: o.type, name: o.name, parent: o === root ? -1 : idOf.get(o.parent), p: o.position.toArray(), q: o.quaternion.toArray(), s: o.scale.toArray(), vis: o.visible, cs: o.castShadow, rs: o.receiveShadow, fc: o.frustumCulled, ro: o.renderOrder, mau: o.matrixAutoUpdate, ud: plain(o.userData) };
+      if (o.parent && !idOf.has(o.parent) && o !== root) throw 0; if (!['Mesh', 'SkinnedMesh', 'Group', 'Object3D'].includes(o.type)) throw 0;
+      if (o.isMesh) { const g = o.geometry; if (Object.keys(g.morphAttributes).length) throw 0;
+        n.g = { a: Object.fromEntries(Object.entries(g.attributes).map(([k, A]) => { if (A.isInterleavedBufferAttribute) throw 0; return [k, [A.array.slice(), A.itemSize, A.normalized, A.constructor.name]]; })), i: g.index ? [g.index.array.slice(), g.index.constructor.name] : null, gr: g.groups.map(x => ({ ...x })), dr: [g.drawRange.start, g.drawRange.count], name: g.name, ud: plain(g.userData) };
+        n.m = Array.isArray(o.material) ? o.material.map(mat) : mat(o.material); n.multi = Array.isArray(o.material);
+        if (o.isSkinnedMesh) { const sk = o.skeleton === body.skeleton ? 'body' : o.skeleton === hairBase.skirt?.skeleton ? 'skirt' : null; if (!sk) throw 0; n.skin = { sk, bind: o.bindMatrix.toArray(), mode: o.bindMode }; } }
+      return n; });
+    return { nodes, texs, mats }; } catch (e) { return null; } }
+function clothUnpack(R, part, opts) { const lists = clothLists(), body = hairBase.body, G = GARMENTS[part], made = [];
+  const T = R.texs.map(r => { let t; if (r.reg) { const l = lists[r.reg.list]; if (!l) throw 0; const { w, h, src } = r.reg.e, c = Object.assign(document.createElement('canvas'), { width: w, height: h }), ctx = c.getContext('2d', { willReadFrequently: true });
+      const im = ctx.createImageData(w, h); im.data.set(src); ctx.putImageData(im, 0, 0); t = new THREE.CanvasTexture(c); made.push([l, { ...r.reg.e, ctx, texture: t }]); }
+    else { const c = Object.assign(document.createElement('canvas'), { width: r.img.w, height: r.img.h }), ctx = c.getContext('2d'), im = ctx.createImageData(r.img.w, r.img.h); im.data.set(r.img.px); ctx.putImageData(im, 0, 0); t = new THREE.CanvasTexture(c); }
+    Object.assign(t, r.p); t.repeat.fromArray(r.repeat); t.offset.fromArray(r.offset); t.center.fromArray(r.center); t.userData = r.ud; t.needsUpdate = true; return t; });
+  const M = R.mats.map(r => { const m = new THREE[r.type](); Object.assign(m, r.p); for (const [k, v] of Object.entries(r.c)) m[k].setRGB(...v); for (const [k, v] of Object.entries(r.t)) m[k] = v === null ? null : T[v]; for (const [k, v] of Object.entries(r.v)) m[k].fromArray(v); m.userData = r.ud; m.needsUpdate = true; return m; });
+  const objs = R.nodes.map(n => { let o; if (n.g) { const g = new THREE.BufferGeometry(); for (const [k, [a, s, nm]] of Object.entries(n.g.a)) g.setAttribute(k, new THREE.BufferAttribute(a, s, nm));
+      if (n.g.i) g.setIndex(new THREE.BufferAttribute(n.g.i[0], 1)); for (const x of n.g.gr) g.addGroup(x.start, x.count, x.materialIndex); g.setDrawRange(...n.g.dr); g.name = n.g.name; g.userData = n.g.ud;
+      const m = n.multi ? n.m.map(i => M[i]) : M[n.m]; o = n.skin ? new THREE.SkinnedMesh(g, m) : new THREE.Mesh(g, m); }
+    else o = n.type === 'Group' ? new THREE.Group() : new THREE.Object3D();
+    o.name = n.name; o.position.fromArray(n.p); o.quaternion.fromArray(n.q); o.scale.fromArray(n.s); o.visible = n.vis; o.castShadow = n.cs; o.receiveShadow = n.rs; o.frustumCulled = n.fc; o.renderOrder = n.ro; o.matrixAutoUpdate = n.mau; o.userData = n.ud; return o; });
+  R.nodes.forEach((n, i) => { if (n.parent >= 0) objs[n.parent].add(objs[i]); });
+  R.nodes.forEach((n, i) => { if (n.skin) { objs[i].bind(n.skin.sk === 'skirt' ? skirtSkeleton().skeleton : body.skeleton, new THREE.Matrix4().fromArray(n.skin.bind)); objs[i].bindMode = n.skin.mode; } });
+  // (into the scene and the colour lists only when all of it is there - half put back, it is made as before instead)
+  body.parent.add(objs[0]); for (const [l, e] of made) l.push(e);
+  // (the colour laid on as makeCloth and loadCloth do it)
+  if (picked[part]) recolourHair(picked[part], G.texs); if (G.texs === gearTexs && picked.suit) recolourHair(picked.suit, gearTexs); if (opts?.mitten) recolourHair(picked.vvanter || START.vvanter, WINTER_TEXS.vvanter);
+  if (objs[0].userData.sock) paintSocks(objs[0]); return objs[0]; }
+function clothRead(id) { if (!keep.on) return Promise.resolve(null); return keepDb().then(db => new Promise(ok => { if (!db) return ok(null); try { const r = db.transaction('figur').objectStore('figur').get(keep.name + id); r.onsuccess = () => ok(r.result || null); r.onerror = () => ok(null); } catch (e) { ok(null); } })); }
+// (make: the garment made as before, when it is not kept or cannot be put back)
+async function clothKept(part, name, opts, make) { let key = ''; try { key = clothKey(part, name); const R = await clothRead('toej:' + part + ':' + name); if (R?.key === key) return clothUnpack(R.rec, part, opts); } catch (e) {}
+  const cloth = await make(); if (cloth && key && keep.on) { const rec = clothPack(cloth, part); if (rec) keepWrite('toej:' + part + ':' + name, { key, rec }); } return cloth; }
 // (what whitesByPlace and setupBrows leave in tex: the parts of each pixel, the underwear's seam and light, and the eyes',
 // mouth's, ornaments', nose's and brows' measures. The body itself is put back by hand, the brows' lines made again.
 // Copied at once, before anything changes them)
@@ -6439,11 +6540,43 @@ function keepBack(R, body) { tex.label = R.label; tex.mid = R.mid; tex.seam = R.
   for (const k of ['eyeShapes', 'pynt']) if (R[k]) tex[k] = R[k];
   if (R.mouth) { tex.mouth = R.mouth; if ('cx' in R.mouth) { R.mouth.body = body; body.material.alphaTest = .5; body.frustumCulled = false; } }
   if (R.nose) tex.nose = Object.assign(R.nose, { body }); if (R.brows) tex.brows = browLine(R.brows); }
-async function loadFbx() { if (!(await exists('figur.fbx' + FIGUR_V))) return false;
+// ---- figur-p.glb: the reader ----
+// (Jan 10-12-2026: the figure packed - figur.fbx is 13 MB in Mixamo's format, heavy to fetch and to read on an older iPad. figur-p.glb
+// is exactly what FBXLoader makes of figur.fbx - every node where it stood, every number the same, the corners that are alike stored
+// once - made and checked by vaerktoej/pak-figur.html, which takes this reader from here. Not there or not right: figur.fbx as before)
+function readFigure(buf) { const dv = new DataView(buf); if (dv.getUint32(0, true) !== 0x46546C67) throw new Error('ikke en pakket figur');
+  const jl = dv.getUint32(12, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jl)), (k, v) => typeof v === 'string' && v.startsWith('§n:') ? Number(v.slice(3)) : v), bin = 20 + jl + 8;
+  if (J.minimig !== 'figur' || J.v !== 1) throw new Error('ukendt pakket figur');
+  const TYPES = { Float32Array, Float64Array, Uint32Array, Uint16Array, Int16Array, Uint8Array, Int8Array, Int32Array }, arr = b => new TYPES[b.t](buf.slice(bin + b.at, bin + b.at + b.len));
+  const M4 = a => new THREE.Matrix4().fromArray(a), mesh = new Map(J.meshes.map(m => [m.node, m])), objs = [];
+  const B3 = b => b && new THREE.Box3(new THREE.Vector3().fromArray(b[0]), new THREE.Vector3().fromArray(b[1])), S3 = s => s && new THREE.Sphere(new THREE.Vector3().fromArray(s[0]), s[1]);
+  J.nodes.forEach((n, i) => { const m = mesh.get(i); let o;
+    if (m) { const g = new THREE.BufferGeometry(), at = arr(m.corners);
+      for (const A of m.attrs) { const u = arr(A.data), s = A.size, out = new u.constructor(m.count * s); for (let k = 0; k < m.count; k++) { const f = at[k] * s; for (let c = 0; c < s; c++) out[k * s + c] = u[f + c]; } g.setAttribute(A.name, new THREE.BufferAttribute(out, s, A.norm)); }
+      for (const x of m.groups) g.addGroup(x.start, x.count, x.materialIndex); g.setDrawRange(m.draw[0], m.draw[1]); g.name = m.gname; g.userData = m.gud; g.boundingBox = B3(m.gbox); g.boundingSphere = S3(m.gsphere);
+      const mat = m.mats > 1 ? Array.from({ length: m.mats }, () => new THREE.MeshStandardMaterial()) : new THREE.MeshStandardMaterial();
+      o = m.skin ? new THREE.SkinnedMesh(g, mat) : new THREE.Mesh(g, mat); if (o.isSkinnedMesh) { o.boundingBox = B3(m.mbox); o.boundingSphere = S3(m.msphere); } }
+    else o = n.type === 'Bone' ? new THREE.Bone() : n.type === 'Group' ? new THREE.Group() : new THREE.Object3D();
+    o.name = n.name; o.userData = n.ud; o.position.fromArray(n.p); o.scale.fromArray(n.s); o.up.fromArray(n.up);
+    // (set as they were, without one being worked out from the other - the same numbers)
+    [o.quaternion._x, o.quaternion._y, o.quaternion._z, o.quaternion._w] = n.q; [o.rotation._x, o.rotation._y, o.rotation._z, o.rotation._order] = n.r;
+    o.matrix.fromArray(n.m); o.matrixWorld.fromArray(n.mw); o.matrixAutoUpdate = n.mau; o.matrixWorldAutoUpdate = n.mwau; o.matrixWorldNeedsUpdate = n.mwnu;
+    o.visible = n.vis; o.castShadow = n.cs; o.receiveShadow = n.rs; o.frustumCulled = n.fc; o.renderOrder = n.ro; objs.push(o); if (n.parent >= 0) objs[n.parent].add(o); });
+  for (const m of J.meshes) if (m.skin) { const o = objs[m.node]; o.bind(new THREE.Skeleton(m.skin.bones.map(i => objs[i]), m.skin.inv.map(M4)), M4(m.skin.bind)); o.bindMatrixInverse.fromArray(m.skin.bindInv); o.bindMode = m.skin.mode; }
+  const root = objs[0]; root.animations = []; return root; }
+// ---- end of the figur-p.glb reader ----
+async function loadFbx() { const packed = fetch('figur-p.glb' + FIGUR_V).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null), there = packed.then(b => b || exists('figur.fbx' + FIGUR_V));
+  // (everything the start needs asked for at once - the colour picture, the standing, the last figure's hair and clothes -
+  // not one after the other: each waited for the one before, a trip over the net each on the website, 10-12-2026)
+  const mapP = new Promise((ok, bad) => new THREE.TextureLoader().load('figur-farve.jpg' + FIGUR_V, ok, undefined, bad)); mapP.catch(() => {});
+  movePre.staa ??= fetch(`figur-staa.json${FIGUR_V}`).then(r => r.ok ? r.json() : null).catch(() => null);
+  try { const f = JSON.parse(localStorage.getItem(LAST_KEY)) || playerNow().fig; if (f) fetchFigure(basisFigure(f)); else fetchFig(hairNow).catch(() => {}); } catch (e) {}
+  if (!(await there)) return false;
   const kept = keepRead();
   const places = new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = `figur-steder${FIGUR_V.replace(/\D/g, '')}.png`; });
   const loader = new FBXLoader(), load = u => new Promise((ok, bad) => loader.load(u + FIGUR_V, ok, undefined, bad));
-  const fbx = await load('figur.fbx'), map = await new Promise((ok, bad) => new THREE.TextureLoader().load('figur-farve.jpg' + FIGUR_V, ok, undefined, bad));
+  let fbx = null; try { const b = await packed; if (b) fbx = readFigure(b); } catch (e) { console.warn('figur-p.glb:', e.message); }
+  fbx ??= await load('figur.fbx'); const map = await mapP;
   map.colorSpace = THREE.SRGBColorSpace; const coloured = setupTexture(map);
   // (both sides drawn: through the ear's small opening one saw right through the head - the hair on the far side as a
   // dark spike in the ear)
@@ -6464,13 +6597,13 @@ async function loadFbx() { if (!(await exists('figur.fbx' + FIGUR_V))) return fa
 // the whole figure again, is 13-19 MB. Kept on the spot: the hips may go up and down, not off to the side or away)
 const onTheSpot = clip => { const t = clip.tracks.find(tr => tr.name === 'mixamorigHips.position'); if (!t) return clip;
   for (let i = 0; i < t.values.length; i += 3) { t.values[i] = t.values[0]; t.values[i + 2] = t.values[2]; } return clip; };
-const moveLoads = {};
+const moveLoads = {}, movePre = {}; // (movePre: a movement's file asked for early - the standing, at the start)
 function loadMove(id) { return moveLoads[id] ??= (async () => {
   // (asked for before the figure was all there - a game started at once - it failed before it was even kept, and was then
   // kept as failed for good: the figure could not tread water, the user 12-11-2026. Now it waits for the figure)
   for (let k = 0; !mixer && k < 300; k++) await new Promise(r => setTimeout(r, 100));
   // (not fetched - no internet yet - it said nothing and the figure just stood, the user 05-11-2026: now it says so)
-  if (!glbActions[id]) try { glbActions[id] = mixer.clipAction(onTheSpot(THREE.AnimationClip.parse(await (await fetch(`figur-${id}.json${FIGUR_V}`)).json()))); } catch (e) { delete moveLoads[id]; toast(NO_NET); return null; }
+  if (!glbActions[id]) try { const pre = await movePre[id]; delete movePre[id]; glbActions[id] = mixer.clipAction(onTheSpot(THREE.AnimationClip.parse(pre || await (await fetch(`figur-${id}.json${FIGUR_V}`)).json()))); } catch (e) { delete moveLoads[id]; toast(NO_NET); return null; }
   // (measured once the figure is ready to be measured - a movement in before that was never measured, and the kick then never came)
   const measure = () => keepPlaying(() => { if (MOVES.spark.some(m => m[0] === id)) kickSetup(id); lifts[id] = liftCurve(id); });
   if (kick.ready) measure(); else if (id !== 'staa') (kick.later ??= []).push(measure);
@@ -10467,7 +10600,10 @@ loadFbx().then(async ok => { const tag = document.getElementById('tag'); if (!ok
   let first = false; try { first = !localStorage.getItem(LAST_KEY) && !playerNow().fig && !savedFigs().length; } catch (e) { }
   // (the figure's first drawing works out much once - the vest's smoothing, the mouth's parts: a new child got all of it on
   // the tap on Dreng or Pige, seconds of nothing. Done here instead, under the busy star)
-  await wearLast(); if (first) try { redrawBody(); } catch (e) {} ghostOff(); busyOff(); lastOn = true; if (first && !game.on) showWelcome(); setTimeout(figureHand, 2500);
+  await wearLast(); if (first) try { redrawBody(); } catch (e) {} ghostOff(); busyOff(); lastOn = true;
+  // (the website's offline part waits for this before it fetches its 60 MB - it took the line from the figure's own files at
+  // the start, 10-12-2026)
+  window.minimigKlar = true; dispatchEvent(new Event('minimig-klar')); if (first && !game.on) showWelcome(); setTimeout(figureHand, 2500);
   tag.textContent = ''; infoBtn.hidden = false; }).catch(() => { busyOff(); document.getElementById('tag').textContent = tr('Figuren kunne ikke hentes'); }); // (a dropped connection said "Henter figuren" for ever)
 
 // ---- render loop ----
