@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>MiniMig™ – byg og spil i 3D</title>
-<meta name="minimig-version" content="0.27.2">
+<meta name="minimig-version" content="0.27.3">
 <!-- (the number of this version, shown under the i - see VERSIONER.md - raised for each package and each fix put out) -->
 <!-- (the same icon as version 1 on a home screen, under the name MiniMig 2 - the icons lie in the website's billeder/;
      the user, 03-11-2026, sharing version 2 with testers) -->
@@ -5134,8 +5134,10 @@ let sayGen = 0;
 // (the device's voice stopped only when it is talking - the owner 08-12-2026 on the iPad: the name after »Hej! Jeg hedder« was silent;
 // Safari can drop a word said right after a cancel that had nothing to stop)
 function kidHush() { sayGen++; try { if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel(); } catch (e) {} if (clipsOn) { clipsOn.forEach(s => { try { s.stop(); } catch (e) {} }); clipsOn = null; } }
+// (status 0 is fine: in the app Capacitor serves mp3 files without an HTTP status, so every recorded clip fell back to the
+// device voice - TestFlight 25, the owner 12-12-2026; a missing file still fails, as decodeAudioData gets no sound)
 async function kidClips(keys, done, gain = 1) { keys = enKeys(keys); const gen = sayGen, ctx = soundOut(); await ctx.resume(); let out = ctx.destination; if (gain !== 1) { out = ctx.createGain(); out.gain.value = gain; out.connect(ctx.destination); }
-  const bufs = await Promise.all(keys.map(k => { const u = clipUrl(k); if (clipMiss.has(u)) return Promise.reject(new Error(u)); if (!clipBufs.has(u)) { const p = fetch(u).then(r => { if (!r.ok) { if (r.status === 404) clipMiss.add(u); throw new Error(u); } return r.arrayBuffer(); }).then(ab => new Promise((ok, bad) => { const q = ctx.decodeAudioData(ab, ok, bad); if (q?.then) q.then(ok, bad); }));
+  const bufs = await Promise.all(keys.map(k => { const u = clipUrl(k); if (clipMiss.has(u)) return Promise.reject(new Error(u)); if (!clipBufs.has(u)) { const p = fetch(u).then(r => { if (!r.ok && r.status !== 0) { if (r.status === 404) clipMiss.add(u); throw new Error(u); } return r.arrayBuffer(); }).then(ab => new Promise((ok, bad) => { const q = ctx.decodeAudioData(ab, ok, bad); if (q?.then) q.then(ok, bad); }));
     clipBufs.set(u, p); p.catch(() => clipBufs.delete(u)); } return clipBufs.get(u); }));
   if (gen !== sayGen) { done?.(); return; } let at = ctx.currentTime + .05; const list = clipsOn = bufs.map(b => { const s = ctx.createBufferSource(); s.buffer = b; s.connect(out); s.start(at); at += b.duration + .06; return s; });
   list[list.length - 1].onended = () => { if (clipsOn === list) clipsOn = null; done?.(); }; }
@@ -9555,7 +9557,7 @@ function navnFit() { const el = navn.sign, w = el.clientWidth, a = el.firstEleme
 function navnLight(i, all) { navn.sign.querySelectorAll('.navn-l').forEach((b, k) => { b.classList.toggle('on', all || k === i); if (k === i) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); } }); }
 async function navnSpell(quick) { const n = nameInput.value.trim(), t = ++navn.token, cut = navn.cut || 0; soundOut()?.resume();
   // (a tap on a letter of the sign stops only the spelling - the test 03-12-2026: it took the task and the ▶ away with it)
-  if (!n) { showRec('Skriv dit navn først ✏️'); nameInput.classList.remove('nudge'); void nameInput.offsetWidth; nameInput.classList.add('nudge'); kidSay(T('Skriv dit navn, så staver vi det sammen!', "Write your name, and we'll spell it together!")); return; }
+  if (!n) { showRec('Skriv dit navn først ✏️'); nameInput.classList.remove('nudge'); void nameInput.offsetWidth; nameInput.classList.add('nudge'); kidSay(T('Skriv dit navn, så staver vi det sammen!', "Write your name, and we'll spell it together!"), ['navn-skriv-foerst']); return; }
   navnSign(); const chars = [...n]; if (navnCfg().miss || (navnCfg().build && !navnCfg().model)) quick = true;
   for (let i = 0; i < chars.length && !quick; i++) { if (!/\p{L}/u.test(chars[i])) continue; navnLight(i); if ((navn.cut || 0) !== cut) break; await kidSayWait(navnLetter(chars[i]), ['bogstav-' + chars[i].toLowerCase()]); if (t !== navn.token || !game.on) return; if ((navn.cut || 0) !== cut) break; await new Promise(r => setTimeout(r, 140)); }
   navnLight(-1, true); if (glbActions[GAME.cheer]) runAnim(GAME.cheer); navn.wave = 2.6; const own = voiceFor(n);
