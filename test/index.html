@@ -2688,39 +2688,68 @@ function braidsForward(W, n, apart, eyeY, eyeZ) {
 // the frame's top, [out from the middle, over the eyes] in eyes' distances on the head they were made on - what is over it
 // left out: Meshy's head under the sunglasses had blue brows, and they came with the frame)
 const GLASSES_FIT = { 'briller-runde': { lift: .1, temples: true }, 'briller-hjerte': { lift: .1, temples: true }, 'briller-stjerne': { lift: .1, temples: true },
-  'briller-sol': { lift: .1, temples: true, brow: [[0, .185], [.15, .205], [.25, .226], [.35, .236], [.45, .236], [.55, .232], [.65, .226], [.8, .222]] } };
-// (the arms of the glasses lifted over the ears: for each arm, cut across in slices from front to back, the ear's points
-// beside it - as far out as the arm, give or take - must be under its lower edge; how much the arm must go up for that,
-// reached in a straight slope from where the arm leaves the frame to the ear's front, and never less further back.
-// W: the glasses' points where they sit on the head; the ears as they are now - made anew when the ears change, see reglass)
-function templesOverEars(g, W, apart, eyeY, eyes) {
+  'briller-sol': { lift: .1, temples: true, reach: 1.4, brow: [[0, .185], [.15, .205], [.25, .226], [.35, .236], [.45, .236], [.55, .232], [.65, .226], [.8, .222]] } };
+// (the glasses laid on the head - the owner, 13-12-2026, after the first fit: the star glasses were cut off by the face, their
+// points inside the cheeks and the forehead, and the sunglasses' arms went only half way, into the head and short. So:
+// first the whole glasses moved forward till the front is clear of the face (nearly all of it - a few points of the
+// bridge may touch); reach: the arms stretched back to that far behind the eyes, in eyes' distances - the sunglasses'
+// ended in the ear; then each arm, cut across in slices from front to back, moved out to just outside the side of the head
+// (the head without its ear); and last lifted over the ears: the ear's points beside each slice - as
+// far out as the arm, give or take - must be under its lower edge, reached in a straight slope from where the arm leaves
+// the frame to the ear's front, and never less further back. W: the glasses' points where they sit on the head; the ears
+// as they are now - made anew when the ears change, see reglass)
+const headGrids = new WeakMap();
+function headGrid(apart, eyeY, eyes) { const pts = hairBase.whole.pts; let H = headGrids.get(pts); if (H) return H;
+  const mx = (eyes[0].x + eyes[1].x) / 2, ez = (eyes[0].z + eyes[1].z) / 2, C = .05, front = new Map(), side = new Map();
+  for (let j = 0; j < pts.length; j += 6) { const x = (pts[j] - mx) / apart, y = (pts[j + 1] - eyeY) / apart, z = (pts[j + 2] - ez) / apart; if (y < -1.3 || y > 1.6) continue;
+    const kf = Math.round(x / C) + ',' + Math.round(y / C); if (!(front.get(kf) > z)) front.set(kf, z);
+    if (Math.abs(x) > .6 && y > -.68 && y < .44 && z > -1.52 && z < -.54) continue; // (the ear itself left out)
+    const ks = Math.round(y / C) + ',' + Math.round(z / C); if (!(side.get(ks) > Math.abs(x))) side.set(ks, Math.abs(x)); }
+  const sideAt = (y, z) => { const v = side.get(Math.round(y / C) + ',' + Math.round(z / C)); if (v !== undefined) return v;
+    // (over and under the ear: the nearest height of the head's side above or below it)
+    for (let d = 1; d < 12; d++) for (const s of [1, -1]) { const w = side.get(Math.round(y / C + s * d) + ',' + Math.round(z / C)); if (w !== undefined) return w; } return 0; };
+  H = { frontAt: (x, y) => front.get(Math.round(x / C) + ',' + Math.round(y / C)), sideAt }; headGrids.set(pts, H); return H; }
+function templesOverEars(g, W, apart, eyeY, eyes, opts = {}) {
   const mx = (eyes[0].x + eyes[1].x) / 2, ez = (eyes[0].z + eyes[1].z) / 2, idx = g.index.array, used = new Uint8Array(W.length / 3);
   for (let t = 0; t < idx.length; t++) used[idx[t]] = 1;
-  const rel = i => [Math.abs(W[i * 3] - mx) / apart, (W[i * 3 + 1] - eyeY) / apart, (W[i * 3 + 2] - ez) / apart];
+  const rel = i => [Math.abs(W[i * 3] - mx) / apart, (W[i * 3 + 1] - eyeY) / apart, (W[i * 3 + 2] - ez) / apart], H = headGrid(apart, eyeY, eyes);
+  let zFront = -Infinity; for (let i = 0; i < used.length; i++) if (used[i]) zFront = Math.max(zFront, rel(i)[2]);
+  // (forward: by how far the front's points are inside the face - all but the deepest 3 %)
+  { const deep = []; for (let i = 0; i < used.length; i++) { if (!used[i]) continue; const [x, y, z] = rel(i); if (z < zFront - .45 || x > .8) continue; const f = H.frontAt(x * Math.sign(W[i * 3] - mx || 1), y); deep.push(f === undefined ? -1 : f + .02 - z); }
+    deep.sort((p, q) => p - q); const fwd = deep.length ? deep[Math.floor(deep.length * .97)] : 0; if (fwd > 0) { for (let i = 0; i < used.length; i++) W[i * 3 + 2] += fwd * apart; zFront += fwd; } }
+  // (the arm: out to the side, past the nose, and behind the front - which goes back as far as a slice is still tall: the
+  // star glasses' outer points and the hearts' lower halves reach well back from the front, and went up with the arms)
+  const step = .05, cut = () => { const sl = new Map(); for (let i = 0; i < used.length; i++) { if (!used[i]) continue; const [x, y, z] = rel(i); if (x < .45) continue;
+    const k = Math.round(z / step), S = sl.get(k) || { y: Infinity, y1: -Infinity, x0: Infinity, x1: -Infinity, out: 0 }; S.y = Math.min(S.y, y); S.y1 = Math.max(S.y1, y); S.x0 = Math.min(S.x0, x); S.x1 = Math.max(S.x1, x); sl.set(k, S); } return sl; };
+  let slices = cut(), hinge = zFront - .35; for (const [k, S] of slices) if (k * step > -.6 && S.y1 - S.y > .3) hinge = Math.min(hinge, k * step - step);
+  const arm = i => { const [x, , z] = rel(i); return z < hinge && x >= .45; };
+  // (reach: the arms stretched back, each point as far behind the frame as before times the same)
+  if (opts.reach) { let zEnd = 0; for (let i = 0; i < used.length; i++) if (used[i] && arm(i)) zEnd = Math.min(zEnd, rel(i)[2]);
+    if (zEnd > -opts.reach && zEnd < hinge) { const k = (hinge + opts.reach) / (hinge - zEnd); for (let i = 0; i < used.length; i++) if (used[i] && arm(i)) W[i * 3 + 2] = ez + (hinge - (hinge - rel(i)[2]) * k) * apart; } }
+  // (out: each slice moved out as one piece till it is outside the head, with a little room - from where it leaves the frame)
+  slices = cut(); for (const k of [...slices.keys()]) if (k * step >= hinge) slices.delete(k);
+  for (let i = 0; i < used.length; i++) { if (!used[i] || !arm(i)) continue; const [x, y, z] = rel(i), S = slices.get(Math.round(z / step)); if (S) S.out = Math.max(S.out, H.sideAt(y, z) + .02 - x); }
+  const outAt = z => { const u = z / step, k0 = Math.floor(u), t = u - k0, o = k => Math.max(...[-1, 0, 1].map(d => slices.get(k + d)?.out || 0)); return (o(k0) * (1 - t) + o(k0 + 1) * t) * Math.min(1, (hinge - z) / .15); };
+  for (let i = 0; i < used.length; i++) { if (!used[i] || !arm(i)) continue; const s = Math.sign(W[i * 3] - mx) || 1; W[i * 3] += s * outAt(rel(i)[2]) * apart; }
   // (the ears' points, out from the middle, up and back as the glasses' are; without the ears measured yet, a natural ear)
   const ear = [], v = new THREE.Vector3();
   if (earData) for (const s of [-1, 1]) { const P = earData.sides[s]?.part?.geometry?.attributes.position; if (!P) continue;
     for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(earData.M); ear.push([Math.abs(v.x - mx) / apart, (v.y - eyeY) / apart, (v.z - ez) / apart]); } }
   if (!ear.length) for (let z = -1.05; z <= -.65; z += .05) for (let x = .7; x <= 1.2; x += .1) ear.push([x, .2, z]);
-  let zFront = -Infinity; for (let i = 0; i < used.length; i++) if (used[i]) zFront = Math.max(zFront, rel(i)[2]);
-  // (the arm: out to the side, past the nose, and behind the front - which goes back as far as a slice is still tall: the
-  // star glasses' outer points and the hearts' lower halves reach well back from the front, and went up with the arms)
-  const step = .05, slices = new Map();
-  for (let i = 0; i < used.length; i++) { if (!used[i]) continue; const [x, y, z] = rel(i); if (x < .45) continue;
-    const k = Math.round(z / step), S = slices.get(k) || { y: Infinity, y1: -Infinity, x0: Infinity, x1: -Infinity }; S.y = Math.min(S.y, y); S.y1 = Math.max(S.y1, y); S.x0 = Math.min(S.x0, x); S.x1 = Math.max(S.x1, x); slices.set(k, S); }
-  let hinge = zFront - .35; for (const [k, S] of slices) if (k * step > -.6 && S.y1 - S.y > .3) hinge = Math.min(hinge, k * step - step);
-  for (const k of [...slices.keys()]) if (k * step >= hinge) slices.delete(k);
+  slices = cut(); for (const k of [...slices.keys()]) if (k * step >= hinge) slices.delete(k);
   // (each slice lifted as much as it needs, and never less than the slices in front of it - the sunglasses' short arms bend
   // down at their ends, in the ear: lifted as one piece by what the end needed, the arm stood up steeply from the frame)
-  const keys = [...slices.keys()].sort((p, q) => q - p), need = new Map(); let kEar = null, most = 0;
+  const keys = [...slices.keys()].sort((p, q) => q - p), need = new Map(); let kEar = null, kBack = null, most = 0;
   for (const k of keys) { const S = slices.get(k), z = k * step; let n = 0;
     for (const [x, y, ze] of ear) if (Math.abs(ze - z) < .06 && x > S.x0 - .12 && x < S.x1 + .12) n = Math.max(n, y + .05 - S.y);
-    if (n > 0 && kEar === null) kEar = k; most = Math.max(most, n); need.set(k, most); }
+    if (n > 0 && kEar === null) kEar = k; if (n > 0) kBack = k; most = Math.max(most, n); need.set(k, most); }
   if (kEar === null) return;
   const lo = keys.at(-1), F = k => { k = Math.max(lo, Math.min(kEar, k)); while (!need.has(k) && k < kEar) k++; return need.get(k); }, zEar = kEar * step, run = Math.max(.2, hinge - zEar);
   // (in front of the ear a straight slope up from where the arm leaves the frame - curved, it showed as a hook from the front)
-  for (let i = 0; i < used.length; i++) { if (!used[i]) continue; const [x, , z] = rel(i); if (z >= hinge || x < .45) continue;
+  for (let i = 0; i < used.length; i++) { if (!used[i] || !arm(i)) continue; const z = rel(i)[2];
     let up; if (z > zEar) up = F(kEar) * Math.min(1, (hinge - z) / run); else { const u = z / step, k0 = Math.floor(u), t = u - k0; up = F(k0) * (1 - t) + F(k0 + 1) * t; }
+    // (behind the ear the arm comes down again a little, round the back of it - kept up, its end pointed up in the air)
+    const behind = kBack * step - .1 - z; if (behind > 0) up *= 1 - .6 * Math.min(1, behind / .35);
     W[i * 3 + 1] += up * apart; } }
 // (the glasses made anew for the ears now on: their arms go over them)
 function reglass() { const G = GARMENTS.glasses; let had = false;
@@ -3024,7 +3053,7 @@ async function loadHair(name, list = hairTexs, colourPart = 'hair', extra = {}) 
     for (let t = 0; t < idx.length; t += 3) if (!(out(idx[t]) && out(idx[t + 1]) && out(idx[t + 2]))) keep.push(idx[t], idx[t + 1], idx[t + 2]); g.setIndex(keep); }
   const bend = opts.braids ? braidsForward(W, n, apart, eyeY, (mine[0].z + mine[1].z) / 2) : null;
   const earLines = opts.snug || opts.ears ? hugHead(W, n, opts, apart, eyeY, mine) : []; hairOverEar(g, W, earLines);
-  if (opts.temples) templesOverEars(g, W, apart, eyeY, mine);
+  if (opts.temples) templesOverEars(g, W, apart, eyeY, mine, opts);
   for (let i = 0; i < n; i++) { p.fromArray(W, i * 3); const w = weight[i];
     p.addScaledVector(shift[p.x < 0 ? 0 : 1], Math.min(1, 6 * (1 - w)));
     a.copy(p).applyMatrix4(hairBase.headBack); b.copy(p).applyMatrix4(hairBase.chestBack); a.lerp(b, 1 - w); pos.setXYZ(i, a.x, a.y, a.z);
@@ -10765,6 +10794,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; let patY = 0; try { patY = patTick(dt); } catch (e) { console.error(e); } glb && (glb.rotation.y = spinAngle + patY);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } try { patArm(); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); qualTick(dt); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.27.3 (12cac4c)</div>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.27.3 (f0cbe66)</div>
 </body>
 </html>
