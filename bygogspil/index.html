@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>MiniMig™ – byg og spil i 3D</title>
-<meta name="minimig-version" content="0.27.3">
+<meta name="minimig-version" content="0.27.4">
 <!-- (the number of this version, shown under the i - see VERSIONER.md - raised for each package and each fix put out) -->
 <!-- (the same icon as version 1 on a home screen, under the name MiniMig 2 - the icons lie in the website's billeder/;
      the user, 03-11-2026, sharing version 2 with testers) -->
@@ -2694,12 +2694,87 @@ function braidsForward(W, n, apart, eyeY, eyeZ) {
     for (const i of idx) { const y = W[i * 3 + 1], u = (y - bottom) / slice - .5, k0 = Math.min(m - 1, Math.max(0, Math.floor(u))), k1 = Math.min(m - 1, k0 + 1), t = Math.min(1, Math.max(0, u - k0));
       W[i * 3 + 2] -= smooth[k0] * (1 - t) + smooth[k1] * t; } }
   return { part, turns }; }
+// (the glasses' fit - the owner, 13-12-2026: all of them a little higher on the bridge of the nose, closer to the brows;
+// their arms over the ears, not through them; and the sunglasses without the second pair of brows they had come with.
+// lift: up, in eyes' distances; temples: the arms lifted over the ears now on, see templesOverEars; brow: the line over
+// the frame's top, [out from the middle, over the eyes] in eyes' distances on the head they were made on - what is over it
+// left out: Meshy's head under the sunglasses had blue brows, and they came with the frame)
+const GLASSES_FIT = { 'briller-runde': { lift: .1, temples: true }, 'briller-hjerte': { lift: .1, temples: true }, 'briller-stjerne': { lift: .1, temples: true },
+  'briller-sol': { lift: .1, temples: true, reach: 1.4, brow: [[0, .185], [.15, .205], [.25, .226], [.35, .236], [.45, .236], [.55, .232], [.65, .226], [.8, .222]] } };
+// (the glasses laid on the head - the owner, 13-12-2026, after the first fit: the star glasses were cut off by the face, their
+// points inside the cheeks and the forehead, and the sunglasses' arms went only half way, into the head and short. So:
+// first the whole glasses moved forward till the front is clear of the face (nearly all of it - a few points of the
+// bridge may touch); reach: the arms stretched back to that far behind the eyes, in eyes' distances - the sunglasses'
+// ended in the ear; then each arm, cut across in slices from front to back, moved out to just outside the side of the head
+// (the head without its ear); and last lifted over the ears: the ear's points beside each slice - as
+// far out as the arm, give or take - must be under its lower edge, reached in a straight slope from where the arm leaves
+// the frame to the ear's front, and never less further back. W: the glasses' points where they sit on the head; the ears
+// as they are now - made anew when the ears change, see reglass)
+const headGrids = new WeakMap();
+function headGrid(apart, eyeY, eyes) { const pts = hairBase.whole.pts; let H = headGrids.get(pts); if (H) return H;
+  const mx = (eyes[0].x + eyes[1].x) / 2, ez = (eyes[0].z + eyes[1].z) / 2, C = .05, front = new Map(), side = new Map();
+  for (let j = 0; j < pts.length; j += 6) { const x = (pts[j] - mx) / apart, y = (pts[j + 1] - eyeY) / apart, z = (pts[j + 2] - ez) / apart; if (y < -1.3 || y > 1.6) continue;
+    const kf = Math.round(x / C) + ',' + Math.round(y / C); if (!(front.get(kf) > z)) front.set(kf, z);
+    if (Math.abs(x) > .6 && y > -.68 && y < .44 && z > -1.52 && z < -.54) continue; // (the ear itself left out)
+    const ks = Math.round(y / C) + ',' + Math.round(z / C); if (!(side.get(ks) > Math.abs(x))) side.set(ks, Math.abs(x)); }
+  const sideAt = (y, z) => { const v = side.get(Math.round(y / C) + ',' + Math.round(z / C)); if (v !== undefined) return v;
+    // (over and under the ear: the nearest height of the head's side above or below it)
+    for (let d = 1; d < 12; d++) for (const s of [1, -1]) { const w = side.get(Math.round(y / C + s * d) + ',' + Math.round(z / C)); if (w !== undefined) return w; } return 0; };
+  H = { frontAt: (x, y) => front.get(Math.round(x / C) + ',' + Math.round(y / C)), sideAt }; headGrids.set(pts, H); return H; }
+function templesOverEars(g, W, apart, eyeY, eyes, opts = {}) {
+  const mx = (eyes[0].x + eyes[1].x) / 2, ez = (eyes[0].z + eyes[1].z) / 2, idx = g.index.array, used = new Uint8Array(W.length / 3);
+  for (let t = 0; t < idx.length; t++) used[idx[t]] = 1;
+  const rel = i => [Math.abs(W[i * 3] - mx) / apart, (W[i * 3 + 1] - eyeY) / apart, (W[i * 3 + 2] - ez) / apart], H = headGrid(apart, eyeY, eyes);
+  let zFront = -Infinity; for (let i = 0; i < used.length; i++) if (used[i]) zFront = Math.max(zFront, rel(i)[2]);
+  // (forward: by how far the front's points are inside the face - all but the deepest 3 %)
+  { const deep = []; for (let i = 0; i < used.length; i++) { if (!used[i]) continue; const [x, y, z] = rel(i); if (z < zFront - .45 || x > .8) continue; const f = H.frontAt(x * Math.sign(W[i * 3] - mx || 1), y); deep.push(f === undefined ? -1 : f + .02 - z); }
+    deep.sort((p, q) => p - q); const fwd = deep.length ? deep[Math.floor(deep.length * .97)] : 0; if (fwd > 0) { for (let i = 0; i < used.length; i++) W[i * 3 + 2] += fwd * apart; zFront += fwd; } }
+  // (the arm: out to the side, past the nose, and behind the front - which goes back as far as a slice is still tall: the
+  // star glasses' outer points and the hearts' lower halves reach well back from the front, and went up with the arms)
+  const step = .05, cut = () => { const sl = new Map(); for (let i = 0; i < used.length; i++) { if (!used[i]) continue; const [x, y, z] = rel(i); if (x < .45) continue;
+    const k = Math.round(z / step), S = sl.get(k) || { y: Infinity, y1: -Infinity, x0: Infinity, x1: -Infinity, out: 0 }; S.y = Math.min(S.y, y); S.y1 = Math.max(S.y1, y); S.x0 = Math.min(S.x0, x); S.x1 = Math.max(S.x1, x); sl.set(k, S); } return sl; };
+  let slices = cut(), hinge = zFront - .35; for (const [k, S] of slices) if (k * step > -.6 && S.y1 - S.y > .3) hinge = Math.min(hinge, k * step - step);
+  const arm = i => { const [x, , z] = rel(i); return z < hinge && x >= .45; };
+  // (reach: the arms stretched back, each point as far behind the frame as before times the same)
+  if (opts.reach) { let zEnd = 0; for (let i = 0; i < used.length; i++) if (used[i] && arm(i)) zEnd = Math.min(zEnd, rel(i)[2]);
+    if (zEnd > -opts.reach && zEnd < hinge) { const k = (hinge + opts.reach) / (hinge - zEnd); for (let i = 0; i < used.length; i++) if (used[i] && arm(i)) W[i * 3 + 2] = ez + (hinge - (hinge - rel(i)[2]) * k) * apart; } }
+  // (out: each slice moved out as one piece till it is outside the head, with a little room - from where it leaves the frame)
+  slices = cut(); for (const k of [...slices.keys()]) if (k * step >= hinge) slices.delete(k);
+  for (let i = 0; i < used.length; i++) { if (!used[i] || !arm(i)) continue; const [x, y, z] = rel(i), S = slices.get(Math.round(z / step)); if (S) S.out = Math.max(S.out, H.sideAt(y, z) + .02 - x); }
+  const outAt = z => { const u = z / step, k0 = Math.floor(u), t = u - k0, o = k => Math.max(...[-1, 0, 1].map(d => slices.get(k + d)?.out || 0)); return (o(k0) * (1 - t) + o(k0 + 1) * t) * Math.min(1, (hinge - z) / .15); };
+  for (let i = 0; i < used.length; i++) { if (!used[i] || !arm(i)) continue; const s = Math.sign(W[i * 3] - mx) || 1; W[i * 3] += s * outAt(rel(i)[2]) * apart; }
+  // (the ears' points, out from the middle, up and back as the glasses' are; without the ears measured yet, a natural ear)
+  const ear = [], v = new THREE.Vector3();
+  if (earData) for (const s of [-1, 1]) { const P = earData.sides[s]?.part?.geometry?.attributes.position; if (!P) continue;
+    for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(earData.M); ear.push([Math.abs(v.x - mx) / apart, (v.y - eyeY) / apart, (v.z - ez) / apart]); } }
+  if (!ear.length) for (let z = -1.05; z <= -.65; z += .05) for (let x = .7; x <= 1.2; x += .1) ear.push([x, .2, z]);
+  slices = cut(); for (const k of [...slices.keys()]) if (k * step >= hinge) slices.delete(k);
+  // (each slice lifted as much as it needs, and never less than the slices in front of it - the sunglasses' short arms bend
+  // down at their ends, in the ear: lifted as one piece by what the end needed, the arm stood up steeply from the frame)
+  const keys = [...slices.keys()].sort((p, q) => q - p), need = new Map(); let kEar = null, kBack = null, most = 0;
+  for (const k of keys) { const S = slices.get(k), z = k * step; let n = 0;
+    for (const [x, y, ze] of ear) if (Math.abs(ze - z) < .06 && x > S.x0 - .12 && x < S.x1 + .12) n = Math.max(n, y + .05 - S.y);
+    if (n > 0 && kEar === null) kEar = k; if (n > 0) kBack = k; most = Math.max(most, n); need.set(k, most); }
+  if (kEar === null) return;
+  const lo = keys.at(-1), F = k => { k = Math.max(lo, Math.min(kEar, k)); while (!need.has(k) && k < kEar) k++; return need.get(k); }, zEar = kEar * step, run = Math.max(.2, hinge - zEar);
+  // (in front of the ear a straight slope up from where the arm leaves the frame - curved, it showed as a hook from the front)
+  for (let i = 0; i < used.length; i++) { if (!used[i] || !arm(i)) continue; const z = rel(i)[2];
+    let up; if (z > zEar) up = F(kEar) * Math.min(1, (hinge - z) / run); else { const u = z / step, k0 = Math.floor(u), t = u - k0; up = F(k0) * (1 - t) + F(k0 + 1) * t; }
+    // (behind the ear the arm comes down again a little, round the back of it - kept up, its end pointed up in the air)
+    const behind = kBack * step - .1 - z; if (behind > 0) up *= 1 - .6 * Math.min(1, behind / .35);
+    W[i * 3 + 1] += up * apart; } }
+// (the glasses made anew for the ears now on: their arms go over them)
+function reglass() { const G = GARMENTS.glasses; let had = false;
+  for (const [n] of G.items) if (GLASSES_FIT[n]?.temples && (G.meshes[n] || G.loading[n])) { const m = G.meshes[n];
+    if (m) { const map = (Array.isArray(m.material) ? m.material[0] : m.material).map, i = G.texs.findIndex(t => t.texture === map); if (i >= 0) G.texs.splice(i, 1); m.parent?.remove(m); m.geometry?.dispose(); had = true; }
+    delete G.meshes[n]; delete G.loading[n]; }
+  if (had && GLASSES_FIT[G.now]?.temples) setGarment('glasses', G.now); }
 // (glasses: pale - Meshy's paler blue, the whole head the sunglasses were made on, below that strength of colour,
 // left out; lens - the glass, told from the frame by its place: seen from the front, further than lens eyes'
 // distances in from the outline of the glasses' front - drawn last, in a see-through material of its own: the star
 // glasses were solid stars that could not be seen through)
 function glassesParts(g, img, eyes, opts) {
-  if (!opts.pale && !opts.lens) return 0;
+  if (!opts.pale && !opts.lens && !opts.brow) return 0;
   const P = g.attributes.position, uv = g.attributes.uv, idx = Array.from(g.index.array), apart = eyes[0].distanceTo(eyes[1]);
   let tris = []; for (let t = 0; t < idx.length; t += 3) tris.push(t);
   if (opts.pale) { const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height; const c2 = cv.getContext('2d'); c2.drawImage(img, 0, 0);
@@ -2714,6 +2789,10 @@ function glassesParts(g, img, eyes, opts) {
     for (const t of tris) { const a = find(idx[t]); par[find(idx[t + 1])] = a; par[find(idx[t + 2])] = a; }
     const size = new Map(); for (const t of tris) { const r = find(idx[t]); size.set(r, (size.get(r) || 0) + 1); }
     tris = tris.filter(t => size.get(find(idx[t])) > .01 * tris.length); }
+  // (brow: what is over the frame's top left out - the sunglasses' second pair of brows, see GLASSES_FIT)
+  if (opts.brow) { const mx = (eyes[0].x + eyes[1].x) / 2, my = (eyes[0].y + eyes[1].y) / 2, B = opts.brow;
+    const top = x => { if (x <= B[0][0]) return B[0][1]; for (let k = 1; k < B.length; k++) if (x <= B[k][0]) return B[k - 1][1] + (B[k][1] - B[k - 1][1]) * (x - B[k - 1][0]) / (B[k][0] - B[k - 1][0]); return B.at(-1)[1]; };
+    tris = tris.filter(t => { let x = 0, y = 0; for (let k = 0; k < 3; k++) { x += P.getX(idx[t + k]) / 3; y += P.getY(idx[t + k]) / 3; } return (y - my) / apart <= top(Math.abs(x - mx) / apart); }); }
   let lens = [];
   if (opts.lens) { const C = t => [0, 1, 2].map(e => (P.getComponent(idx[t], e) + P.getComponent(idx[t + 1], e) + P.getComponent(idx[t + 2], e)) / 3);
     // (the front: what is within a third of the eyes' distance of the frontmost part - not the arms going back)
@@ -2940,7 +3019,7 @@ function fetchFigure(f) { try { if (f.hair && !hairMeshes[f.hair]) fetchFig(f.ha
   for (const [p, n] of Object.entries(f.wear || {})) { const G = GARMENTS[p], o = n && G?.items.find(i => i[0] === n)?.[2] || {};
     if (!n || !G || G.meshes[n] || G.loading[n] || o.nisse || o.gevir || o.pack || o.skimask || o.helmet || o.made || o.scarf || o.beanie) continue; fetchFig(o.file || n).catch(() => {}); } } catch (e) {} }
 async function loadHair(name, list = hairTexs, colourPart = 'hair', extra = {}) {
-  const opts = HAIRS.find(h => h[0] === name)?.[2] || extra;
+  const opts = { ...(HAIRS.find(h => h[0] === name)?.[2] || extra), ...GLASSES_FIT[name] };
   if (!hairBase) return null; const got = await fetchFig(name); if (!got) return null; const [d, img] = got;
   const mine = hairBase.eyes, theirs = d.eyes.map(e => new THREE.Vector3(...e)), scale = mine[0].distanceTo(mine[1]) / theirs[0].distanceTo(theirs[1]) * (opts.grow || 1);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(d.position, 3));
@@ -2986,6 +3065,7 @@ async function loadHair(name, list = hairTexs, colourPart = 'hair', extra = {}) 
     for (let t = 0; t < idx.length; t += 3) if (!(out(idx[t]) && out(idx[t + 1]) && out(idx[t + 2]))) keep.push(idx[t], idx[t + 1], idx[t + 2]); g.setIndex(keep); }
   const bend = opts.braids ? braidsForward(W, n, apart, eyeY, (mine[0].z + mine[1].z) / 2) : null;
   const earLines = opts.snug || opts.ears ? hugHead(W, n, opts, apart, eyeY, mine) : []; hairOverEar(g, W, earLines);
+  if (opts.temples) templesOverEars(g, W, apart, eyeY, mine, opts);
   for (let i = 0; i < n; i++) { p.fromArray(W, i * 3); const w = weight[i];
     p.addScaledVector(shift[p.x < 0 ? 0 : 1], Math.min(1, 6 * (1 - w)));
     a.copy(p).applyMatrix4(hairBase.headBack); b.copy(p).applyMatrix4(hairBase.chestBack); a.lerp(b, 1 - w); pos.setXYZ(i, a.x, a.y, a.z);
@@ -5434,7 +5514,7 @@ function runScene(dt) { const g = bgGeo; if (!game.on || !g || !bgNear.classList
 const EARS = [['oerer-naturlig', 'Naturlige', { s: .8 }], ['oerer-smaa', 'Små', { s: .74 }], ['oerer-store', 'Store', { s: 1.1 }], ['oerer-udstaaende', 'Udstående', { s: .86, out: .8 }], ['oerer-alfe', 'Alfeører', { s: .86, elf: 1 }]];
 const EARRINGS = [['', 'Ingen'], ['oerering-perler', 'Perler'], ['oerering-ringe', 'Guldringe'], ['oerering-stjerner', 'Stjerner'], ['oerering-hjerter', 'Hjerter']];
 let earsNow = 'oerer-naturlig', earringsNow = '', earData = null; const earrings = {};
-function setEars(name) { earsNow = EARS.some(e => e[0] === name) ? name : 'oerer-naturlig'; shapeEars(); setEarrings(earringsNow); renderStyles(); }
+function setEars(name) { const was = earsNow; earsNow = EARS.some(e => e[0] === name) ? name : 'oerer-naturlig'; shapeEars(); setEarrings(earringsNow); if (earsNow !== was) reglass(); renderStyles(); }
 function setupEars() { const hb = hairBase, { pts, inv } = hb.whole, [L, R] = hb.eyes, a = L.distanceTo(R), ey = (L.y + R.y) / 2, mx = (L.x + R.x) / 2, ez = (L.z + R.z) / 2;
   const geo = hb.body.geometry, A = geo.attributes.position, N = geo.attributes.normal, sides = {};
   for (const s of [-1, 1]) { const idx = [], w = [];
@@ -8326,15 +8406,15 @@ function islandBuild() { if (il.world) return; const w = il.world = new THREE.Gr
     const top = new THREE.Group(); top.position.set(.43, h, 0); p.add(top);
     for (let k = 0; k < 7; k++) { const g = new THREE.Group(); g.rotation.y = k / 7 * Math.PI * 2; top.add(g); const leaf = ilMesh(new THREE.ConeGeometry(.22, 1.6, 6), ilM('#3E9A3A', .7), .7, -.1, 0, g); leaf.scale.set(1, 1, .25); leaf.rotation.z = -1.9; }
     for (let k = 0; k < 3; k++) ilMesh(new THREE.SphereGeometry(.11, 12, 10), ilM('#7A4A22', .6), Math.cos(k * 2.1) * .12, -.12, Math.sin(k * 2.1) * .12, top);
-    propInto(p, 'oe-palme.glb', h * .9); il.blocks.push([x, z, .4]); };
+    propInto(p, 'oe-palme.glb', h * .9); il.blocks.push([x, z, .4, p]); };
   palm(-2.8, -2.4, 3.4, .3); palm(3, -3.2, 3.8, 2); palm(-4.4, 2, 3, 4); palm(3.8, 2.6, 3.2, 1); palm(.4, -5, 3.6, 5);
-  for (const [x, z, s] of [[-5.2, -2, .5], [5.4, -.5, .4], [1.8, 5.2, .55], [-2.2, 5, .35], [-4.6, 3.4, .3]]) { const rg = new THREE.Group(); rg.position.set(x, 0, z); rg.rotation.y = x * 2; w.add(rg); const r = ilMesh(new THREE.DodecahedronGeometry(s, 0), ilM('#9A97A8', .9), 0, s * .5, 0, rg); r.scale.y = .7; r.rotation.set(x, z, 0); propInto(rg, 'oe-sten.glb', s * 2.6, 0, undefined, 'w'); il.blocks.push([x, z, s + .25]); }
+  for (const [x, z, s] of [[-5.2, -2, .5], [5.4, -.5, .4], [1.8, 5.2, .55], [-2.2, 5, .35], [-4.6, 3.4, .3]]) { const rg = new THREE.Group(); rg.position.set(x, 0, z); rg.rotation.y = x * 2; w.add(rg); const r = ilMesh(new THREE.DodecahedronGeometry(s, 0), ilM('#9A97A8', .9), 0, s * .5, 0, rg); r.scale.y = .7; r.rotation.set(x, z, 0); propInto(rg, 'oe-sten.glb', s * 2.6, 0, undefined, 'w'); il.blocks.push([x, z, s + .25, rg]); }
   // (shells and a starfish here and there on the sand, only to look at)
   for (const [x, z, t] of [[-5.6, .6, 1], [4.9, 3.4, 3], [-.4, 5.8, 5], [5.7, -2.6, 2]]) { const mg = new THREE.Group(); mg.position.set(x, 0, z); mg.rotation.y = t; w.add(mg); propInto(mg, 'oe-musling.glb', .8, 0, [], 'w'); }
-  for (const [x, z] of [[-1.6, -3.6], [4.2, .6], [-3.6, -.3], [1.5, 3.2]]) { const bg = new THREE.Group(); bg.position.set(x, 0, z); bg.rotation.y = x; w.add(bg); il.bushes.push(bg); ilMesh(new THREE.SphereGeometry(.55, 16, 12), ilM('#4FAE45', .85), 0, .35, 0, bg).scale.y = .75; il.blocks.push([x, z, .7]);
+  for (const [x, z] of [[-1.6, -3.6], [4.2, .6], [-3.6, -.3], [1.5, 3.2]]) { const bg = new THREE.Group(); bg.position.set(x, 0, z); bg.rotation.y = x; w.add(bg); il.bushes.push(bg); ilMesh(new THREE.SphereGeometry(.55, 16, 12), ilM('#4FAE45', .85), 0, .35, 0, bg).scale.y = .75; il.blocks.push([x, z, .7, bg]);
     for (let k = 0; k < 4; k++) ilMesh(new THREE.SphereGeometry(.07, 8, 6), ilM('#E8384F', .4), Math.cos(k * 1.7) * .45, .5 + (k % 2) * .12, Math.sin(k * 1.7) * .45, bg, false); propInto(bg, 'oe-busk.glb', 1.45, 0, undefined, 'w'); }
   // (the parrot on a stump by the middle: red, wings blue and yellow, a bobbing head)
-  { const sg = new THREE.Group(); sg.position.set(-1.4, 0, -1.2); w.add(sg); ilMesh(new THREE.CylinderGeometry(.28, .34, .55, 14), ilM('#8A5A2E'), 0, .27, 0, sg); propInto(sg, 'oe-stub.glb', .58); } il.blocks.push([-1.4, -1.2, .6], [2.4, -1.6, .75]); const pr = il.parrot = new THREE.Group(); pr.position.set(-1.4, .55, -1.2); w.add(pr);
+  { const sg = new THREE.Group(); sg.position.set(-1.4, 0, -1.2); w.add(sg); ilMesh(new THREE.CylinderGeometry(.28, .34, .55, 14), ilM('#8A5A2E'), 0, .27, 0, sg); propInto(sg, 'oe-stub.glb', .58); il.blocks.push([-1.4, -1.2, .6, sg]); } il.blocks.push([2.4, -1.6, .75]); const pr = il.parrot = new THREE.Group(); pr.position.set(-1.4, .55, -1.2); w.add(pr);
   ilMesh(new THREE.SphereGeometry(.17, 16, 12), ilM('#E8384F', .5), 0, .2, 0, pr).scale.set(1, 1.35, 1);
   il.parrotHead = ilMesh(new THREE.SphereGeometry(.12, 16, 12), ilM('#E8384F', .5), 0, .47, .03, pr);
   ilMesh(new THREE.ConeGeometry(.04, .11, 10), ilM('#FFC233', .4), 0, -.02, .13, il.parrotHead).rotation.x = Math.PI / 2 + .5;
@@ -8372,7 +8452,7 @@ function shell() { const g = new THREE.Group();
   for (const s of [-1, 1]) ilMesh(new THREE.BoxGeometry(.06, .04, .03), ilM('#FF8FB8', .4, '#A0304F'), s * .04, -.1, .015, body, false);
   const ring = ilMesh(new THREE.RingGeometry(.22, .3, 24), new THREE.MeshBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: .75 }), 0, .02, 0, g, false); ring.rotation.x = -Math.PI / 2; g.userData.ring = ring; g.scale.setScalar(1.6); il.world.add(g); return g; }
 // (shells laid out where the figure can walk: on the island, not too near the middle nor each other)
-function islandShells() { for (const s of il.shells) il.world.remove(s); il.shells = []; il.found = 0; il.need = ISLAND.shells[game.level] || 3;
+function islandShells() { ilFit(); for (const s of il.shells) il.world.remove(s); il.shells = []; il.found = 0; il.need = ISLAND.shells[game.level] || 3;
   for (let k = 0; k < il.need; k++) { let x, z, tries = 0; do { const a = Math.random() * Math.PI * 2, d = 2 + Math.random() * (ISLAND.r - 2.8); x = Math.cos(a) * d; z = Math.sin(a) * d; tries++; }
     while (tries < 60 && (il.shells.some(s => Math.hypot(s.position.x - x, s.position.z - z) < 1.8) || il.blocks.some(([bx, bz, br]) => Math.hypot(x - bx, z - bz) < br + .5) || Math.hypot(x - il.rig.position.x, z - il.rig.position.z) < 1.5));
     const s = shell(); s.position.set(x, 0, z); s.userData.t = Math.random() * 6; il.shells.push(s); }
@@ -8407,15 +8487,53 @@ const ilRay = new THREE.Raycaster(), ilAt = new THREE.Vector2(), ilPlane = new T
 function islandTap(e) { const r = renderer.domElement.getBoundingClientRect(); ilAt.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ilRay.setFromCamera(ilAt, camera);
   if (!ilRay.ray.intersectPlane(ilPlane, ilHit)) return; const d = Math.hypot(ilHit.x, ilHit.z), max = ISLAND.r - .5; if (d > max + 1.5) return; // (the sea: nothing)
   // (not while it bends for a shell or opens the chest - that is over in a moment)
-  if (il.phase && il.phase !== 'look') return; if (d > max) ilHit.multiplyScalar(max / d); il.target = ilHit.clone(); game.hint = 0; il.idle = 0;
+  if (il.phase && il.phase !== 'look') return; if (d > max) ilHit.multiplyScalar(max / d); game.hint = 0; il.idle = 0;
+  // (a finger moved: the way worked out again only when it has gone a bit further)
+  if (il.goal && il.target && il.goal.distanceTo(ilHit) < .25) return; ilGo(ilHit);
   if (il.phase) il.phase = ''; ilWalk(); }
+// (going round what stands in the way - Jan 13-12-2026: with a palm between the figure and a shell it walked straight
+// through the palm. The way is worked out once, when tapped: straight on if nothing is in the way, else the shortest way
+// by points just outside the palms, rocks, bushes, stump and chest (eight round each, none in the sea) - looked for from
+// the nearest first (A*), so a tap costs a little and a frame nothing; walking goes from point to point to the goal)
+const IL_ROUND = .28, IL_EDGE = ISLAND.r - .5;
+function ilClear(ax, az, bx, bz) { const vx = bx - ax, vz = bz - az, vv = vx * vx + vz * vz || 1e-9;
+  for (const [ox, oz, rr] of il.blocks) { const t = Math.max(0, Math.min(1, ((ox - ax) * vx + (oz - az) * vz) / vv)), ex = ax + vx * t - ox, ez = az + vz * t - oz; if (ex * ex + ez * ez < (rr - .03) * (rr - .03)) return false; }
+  return true; }
+// (a point inside something is put just outside it - a tap on a palm walks to the palm)
+// (on the side it was tapped, or - tapped right in the middle - on the side towards the figure)
+function ilOut(x, z) { const p = il.rig.position; for (let k = 0; k < 3; k++) { let moved = false; for (const [ox, oz, rr] of il.blocks) { let ex = x - ox, ez = z - oz, e = Math.hypot(ex, ez); if (e >= rr) continue;
+      if (e < .05) { ex = p.x - ox; ez = p.z - oz; e = Math.hypot(ex, ez); if (e < .05) { ex = 0; ez = 1; e = 1; } } x = ox + ex / e * (rr + .02); z = oz + ez / e * (rr + .02); moved = true; } if (!moved) break; }
+  return [x, z]; }
+// (each palm, rock, bush and the stump measured once its model from Meshy is there: its foot - the part up to a metre,
+// where the figure would touch it - taken as it stands, and the figure's own half width (.2) round it. The palms' trunks
+// stood a little beside the middle the old rings were round, and were thicker - so the figure went through them)
+const ilV = new THREE.Vector3();
+function ilFit() { for (const b of il.blocks) { const g = b[3]; if (!g || b.fit) continue; const m = g.children.find(o => o.isMesh && o.material.map); if (!m) continue;
+    g.updateMatrixWorld(true); const pos = m.geometry.attributes.position, xs = [], zs = []; let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (let i = 0; i < pos.count; i++) { ilV.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld); if (ilV.y > 1) continue; xs.push(ilV.x); zs.push(ilV.z); x0 = Math.min(x0, ilV.x); x1 = Math.max(x1, ilV.x); z0 = Math.min(z0, ilV.z); z1 = Math.max(z1, ilV.z); }
+    b.fit = true; if (!xs.length) continue; const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; let r = 0; for (let i = 0; i < xs.length; i++) r = Math.max(r, Math.hypot(xs[i] - cx, zs[i] - cz));
+    b[0] = cx; b[1] = cz; b[2] = r + .2; il.nodes = null; } }
+function ilNodes() { if (il.nodes) return il.nodes; const n = il.nodes = [];
+  for (const [ox, oz, rr] of il.blocks) for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2 + .2, x = ox + Math.cos(a) * (rr + IL_ROUND), z = oz + Math.sin(a) * (rr + IL_ROUND);
+    if (Math.hypot(x, z) < IL_EDGE && il.blocks.every(([bx, bz, br]) => Math.hypot(x - bx, z - bz) >= br + .05)) n.push([x, z]); }
+  return n; }
+function ilPath(sx, sz, gx, gz) { if (ilClear(sx, sz, gx, gz)) return [[gx, gz]];
+  const pts = [[sx, sz], ...ilNodes(), [gx, gz]], N = pts.length, G = N - 1, cost = new Float64Array(N).fill(Infinity), from = new Int32Array(N).fill(-1), done = new Uint8Array(N);
+  const h = i => Math.hypot(pts[i][0] - gx, pts[i][1] - gz); cost[0] = 0;
+  for (;;) { let i = -1, best = Infinity; for (let k = 0; k < N; k++) if (!done[k] && cost[k] + h(k) < best) { best = cost[k] + h(k); i = k; }
+    if (i < 0) return [[gx, gz]]; if (i === G) break; done[i] = 1; const [ax, az] = pts[i];
+    for (let k = 1; k < N; k++) { if (done[k]) continue; const c = cost[i] + Math.hypot(pts[k][0] - ax, pts[k][1] - az); if (c < cost[k] && ilClear(ax, az, pts[k][0], pts[k][1])) { cost[k] = c; from[k] = i; } } }
+  const way = []; for (let i = G; i > 0; i = from[i]) way.unshift(pts[i]); return way; }
+function ilGo(to) { ilFit(); const p = il.rig.position, [gx, gz] = ilOut(to.x, to.z); il.goal = to.clone();
+  il.path = ilPath(p.x, p.z, gx, gz).map(([x, z]) => new THREE.Vector3(x, 0, z)); il.target = il.path.shift(); }
 function ilWalk() { if (il.walking) return; il.walking = true; const w = il.walk || 'loeb-b'; runAnim(w); if (glbActions[w]) glbActions[w].timeScale = w === 'gaa' ? 1 : .75; }
 function islandTick(dt) { const t = performance.now() / 1000, p = il.rig.position;
   // (walking: turned towards where it goes, on to it, standing when there; kept off the parrot's stump and the chest)
   if (il.target) { const dx = il.target.x - p.x, dz = il.target.z - p.z, d = Math.hypot(dx, dz);
-    if (d < .08) { il.target = null; il.walking = false; const a = glbActions[il.walk || 'loeb-b']; if (a) a.timeScale = 1; if (il.phase !== 'goChest') ilStand(); }
+    if (il.path?.length && d < .3) il.target = il.path.shift();
+    else if (d < .08) { il.target = null; il.walking = false; const a = glbActions[il.walk || 'loeb-b']; if (a) a.timeScale = 1; if (il.phase !== 'goChest') ilStand(); }
     else { il.face = Math.atan2(dx, dz); const step = Math.min(d, (il.walk === 'gaa' ? 1.3 : ISLAND.speed) * dt); p.x += dx / d * step; p.z += dz / d * step;
-      for (const [ox, oz, rr] of il.blocks) { const ex = p.x - ox, ez = p.z - oz, e = Math.hypot(ex, ez); if (e < rr) { p.x = ox + ex / e * rr; p.z = oz + ez / e * rr; } } } }
+      for (const [ox, oz, rr] of il.blocks) { const ex = p.x - ox, ez = p.z - oz, e = Math.hypot(ex, ez); if (e < rr && e > 1e-6) { p.x = ox + ex / e * rr; p.z = oz + ez / e * rr; } } } }
   let dy = il.face - (game.rotY ?? 0); dy = Math.atan2(Math.sin(dy), Math.cos(dy)); game.rotY = (game.rotY ?? 0) + dy * Math.min(1, dt * 10); glb.rotation.y = game.rotY;
   // (the camera behind and above, following smoothly)
   const wide = wideCam(); il.cam.set(p.x, wide ? 5.5 : 7.5, p.z + (wide ? 7.5 : 9.5)); il.look.set(p.x, .3, p.z - 1.2);
@@ -8438,7 +8556,7 @@ function islandTick(dt) { const t = performance.now() / 1000, p = il.rig.positio
   // the gold flies, five stars, a cheer - then new shells, the chest shut and locked again)
   const ch = il.chest, la = glbActions[IL_MOVES.lift]; il.glow.material.opacity = .4 + .3 * Math.sin(t * 4);
   if (il.found >= il.need && !il.open && (!il.phase || il.phase === 'look') && Math.hypot(ch.position.x - p.x, ch.position.z - p.z) < 1.6) {
-    if (la) { il.phase = 'goChest'; il.target = ilFront(); ilWalk(); } else ilBurst();
+    if (la) { il.phase = 'goChest'; ilGo(ilFront()); ilWalk(); } else ilBurst();
     il.open = .001; il.glow.visible = false; }
   if (il.phase === 'goChest' && !il.target) { il.face = Math.atan2(ch.position.x - p.x, ch.position.z - p.z); il.phase = 'lift'; ilPlay(IL_MOVES.lift, IL_LIFT.from, IL_LIFT.speed); }
   if (il.phase === 'lift') { const [u0, u1] = IL_LIFT.up; il.lid.rotation.x = -1.9 * Math.min(1, Math.max(0, (la.time - u0) / (u1 - u0)));
