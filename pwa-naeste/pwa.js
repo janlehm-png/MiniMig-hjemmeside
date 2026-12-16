@@ -35,7 +35,7 @@ panel.innerHTML = en ? `<button type="button" class="pwa-help">For grown-ups</bu
 <h3>As an app through TestFlight (optional)</h3>
 <p>If you have an iPhone or iPad, you can also get the test version as an app through Apple’s TestFlight. You don’t need to – it is the same game, and new versions arrive there a little later, because Apple has to approve each version. Get the <strong>TestFlight</strong> app from the App Store, open <a href="https://testflight.apple.com/join/SUvxdtq2" target="_blank" rel="noopener">testflight.apple.com/join/SUvxdtq2</a> on the iPad or iPhone, and tap <strong>Accept</strong> and <strong>Install</strong>.</p>
 <h3>Playing without internet</h3>
-<p>MiniMig can keep the whole game on this device, about 135 MB, so you can play without internet. Please use Wi-Fi the first time.</p>
+<p>MiniMig can keep the whole game on this device, so you can play without internet. Please use Wi-Fi the first time.</p>
 <div class="pwa-message" role="status" aria-live="polite" aria-atomic="true" hidden><strong>Message</strong>
 <p class="pwa-status">The game is downloading. Please wait, and stay connected to the internet.</p></div>
 <h3>Pictures out of the game</h3>
@@ -74,7 +74,7 @@ panel.innerHTML = en ? `<button type="button" class="pwa-help">For grown-ups</bu
 <h3>Som app via TestFlight (valgfrit)</h3>
 <p>Har I en iPhone eller iPad, kan I også få testudgaven som app gennem Apples TestFlight. Det er ikke nødvendigt – det er det samme spil, og nye udgaver kommer lidt senere dér, fordi Apple skal godkende hver udgave. Hent appen <strong>TestFlight</strong> i App Store, åbn <a href="https://testflight.apple.com/join/SUvxdtq2" target="_blank" rel="noopener">testflight.apple.com/join/SUvxdtq2</a> på iPad’en eller iPhonen, og tryk <strong>Acceptér</strong> og <strong>Installér</strong>.</p>
 <h3>Spil uden internet</h3>
-<p>MiniMig kan gemme hele spillet på denne enhed, omkring 135 MB, så I kan spille uden internet. Brug gerne wifi første gang.</p>
+<p>MiniMig kan gemme hele spillet på denne enhed, så I kan spille uden internet. Brug gerne wifi første gang.</p>
 <div class="pwa-message" role="status" aria-live="polite" aria-atomic="true" hidden><strong>Besked</strong>
 <p class="pwa-status">Spillet hentes. Vent lidt, og behold internetforbindelsen.</p></div>
 <h3>Billeder ud af spillet</h3>
