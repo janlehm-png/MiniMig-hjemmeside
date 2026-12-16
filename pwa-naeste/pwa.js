@@ -45,7 +45,7 @@ panel.innerHTML = en ? `<button type="button" class="pwa-help">For grown-ups</bu
 <h3>Privacy</h3>
 <p>The figures, names and stars are kept on this device only. The microphone is only used when your child records their name, and only once you have said yes. MiniMig uses no analytics tools or tracking.</p>
 <h3>Praise, complaints and good ideas</h3>
-<p>Write to <a href="mailto:supportogfeedback@minimig.dk">supportogfeedback@minimig.dk</a>. If you test in TestFlight, you can also take a screenshot and send it as feedback straight from TestFlight.</p>
+<p>Write to <a href="mailto:support@minimig.dk">support@minimig.dk</a>. If you test in TestFlight, you can also take a screenshot and send it as feedback straight from TestFlight.</p>
 <p><a class="pwa-support" target="_blank" rel="noopener">Help and support</a> · <a class="pwa-privacy" target="_blank" rel="noopener">Read about privacy</a></p>
 <p class="pwa-tm">MiniMig™ is a trademark of LehCo ApS.</p>
 <form method="dialog"><button>Close</button></form></dialog>` : `<button type="button" class="pwa-help">Til voksne</button>
@@ -84,7 +84,7 @@ panel.innerHTML = en ? `<button type="button" class="pwa-help">For grown-ups</bu
 <h3>Privatliv</h3>
 <p>Figurerne, navnene og stjernerne gemmes kun på denne enhed. Mikrofonen bruges kun, når barnet indtaler sit navn, og først når I har sagt ja. MiniMig bruger ingen analyseværktøjer eller sporing.</p>
 <h3>Ros, ris og gode idéer</h3>
-<p>Skriv til <a href="mailto:supportogfeedback@minimig.dk">supportogfeedback@minimig.dk</a>. Tester I i TestFlight, kan I også tage et skærmbillede og sende det som feedback direkte fra TestFlight.</p>
+<p>Skriv til <a href="mailto:support@minimig.dk">support@minimig.dk</a>. Tester I i TestFlight, kan I også tage et skærmbillede og sende det som feedback direkte fra TestFlight.</p>
 <p><a class="pwa-support" target="_blank" rel="noopener">Hjælp og support</a> · <a class="pwa-privacy" target="_blank" rel="noopener">Læs om privatliv</a></p>
 <p class="pwa-tm">MiniMig™ er et varemærke tilhørende LehCo ApS.</p>
 <form method="dialog"><button>Luk</button></form></dialog>`;
