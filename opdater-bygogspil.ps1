@@ -44,6 +44,11 @@ try {
   }
   Copy-Item (Join-Path $App '3d-forsoeg\figur.fbx') (Join-Path $maal 'figur.fbx')
 
+  # (figur-klar.glb skal vaere lavet af praecis den kode, der laegges ud - ellers er den allerfoerste start 20 s laengere paa en
+  # aeldre iPad, 17-12-2026. Kun en advarsel: spillet virker uden)
+  $tjek = Join-Path $kilde 'vaerktoej\ydelse\klar.mjs'
+  if ((Test-Path -LiteralPath $tjek) -and (Get-Command node -ErrorAction SilentlyContinue)) { & node $tjek --tjek $maal; if ($LASTEXITCODE) { Write-Warning 'figur-klar.glb passer ikke til denne udgave: foerste start bliver langsom. Koer klar.mjs i Mini-Mig, commit, og proev igen.' } }
+
   $version = & $git -C $App log -1 --format='%h %s' $Ref
   if ($Test) {
     # (testsiden: et TEST-maerke, sine egne gemte figurer og stjerner - ikke boernenes - og ingen soegemaskiner)
