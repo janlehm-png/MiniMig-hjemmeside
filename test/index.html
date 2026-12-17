@@ -239,7 +239,7 @@
   @keyframes busy-spin { to { transform: rotate(360deg); } }
   /* (the show-me hand at a game's start: how it is played, without words) */
   .hand { position: absolute; left: 50%; top: 60%; z-index: 6; font-size: 68px; line-height: 1; pointer-events: none; transform: translate(-50%, 0); filter: drop-shadow(0 4px 6px rgba(0,0,0,.3)); }
-  .hand[hidden] { display: none; }
+  .hand[hidden] { display: none !important; }
   .hand.tap { animation: hand-tap 1.1s ease-in-out infinite; }
   @keyframes hand-tap { 0%, 100% { transform: translate(-50%, 0) scale(1); } 45% { transform: translate(-50%, 14px) scale(.82); } }
   .hand.sides { animation: hand-sides 2.6s ease-in-out infinite; }
@@ -723,6 +723,7 @@
   .main img { -webkit-user-drag: none; }
   #confetti { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
   @media (prefers-reduced-motion: no-preference) { .pop { animation: pop .5s ease; } }
+  @keyframes wayIn { 0% { transform: scale(.2); opacity: 0; } 70% { transform: scale(1.14); opacity: 1; } 100% { transform: none; opacity: 1; } }
   @keyframes pop { 40% { transform: scale(1.35) rotate(-12deg); } 100% { transform: none; } }
   .lock-badge { position: absolute; right: -4px; bottom: -4px; width: 22px; height: 22px; border-radius: 50%; background: #2FB872;
     display: grid; place-items: center; font-size: .72rem; line-height: 1; box-shadow: 0 1px 4px rgba(58, 46, 92, .2); }
@@ -1320,7 +1321,7 @@ const MAIN = [['face', 'Ansigt', 'gruppe-ansigt', ['skin', 'head', 'hair', 'eyes
 var mainNow = '', dressSnap = null, dressWant = '', foldNow = '';
 const FOLDS = [['moves', 'Bevægelser', 'gruppe-bevaegelse'], ['dance', 'Dans', 'gruppe-dans']];
 function showFold() { scrollHint(); for (const [id] of FOLDS) { const el = document.getElementById(id); if (el) el.hidden = foldNow !== id; } for (const b of document.querySelectorAll('#mains [data-fold]')) b.classList.toggle('on', b.dataset.fold === foldNow); }
-function tapFold(id) { foldNow = foldNow === id ? '' : id; if (mainNow || (/^move-/.test(partNow) && boxOpen)) { mainNow = ''; boxOpen = false; showSwatches(); } showFold(); }
+function tapFold(id) { foldNow = foldNow === id ? '' : id; if (mainNow || (/^move-/.test(partNow) && boxOpen)) { mainNow = ''; boxOpen = false; showSwatches(); } showFold(); if (foldNow) showWay([document.getElementById(id)]); }
 // (the colour of a game's gear is the suits' colour - and the skateboard helmet's with it)
 function colourPart() { return partNow === 'gear-pk' ? 'shirt' : partNow === 'vinter' ? winterNow : partNow.startsWith('gear-') ? 'suit' : partNow; } // (the football kit's colour is the shirt's)
 function applyTab(c) { apply(colourPart(), c); if (partNow.startsWith('gear-') && typeof GARMENTS !== 'undefined' && GARMENTS.hat.now === 'hat-skaterhjelm') apply('hat', c); }
@@ -1328,7 +1329,7 @@ function applyTab(c) { apply(colourPart(), c); if (partNow.startsWith('gear-') &
 // row of tabs; a tab tapped again does it too, as before. Not a tap in the white box of choices, nor on any button)
 document.querySelector('.panel').addEventListener('click', e => { if (e.target.closest('button, input, label, a, .box, .sheet, .md-name')) return;
   if (!mainNow && !boxOpen && !foldNow) return; mainNow = ''; boxOpen = false; foldNow = ''; showFold(); showSwatches(); });
-function tapMain(id) { foldNow = ''; showFold(); if (mainNow === id) { mainNow = ''; boxOpen = false; showSwatches(); return; } mainNow = id; boxOpen = true; partNow = lastSub[id] || MAIN.find(m => m[0] === id)[3][0]; showSwatches(); lookFor(partNow); }
+function tapMain(id) { foldNow = ''; showFold(); if (mainNow === id) { mainNow = ''; boxOpen = false; showSwatches(); return; } mainNow = id; boxOpen = true; partNow = lastSub[id] || MAIN.find(m => m[0] === id)[3][0]; showSwatches(); lookFor(partNow); showWay(); }
 function showSwatches() { const move = /^(move|game)-/.test(partNow); if (!move) slidersFrom(picked[colourPart()] || START[colourPart()]);
   { const mo = mainOf(partNow); if (mo && boxOpen) { mainNow = mo; lastSub[mo] = partNow; } else if (move && boxOpen) mainNow = ''; if (!partNow.startsWith('gear-')) { dressWant = ''; dressSnap = null; }
     const subs = document.getElementById('subs'); if (subs) { subs.hidden = !mainNow || (MAIN.find(m => m[0] === mainNow)?.[3].length || 0) < 2; for (const b of subs.children) b.hidden = mainOf(b.dataset.part) !== mainNow || !free(b.dataset.part); for (const b of document.querySelectorAll('#mains [data-main]')) b.classList.toggle('on', b.dataset.main === mainNow); } }
@@ -1356,7 +1357,7 @@ function placeBox() { const box = document.getElementById('optBox'), parts = doc
   if (subs.parentElement !== parts) document.getElementById('mains').after(subs);
   if (group && box.previousElementSibling !== group) group.after(box); box.scrollIntoView({ block: 'nearest' }); }
 // (a tab tapped: opens its box - tapped again, shuts it)
-function tapTab(part, then) { if (boxOpen && partNow === part) { boxOpen = false; showSwatches(); return; } boxOpen = true; partNow = part; showSwatches(); then?.(); }
+function tapTab(part, then) { if (boxOpen && partNow === part) { boxOpen = false; showSwatches(); return; } boxOpen = true; partNow = part; showSwatches(); then?.(); if (mainOf(part)) showWay([document.getElementById('optBox')], false); }
 // (the styles as buttons above the colours: hairstyles while Hår is chosen, tops while Trøje is; none before the figure -
 // each with a little picture of the figure wearing it, ikoner/valg-<name>.png, made by the page itself: see LÆS-MIG)
 // (a second row in the same tab, as the app's earrings under the ears: a fourth entry, [items, now, set, ingen-name])
@@ -6001,7 +6002,7 @@ const PET_SIT = { tip: .72, thigh: -.5, shin: 2.3, foot: -2.35, front: .72, y: -
 // (eating and drinking with the nose right down in the bowl - the owner, 4-12-2026: it stood looking down into it and the
 // bone just went. Closer to the bowl, the chest and head bent further down, the front legs bent a little)
 const PET_EAT = { d: .38, chest: .45, head: 1.1, pitch: .25, drop: .12, fa: .6, fb: -1.7, ra: -.25, rb: 0 }, PET_EAT_KIND = { 'dyr-kanin': { d: .55, pitch: .35, drop: .15, fa: .75, fb: -2, ra: -.35, chest: .5, head: 1.3 } }, petEat = () => ({ ...PET_EAT, ...PET_EAT_KIND[petNow] });
-const PET_PAW = { a: -2.2, b: 1.6 };
+const PET_PAW = { a: -2.2, b: 1.6 };
 
 
 
@@ -6792,6 +6793,35 @@ function handsOnHips(dt) { hhW += ((anim === 'staa-hofter' && !game.on ? 1 : 0) 
     hhE.copy(hhS).addScaledVector(hhU, x).addScaledVector(hhP, h); kaD.subVectors(hhE, hhS).normalize(); aimBone(n + 'Arm', n + 'ForeArm', kaD, hhW); glb.updateMatrixWorld(true); fore.getWorldPosition(hhE); kaD.subVectors(hhT, hhE).normalize(); aimBone(n + 'ForeArm', n + 'Hand', kaD, hhW);
     if (bone(n + 'HandMiddle1')) { kaD.set(-s * .3, -.8, .5).normalize().applyQuaternion(hhQ); aimBone(n + 'Hand', n + 'HandMiddle1', kaD, hhW); } }
   turnBone('Head', hhP.set(1, 0, 0).applyQuaternion(hhQ).clone(), -.07 * hhW); }
+// (the figure shows the way - Jan 17-12-2026: his grandchild, 3, looks at the figure at every tap on a tab, where nothing happened, and
+// never saw the choices that opened under the hand. Now a tab tapped makes the figure turn its head to the choices and point
+// at them, and they pop in one after another. A tab in the second row: the head and the pops only. A tap on a choice ends it at
+// once. Not in a game, nor in the middle of a dance or another movement - then the choices only pop)
+var way = { t: 9, w: 0, arm: false, els: [], side: 'Left' }; const wayD = new THREE.Vector3(), wayT = new THREE.Vector3(), wayS = new THREE.Vector3(), wayQ = new THREE.Quaternion(), WAY = { ease: .25, hold: 2.2 };
+function showWay(els = [document.getElementById('subs'), document.getElementById('optBox')], arm = true) { if (game.on) return; els = els.filter(e => e && e.offsetParent); if (!els.length) return;
+  Object.assign(way, { t: 0, arm, els, side: '' }); clearTimeout(handT); handEl.hidden = true; // (not the yellow hands at the same time)
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  let i = 0; for (const el of els) for (const b of el.querySelectorAll('button')) { if (!b.offsetParent) continue; b.style.animation = `wayIn .34s ease-out ${(.12 + Math.min(i++, 16) * .045).toFixed(3)}s both`; b.addEventListener('animationend', () => { b.style.animation = ''; }, { once: true }); } }
+document.querySelector('.panel').addEventListener('pointerdown', e => { if (way.t < WAY.hold && way.els.some(x => x.contains(e.target))) way.t = WAY.hold; });
+function wayTick(dt) { way.t += dt; const on = way.t < WAY.hold && !game.on && (anim === 'staa' || anim === 'staa-hofter'); way.w += ((on ? 1 : 0) - way.w) * Math.min(1, dt / WAY.ease * 2); if (way.w < .01 || !glb || !bone('Head')) return;
+  // (where the choices are: the middle of them on the screen, as a place a little in front of the figure)
+  const r = renderer.domElement.getBoundingClientRect(), b = way.els.find(e => e.offsetParent)?.getBoundingClientRect(); if (!b || !r.width) return;
+  const x = (Math.min(b.left + b.width / 2, innerWidth) - r.left) / r.width * 2 - 1, y = 1 - (Math.min(b.top + Math.min(b.height, 160) / 2, innerHeight) - r.top) / r.height * 2;
+  glb.updateMatrixWorld(true); bone('Head').getWorldPosition(wayS); const dist = camera.position.distanceTo(wayS);
+  wayT.set(Math.max(-3, Math.min(3, x)), Math.max(-3, Math.min(3, y)), .5).unproject(camera).sub(camera.position); camera.getWorldDirection(wayD); wayT.multiplyScalar(dist * .72 / wayT.dot(wayD)).add(camera.position);
+  // (the arm on the choices' side, kept for the whole of it)
+  glb.getWorldQuaternion(wayQ); if (!way.side) { wayD.subVectors(wayT, wayS).applyQuaternion(wayQ.clone().invert()); way.side = wayD.x >= -.05 ? 'Left' : 'Right'; }
+  const n = way.side, w = way.w * way.w * (3 - 2 * way.w);
+  if (way.arm && bone(n + 'Arm')) { bone(n + 'Arm').getWorldPosition(wayS); wayD.subVectors(wayT, wayS).normalize().applyQuaternion(wayQ.clone().invert());
+    // (held upright the choices are below: the arm then out to the side and down, clear of the body, so it is seen)
+    if (wayD.y < -.55) wayD.set((n === 'Left' ? 1 : -1) * Math.max(.75, Math.abs(wayD.x)), -.72, .35).normalize(); wayD.applyQuaternion(wayQ); aimBone(n + 'Arm', n + 'ForeArm', wayD, w); aimBone(n + 'ForeArm', n + 'Hand', wayD, w); if (bone(n + 'HandMiddle1')) aimBone(n + 'Hand', n + 'HandMiddle1', wayD, w);
+    if (bone(n + 'HandIndex1') && bone(n + 'HandPinky1')) { glb.updateMatrixWorld(true); const ax = bone(n + 'HandIndex1').getWorldPosition(new THREE.Vector3()).sub(bone(n + 'HandPinky1').getWorldPosition(new THREE.Vector3())).normalize();
+      for (const f of ['Middle', 'Ring', 'Pinky']) for (const j of [1, 2, 3]) turnBone(n + 'Hand' + f + j, ax, (n === 'Left' ? -1 : 1) * 1.25 * w);
+      for (const j of [1, 2]) aimBone(n + 'HandIndex' + j, n + 'HandIndex' + (j + 1), wayD, w); } } // (the first finger straight out, the others bent)
+  // (the head after it, as far as a neck turns)
+  if (!kick.headFwd) kick.headFwd = new THREE.Vector3(0, 0, 1).applyQuaternion(wayQ).applyQuaternion(bone('Head').getWorldQuaternion(new THREE.Quaternion()).invert());
+  bone('Head').getWorldPosition(wayS); wayD.subVectors(wayT, wayS).normalize().applyQuaternion(wayQ.clone().invert()); if (wayD.y < -.35) { wayD.x += (way.side === 'Left' ? .35 : -.35); wayD.y = -.35; wayD.z = Math.max(wayD.z, .8); } // (never far down: the face would look cross)
+  wayD.normalize().applyQuaternion(wayQ); wayT.copy(wayS).add(wayD); lookAtBall({ getWorldPosition: v => v.copy(wayT) }, .6 * w); }
 const HANDS = { out: .17, up: .2, front: .03, back: .4 };
 
 // ---- Hop over bolden: the first little game (03-11-2026) ----
@@ -6932,7 +6962,7 @@ function startGame(mode = game.mode) { if (game.on || !glb) return; if (wearBusy
 // (again: only stopped to start once more - at another level or in another way - the figure's own setting not put back)
 const handEl = Object.assign(document.createElement('div'), { className: 'hand', hidden: true, textContent: '👆' }); document.getElementById('stage').append(handEl);
 // (pinch: two fingers going apart and together - zoom; the others one finger)
-let handT = 0; function showHand(kind, ms = 5200) { clearTimeout(handT); handEl.style.left = handEl.style.top = ''; handEl.className = 'hand ' + kind + (kind === 'goal' ? ' tap' : ''); if (kind === 'pinch') handEl.innerHTML = '<i>👆</i><i>👆</i>'; else if (kind === 'double') handEl.innerHTML = '👆<b>🚀</b>'; else handEl.textContent = '👆'; handEl.hidden = !kind; if (kind === 'goal') { goalHand(); setTimeout(goalHand, 120); setTimeout(goalHand, 600); } if (kind) handT = setTimeout(() => { handEl.hidden = true; }, ms); }
+let handT = 0; function showHand(kind, ms = 5200) { if (kind === 'pinch' && !game.on && (mainNow || foldNow) && infoPop.hidden) return; /* (a menu opened: the figure shows the way there instead) */ clearTimeout(handT); handEl.style.left = handEl.style.top = ''; handEl.className = 'hand ' + kind + (kind === 'goal' ? ' tap' : ''); if (kind === 'pinch') handEl.innerHTML = '<i>👆</i><i>👆</i>'; else if (kind === 'double') handEl.innerHTML = '👆<b>🚀</b>'; else handEl.textContent = '👆'; handEl.hidden = !kind; if (kind === 'goal') { goalHand(); setTimeout(goalHand, 120); setTimeout(goalHand, 600); } if (kind) handT = setTimeout(() => { handEl.hidden = true; }, ms); }
 // (Straffespark: the hand goes up into the goal's top corner and taps there - the user, 24-11-2026: you point where in the
 // goal the ball is to go, not at the ball. The corner is found on the screen from the goal itself, once the camera is there)
 const pkCorner = new THREE.Vector3();
@@ -10791,7 +10821,7 @@ function resize() { const w = stage.clientWidth, h = stage.clientHeight; rendere
 const scrollHand = Object.assign(document.createElement('div'), { className: 'scroll-hand', hidden: true, textContent: '👆' }); document.body.append(scrollHand);
 var scrollSeen = new WeakSet(), scrollT = 0, scrollOff = 0, userAt = 0; // (var: scrollHint may be called before this line runs)
 for (const ev of ['wheel', 'touchmove', 'keydown']) addEventListener(ev, () => { userAt = Date.now(); }, { passive: true, capture: true });
-function scrollHint() { clearTimeout(scrollT); scrollT = setTimeout(() => { if (typeof game !== 'undefined' && game.on) return;
+function scrollHint() { clearTimeout(scrollT); scrollT = setTimeout(() => { if (typeof game !== 'undefined' && game.on) return; if (way && way.w > .05 && way.t < 5) { scrollHint(); return; } /* (first the figure shows the way, then this hand) */
   // (a window open: only it - not the panel behind it)
   const open = [...document.querySelectorAll('.sheet:not([hidden]) .sheet-card')], list = (open.length ? open : [...document.querySelectorAll('.panel, .parts, .ds-opts')]).filter(el => el.offsetParent && !scrollSeen.has(el));
   if (!open.length && document.querySelector('.sheet:not([hidden])')) { scrollHand.hidden = true; return; }
@@ -10817,7 +10847,7 @@ addEventListener('resize', resize); resize(); new ResizeObserver(resize).observe
 renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElapsedTime();
   if (spin) spinAngle += dt * 1.2; let patY = 0; try { patY = patTick(dt); } catch (e) { console.error(e); } glb && (glb.rotation.y = spinAngle + patY);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
-  try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } try { patArm(); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); qualTick(dt); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.27.7 (61ee10e)</div>
+  try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } try { patArm(); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { wayTick(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); qualTick(dt); renderer.render(scene, camera); takeOffOverlays(); });</script>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.27.7 (69544b2)</div>
 </body>
 </html>
