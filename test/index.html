@@ -1375,7 +1375,7 @@ function renderStyles() { const all = typeof styleLists === 'undefined' ? null :
   // start button, which works when all of it is on - swim goggles and snorkel are free to leave off)
   if (partNow.startsWith('gear-') && hairBase && typeof dressNeeds !== 'undefined') { const g = partNow.slice(5), box = document.getElementById('styles'), needs = dressNeeds(g).filter(([p]) => p !== 'glasses'), ok = needs.every(([p, l]) => l.some(i => i[0] === GARMENTS[p].now));
     if (dressWant === g) for (const [p, l] of needs) if (!l.some(i => i[0] === GARMENTS[p].now)) for (const b of box.children) if (l.some(i => i[0] === b.dataset.n)) b.classList.add('todo');
-    const go = document.createElement('button'); go.className = 'gear-go'; go.textContent = '▶'; go.setAttribute('aria-label', tr('Start')); go.disabled = !ok; go.onclick = () => document.querySelector(`[data-game="${dressGame && gearGame(dressGame) === g ? dressGame : g}"]`)?.click(); box.append(go); } }
+    const go = document.createElement('button'); go.className = 'gear-go'; go.textContent = '▶'; go.setAttribute('aria-label', tr('Start')); go.disabled = !ok; go.onclick = () => document.querySelector(`[data-game="${dressGame && gearGame(dressGame) === g ? dressGame : free('game-' + g) ? g : 'skihop'}"]`)?.click(); box.append(go); } }
 // ---- the star shop (the user, 03-11-2026: "Særlige ting låses"): the most special things cost stars, the rest stays free.
 // Each child buys with their own stars and owns what they bought (score.owned); a thing worn already, or on a saved
 // figure, stays on - only choosing it again asks for the stars ----
@@ -1392,16 +1392,17 @@ const krOf = s => s.kr ??= Math.max(0, (s.total || 0) - (s.spent || 0));
 // the sum. FULL is the one list of what belongs to Hele MiniMig: take a name out of it, and it is in Basis. On the website
 // (bygogspil) all of it is free, as before; in the app only after the purchase; on the test site a switch tries both ----
 const FULL = new Set([
-  // (the games - Hop over bolden, Skateboard and Skattejagt are in Basis - and the other games' gear tabs)
-  'game-snow', 'game-skihop', 'game-sea', 'game-space', 'game-hide', 'game-pk', 'game-cypher', 'gear-snow', 'gear-sea', 'gear-space', 'gear-pk',
+  // (the games - Hop over bolden, Skateboard, Skattejagt and Skihop (Jan 17-12-2026) are in Basis - and the other games' gear tabs;
+  // the ski gear is in Basis too, as Skihop is played in it - gearGame)
+  'game-snow', 'game-sea', 'game-space', 'game-hide', 'game-pk', 'game-cypher', 'gear-sea', 'gear-space', 'gear-pk',
   // (the learning games - Jan 16-12-2026: Mit navn and Tæl og hop are in Basis, the other four are not)
   'game-klok', 'game-tog', 'game-ord', 'game-dag',
   // (the dance: Dansestudie with Hiphop and the first beat are in Basis; Cypher, the other styles and beats are not)
   'ds-Show', 'ds-Sjov', 'ds-Break', 'beat-1', 'beat-2',
   // (clothes and gear - the face, hair and all, is in Basis: a child should be able to look like themselves)
-  'toej-fodbold', 'bukser-cowboy', 'bukser-fodbold', 'kjole-havfrue', 'dragt-bade', 'dragt-badebukser', 'dragt-rum', 'dragt-ski',
-  'stroemper-fodbold', 'stroemper-hoeje', 'sko-fodbold', 'sko-ballet', 'sko-rum', 'sko-ski', 'hat-kanin', 'hat-rumhjelm', 'hat-skihjelm',
-  'briller-stjerne', 'briller-svoemme', 'briller-snorkel', 'briller-ski', 'handsker-ski', 'udstyr-jetpack',
+  'toej-fodbold', 'bukser-cowboy', 'bukser-fodbold', 'kjole-havfrue', 'dragt-bade', 'dragt-badebukser', 'dragt-rum',
+  'stroemper-fodbold', 'stroemper-hoeje', 'sko-fodbold', 'sko-ballet', 'sko-rum', 'hat-kanin', 'hat-rumhjelm',
+  'briller-stjerne', 'briller-svoemme', 'briller-snorkel', 'udstyr-jetpack',
   // (things, backgrounds and pets - the cat is in Basis, bought in the star shop as before)
   'ting-fodbold', 'ting-hulahop', 'bg-ridderborg', 'bg-havbund', 'bg-slikland', 'bg-vinter', 'bg-rummet', 'bg-fodboldbane', 'bg-dansesal', 'dyr-hund', 'dyr-kanin',
   // (more than one child on the device; and the worlds from the third on - Skateboard's fourth, Skateparken, and fifth,
@@ -1417,18 +1418,26 @@ let fullNow = fullOwned();
 // ---- Adventsgaverne (the user, 21-11-2026): a gift in the game every Advent Sunday, for every child - Basis and Hele
 // MiniMig alike, no lock and no price. Each is hidden until its Sunday, then a parcel waits to be opened; after Christmas
 // they all stay. On the test site a button moves the date on to the next Sunday (ADVENT_SKIP days ahead) ----
+// (XMAS_ON: all of Christmas put away - Jan 17-12-2026: the app comes out in the App Store after New Year. No parcels, and the
+// hat, antlers, patterns and Christmas Eve are not shown in any edition. For a coming Christmas: true, and new ADVENT_DAYS)
+const XMAS_ON = false;
 const ADVENT = { 'hat-nisse': 1, 'pat-jul': 2, 'pat-julr': 2, 'pat-julb': 2, 'toej-julesweater': 2, 'bukser-jul': 2, 'bg-jul': 3, 'hat-gevir': 4 }, ADVENT_DAYS = ['2026-11-29', '2026-12-06', '2026-12-13', '2026-12-20'];
 const ADVENT_KEY = 'minimig-test.advent', ADVENT_SKIP = 'minimig-test.adventSpol';
 function adventToday() { let d = new Date(); try { if (TEST_SITE) d = new Date(d.getTime() + (+localStorage.getItem(ADVENT_SKIP) || 0) * 864e5); } catch (e) { }
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
-const adventNow = () => { const s = adventToday(); return ADVENT_DAYS.filter(x => s >= x).length; };
+const adventNow = () => { if (!XMAS_ON) return 0; const s = adventToday(); return ADVENT_DAYS.filter(x => s >= x).length; };
 // (free: may this be shown - all of it with Hele MiniMig, in Basis what is not on the list; an Advent gift from its Sunday)
-// (put away for now - not shown to anyone, in any edition; the code kept, to come back: Skihop - Ø07, the user 29-11-2026:
-// too dull as it is, hidden until something more fun is built there)
-const PUT_AWAY = new Set(['game-skihop']);
+// (put away for now - not shown to anyone, in any edition; the code kept, to come back. Skihop was here from 29-11-2026 - Ø07 -
+// and is back, in Basis, since 17-12-2026 - Jan)
+const PUT_AWAY = new Set([]);
 const free = n => !PUT_AWAY.has(n) && (!ADVENT[n] || ADVENT[n] <= adventNow()) && (fullNow || !FULL.has(n));
+// (a saved figure with Christmas things on while they are put away: the jumper and trousers become the plain ones of the same cut
+// and colour, the hat and antlers come off, the pattern goes, and Christmas Eve becomes the sun)
+const XMAS_PLAIN = { 'toej-julesweater': 'toej-haette', 'bukser-jul': 'bukser-lange' };
+const noXmas = f => XMAS_ON || !f ? f : { ...f, wear: Object.fromEntries(Object.entries(f.wear || {}).map(([p, n]) => [p, ADVENT[n] ? XMAS_PLAIN[n] || '' : n])),
+  pattern: Object.fromEntries(Object.entries(f.pattern || {}).filter(([, id]) => !ADVENT['pat-' + id])), bg: ADVENT[f.bg] ? 'bg-sol' : f.bg };
 // (a saved figure in Basis: what it wears from Hele MiniMig is taken off - the background back to the sun)
-const basisFigure = f => fullNow ? f : { ...f, wear: Object.fromEntries(Object.entries(f.wear || {}).map(([p, n]) => [p, free(n) ? n : ''])), item: free(f.item) ? f.item : '', pet: free(f.pet) ? f.pet : '', bg: free(f.bg) ? f.bg : 'bg-sol' };
+const basisFigure = g => basisOnly(noXmas(g)), basisOnly = f => fullNow ? f : { ...f, wear: Object.fromEntries(Object.entries(f.wear || {}).map(([p, n]) => [p, free(n) ? n : ''])), item: free(f.item) ? f.item : '', pet: free(f.pet) ? f.pet : '', bg: free(f.bg) ? f.bg : 'bg-sol' };
 function owns(n) { if (!SHOP[n]) return true; try { return !!playerNow().score.owned?.includes(n); } catch (e) { return true; } }
 // (the tab a shop thing belongs to: its name and how to put it on)
 function shopThing(n) { for (const top of Object.values(styleLists())) for (const l of [top, top?.[3], top?.[3]?.[4], PET_TOYS_LIST()]) { const it = Array.isArray(l?.[0]) && l[0].find(i => i[0] === n); if (it) return { label: it[1], set: l[2] }; } return { label: '', set: null }; }
@@ -9831,7 +9840,7 @@ const togNear = (a, b) => a === b || TOG_NEAR.some(g => g.includes(a) && g.inclu
 // (the words recorded for the letters' sounds, and the letter each starts with - Meget svær)
 // (English: its own words, each starting with its letter as it sounds - the owner 07-12-2026: the English version wholly English)
 const TOG_EN = { bus: 'b', doll: 'd', goat: 'g', hat: 'h', jam: 'j', kite: 'k', lamp: 'l', mouse: 'm', nose: 'n', pig: 'p', rabbit: 'r', train: 't', van: 'v', taxi: 't' };
-const TOG_WORDS = LANG === 'en' ? TOG_EN : { bil: 'b', dukke: 'd', gris: 'g', hund: 'h', jul: 'j', kat: 'k', lampe: 'l', mus: 'm', naese: 'n', pind: 'p', raev: 'r', tog: 't', vand: 'v', taxa: 't' };
+const TOG_WORDS = LANG === 'en' ? TOG_EN : { bil: 'b', dukke: 'd', gris: 'g', hund: 'h', kat: 'k', lampe: 'l', mus: 'm', naese: 'n', pind: 'p', raev: 'r', tog: 't', vand: 'v', taxa: 't' };
 const TOG_WORD_SAY = { naese: 'næse', raev: 'ræv' };
 const tog = { el: document.getElementById('togGame'), opts: document.getElementById('togOpts'), want: '', filled: 0, tries: 0, right: 0, used: new Set(), token: 0, busy: false, wave: 0, idle: 0, auto: '', kind: 'lyd', word: '', row: null, gap: 0,
   world: null, train: null, cars: [], x: 0, to: 0, v: 0, smoke: [], puff: 0, pops: [], q: null };
@@ -10685,7 +10694,7 @@ function adventCheck() { if (adventOpenNow || game.on || !glb || !hairBase?.whol
   document.body.append(box); }
 setInterval(adventCheck, 2000);
 // (on the test site: move the date on to the next Advent Sunday, to see each gift come - the user, 21-11-2026)
-if (TEST_SITE) { const b = document.createElement('button'); b.className = 'test-w'; b.textContent = '🎁 Næste søndag'; b.style.cssText = 'position:fixed;top:74px;right:6px;z-index:999;background:#2FB872;color:#fff;border:0;border-radius:9px;padding:3px 8px;font:700 11px system-ui,sans-serif;cursor:pointer;opacity:.85';
+if (TEST_SITE && XMAS_ON) { const b = document.createElement('button'); b.className = 'test-w'; b.textContent = '🎁 Næste søndag'; b.style.cssText = 'position:fixed;top:74px;right:6px;z-index:999;background:#2FB872;color:#fff;border:0;border-radius:9px;padding:3px 8px;font:700 11px system-ui,sans-serif;cursor:pointer;opacity:.85';
   b.onclick = () => { const now = adventToday(), next = ADVENT_DAYS.find(x => x > now); if (!next) { try { localStorage.removeItem(ADVENT_SKIP); localStorage.removeItem(ADVENT_KEY); } catch (e) { } toast('🎁 Forfra: rigtig dato, ingen gaver åbnet'); renderStyles(); return; }
     let skip = 0; try { skip = +localStorage.getItem(ADVENT_SKIP) || 0; } catch (e) { } const [y, m, d] = now.split('-').map(Number), [y2, m2, d2] = next.split('-').map(Number);
     skip += Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y, m - 1, d)) / 864e5); try { localStorage.setItem(ADVENT_SKIP, String(skip)); } catch (e) { } toast(`🎁 Nu er det ${next}`); renderStyles(); adventCheck(); };
@@ -10809,6 +10818,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; let patY = 0; try { patY = patTick(dt); } catch (e) { console.error(e); } glb && (glb.rotation.y = spinAngle + patY);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } try { patArm(); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); qualTick(dt); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.27.6 (7f4145b)</div>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.27.6 (60b5db5)</div>
 </body>
 </html>
