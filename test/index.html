@@ -271,7 +271,16 @@
   button:not(:disabled):not(.coin):active { transform: scale(.94); transition: transform .05s; }
   @keyframes hand-drag { 0%, 100% { left: 30%; top: 65%; } 25% { left: 60%; top: 45%; } 50% { left: 72%; top: 62%; } 75% { left: 45%; top: 40%; } }
   /* (a picture of the figure from last time, while the real one is fetched) */
-  .fig-ghost { position: absolute; left: 50%; bottom: 4%; height: 84%; transform: translateX(-50%); pointer-events: none; transition: opacity .5s; -webkit-mask-image: radial-gradient(ellipse 46% 50% at 50% 50%, #000 62%, transparent 100%); mask-image: radial-gradient(ellipse 46% 50% at 50% 50%, #000 62%, transparent 100%); }
+  .fig-ghost { position: absolute; left: 50%; bottom: 4%; height: 84%; transform: translateX(-50%); pointer-events: none; -webkit-mask-image: radial-gradient(ellipse 46% 50% at 50% 50%, #000 62%, transparent 100%); mask-image: radial-gradient(ellipse 46% 50% at 50% 50%, #000 62%, transparent 100%); }
+  .start-wait { position: absolute; inset: 0; pointer-events: none; transition: opacity .5s; }
+  .start-wait.off { opacity: 0; }
+  .start-fig { position: absolute; inset: 0; animation: start-breathe 1.1s ease-in-out infinite alternate; will-change: opacity; }
+  .start-fig svg { position: absolute; left: 50%; bottom: 4%; height: 84%; transform: translateX(-50%); fill: #EDBD5C; }
+  @keyframes start-breathe { from { opacity: 1; } to { opacity: .5; } }
+  .start-star { position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; display: grid; place-items: center; filter: drop-shadow(0 3px 6px rgba(58,46,92,.35)); opacity: 0; animation: busy-in .25s 2s forwards; will-change: opacity; }
+  .start-star span { font-size: 36px; line-height: 1; animation: busy-spin 1s linear infinite; will-change: transform; }
+  /* (one star, not two, while the start is on; a game begun meanwhile is played without it) */
+  .start-wait:not(.off) ~ .busy { visibility: hidden; } .stage.playing .start-wait { display: none; } .stage.playing .start-wait ~ .busy { visibility: visible; }
   /* (a tap seen at once: the picture on the button pressed in - Trine, 23-11-2026: some buttons seemed not to answer) */
   #parts button:active img, #styles button:active img, #styles2 button:active img, #styles3 button:active img, [data-game]:active img { transform: scale(.86); transition: transform .05s; }
   .trick-pop { position: absolute; left: 50%; top: 30%; z-index: 5; pointer-events: none; transform: translate(-50%, -50%); font: 900 2rem/1.1 system-ui, sans-serif; color: #FFFFFF; white-space: nowrap;
@@ -839,6 +848,11 @@
 <div class="stage" id="stage">
 <div id="bgFar" hidden></div><div id="bgNear" hidden></div><div id="bgNear2" hidden></div>
 <canvas id="scene"></canvas>
+<!-- (the figure on its way, from the page's very first picture - Jan 17-12-2026: an older iPad/tablet showed an empty yellow
+stage for seconds, then only a star. Its outline where it will stand, or the picture of the last figure, breathing softly -
+on the GPU, so also while the page is busy - and the star as everywhere else after 2 seconds; gone when the figure is there) -->
+<div class="start-wait" id="startWait" aria-hidden="true"><div class="start-fig"><svg viewBox="0 0 512 768"><path d="M260 82Q270 81 276 82Q281 83 287 87Q293 91 304 96Q315 100 321 110Q327 119 328 134Q330 148 328 170Q327 191 324 196Q320 200 315 202Q310 204 300 216Q289 227 288 233Q286 239 287 242Q288 244 291 246Q294 248 304 250Q314 253 322 257Q331 261 334 264Q338 268 340 273Q343 278 346 300Q348 321 352 343Q357 365 356 396Q354 426 355 456Q356 486 352 492Q349 497 335 508Q321 518 321 526Q321 534 318 539Q315 544 313 556Q311 568 310 598Q310 628 304 660Q299 691 302 700Q306 710 318 722Q331 734 331 736Q331 738 329 740Q327 742 322 744Q316 745 310 744Q305 744 296 738Q288 732 282 730Q275 727 273 724Q271 721 272 698Q273 676 270 658Q266 639 266 628Q266 618 268 611Q269 604 266 593Q264 582 263 564Q262 546 259 539Q256 532 256 519Q255 506 253 506Q251 507 249 520Q247 534 244 540Q240 546 233 574Q226 603 228 616Q229 629 223 656Q217 684 218 704Q219 724 216 727Q212 730 205 732Q198 733 186 740Q173 746 168 746Q163 746 158 744Q153 741 153 738Q153 734 161 728Q169 723 177 714Q185 705 188 698Q190 691 190 683Q190 675 187 649Q184 623 186 589Q187 555 186 544Q185 534 183 530Q181 527 184 505Q187 483 180 480Q174 477 172 478Q170 479 170 483Q170 487 172 494Q175 500 174 502Q172 504 170 504Q169 504 166 500Q162 497 158 490Q154 483 152 479Q151 475 151 469Q151 463 156 448Q160 433 160 395Q160 357 172 314Q185 271 192 263Q199 255 208 252Q218 248 230 246Q241 245 244 242Q247 238 246 236Q246 233 237 225Q228 217 226 212Q223 207 217 202Q211 197 209 193Q207 189 206 182Q206 175 207 172Q208 169 206 154Q204 139 205 132Q206 124 211 114Q216 105 220 102Q224 100 226 96Q229 92 236 91Q242 90 246 86Q251 83 260 82Z"/></svg></div><span class="start-star"><span>⭐</span></span></div>
+<script>try { const p = localStorage.getItem('minimig-test.senestebillede'); if (p) document.querySelector('.start-fig').replaceChildren(Object.assign(new Image(), { className: 'fig-ghost', alt: '', src: p })); } catch (e) {}</script>
 <div class="top"><span class="tag" id="tag"></span></div>
 <!-- (on an iPad or a phone the hint as a small i in the top right corner, opened with a tap - the user, 03-11-2026) -->
 <button class="info-btn" id="infoBtn" aria-label="Sådan gør du" aria-expanded="false" hidden>i</button>
@@ -1530,7 +1544,14 @@ function partOf(r, g, b) {
 function setupTexture(map) {
   const img = map.image, w = img.width, h = img.height, canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h;
   const ctx = canvas.getContext('2d', { willReadFrequently: true }); ctx.drawImage(img, 0, 0);
-  const src = ctx.getImageData(0, 0, w, h).data.slice(), label = new Uint8Array(w * h), sums = [0, 0, 0, 0, 0], counts = [0, 0, 0, 0, 0];
+  const src = ctx.getImageData(0, 0, w, h).data.slice();
+  const t = new THREE.CanvasTexture(canvas); t.flipY = map.flipY; t.colorSpace = map.colorSpace; t.wrapS = map.wrapS; t.wrapT = map.wrapT; t.channel = map.channel;
+  tex = { canvas, ctx, src, label: null, mid: null, colours: {}, texture: t, w, h, covered: {} };
+  return t; }
+// (the pixels sorted by colour - only when nothing is kept: a kept start puts all of it back, and this was thrown away,
+// over a second on an older iPad/tablet, 17-12-2026)
+function sortColours() {
+  const { src, w, h } = tex, label = new Uint8Array(w * h), sums = [0, 0, 0, 0, 0], counts = [0, 0, 0, 0, 0];
   for (let p = 0, i = 0; p < w * h; p++, i += 4) { const l = partOf(src[i], src[i + 1], src[i + 2]); label[p] = l;
     if (l) { sums[l] += .3 * src[i] + .59 * src[i + 1] + .11 * src[i + 2]; counts[l]++; } }
   const mid = sums.map((s, l) => counts[l] ? s / counts[l] : 128);
@@ -1542,9 +1563,7 @@ function setupTexture(map) {
   for (let x = 0; x < w; x++) { for (let y = 0, run = -1e9; y < h; y++) { if (row[y * w + x]) run = y; if (y - run <= R) near[y * w + x] = 1; }
     for (let y = h - 1, run = 1e9; y >= 0; y--) { if (row[y * w + x]) run = y; if (run - y <= R) near[y * w + x] = 1; } }
   for (let p = 0; p < w * h; p++) if (label[p] === PARTS.hair && near[p]) label[p] = 0;
-  const t = new THREE.CanvasTexture(canvas); t.flipY = map.flipY; t.colorSpace = map.colorSpace; t.wrapS = map.wrapS; t.wrapT = map.wrapT; t.channel = map.channel;
-  tex = { canvas, ctx, src, label, mid, colours: {}, texture: t, w, h, covered: {} };
-  return t; }
+  tex.label = label; tex.mid = mid; }
 // (a white vest and shorts, as on the bald base figure, can't be told from the eye whites by their colour: each white
 // pixel is sorted by where it sits on the body instead - head and neck stay as they are, the vest down to the waist,
 // the shorts below it. Each triangle of the figure, in its T-pose, is painted at its place in the picture)
@@ -1595,6 +1614,9 @@ function whitesByPlace(fbx, baked) {
     far[p] = f; }
   // (only on the body: pieces of the face lie near the vest's in the picture, and the eyes were painted over)
   for (let p = 0; p < w * h; p++) if ((place[p * 4] > 128 || place[p * 4 + 1] > 128) && (!tex.label[p] && far[p] <= R || tex.label[p] === PARTS.skin && far[p] <= 10)) tex.seam[p] = place[p * 4 + 1] > 128 ? PARTS.pants : PARTS.shirt;
+  underLight(); }
+// (worked out on the device too when the rest comes ready with the game: it is quick, and too big to fetch)
+function underLight() { const { w, h, src: s } = tex, under = p => tex.label[p] === PARTS.shirt || tex.label[p] === PARTS.pants;
   // (and painted as light as the skin round it: the skin's brightness, against its middle, averaged over a square 129
   // pixels wide - an edge of the vest is then no lighter or darker than the skin it meets)
   const S = new Float64Array((w + 1) * (h + 1)), C = new Float64Array((w + 1) * (h + 1)), B = 64; tex.flat = new Float32Array(w * h).fill(1);
@@ -1602,7 +1624,7 @@ function whitesByPlace(fbx, baked) {
     S[a] = S[a - 1] + S[a - w - 1] - S[a - w - 2] + (sk ? (.3 * s[i] + .59 * s[i + 1] + .11 * s[i + 2]) / tex.mid[PARTS.skin] : 0);
     C[a] = C[a - 1] + C[a - w - 1] - C[a - w - 2] + (sk ? 1 : 0); }
   const box = (A, x0, y0, x1, y1) => A[y1 * (w + 1) + x1] - A[y0 * (w + 1) + x1] - A[y1 * (w + 1) + x0] + A[y0 * (w + 1) + x0];
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const p = y * w + x; if (!under[p] && !tex.seam[p]) continue;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const p = y * w + x; if (!tex.seam[p] && !under(p)) continue;
     const x0 = Math.max(0, x - B), y0 = Math.max(0, y - B), x1 = Math.min(w, x + B + 1), y1 = Math.min(h, y + B + 1), c = box(C, x0, y0, x1, y1);
     if (c > 20) tex.flat[p] = box(S, x0, y0, x1, y1) / c; } }
 // (the irises, a part of their own: on the head, each a patch of what is neither skin nor white that meets an eye's
@@ -2450,7 +2472,9 @@ function smoothUnder() {
     for (let i = 0; i < n; i++) { const p = Math.min(tex.h - 1, Math.max(0, Math.floor((1 - uv.getY(i)) * tex.h))) * tex.w + Math.min(tex.w - 1, Math.max(0, Math.floor(uv.getX(i) * tex.w))), l = tex.label[p];
       if (l === PARTS.shirt || l === PARTS.pants || tex.seam[p]) mark.push(i, l === PARTS.shirt || l === PARTS.pants ? l : tex.seam[p]); }
     // (kept on the device from an earlier start: used when the normals and underwear it was worked out from are the same)
-    const glatKey = `${keep.key}:${n}:${r}:${keepHash(new Uint8Array(N.array.buffer, N.array.byteOffset, N.array.byteLength))}:${keepHash(Int32Array.from(mark))}`, G = keep.glat;
+    const markKey = keepHash(Int32Array.from(mark)), glatKey = `${keep.key}:${n}:${r}:${keepHash(new Uint8Array(N.array.buffer, N.array.byteOffset, N.array.byteLength))}:${markKey}`;
+    // (or ready-made with the game, the first time - Jan 17-12-2026 - and then kept on the device as if it was worked out here)
+    let G = keep.glat; if (!(G && G.key === glatKey) && (G = readyGlat(n, r, markKey, N.array))) { G.key = glatKey; keep.light = 'klar'; keepWrite('glat', G); } keep.ready = null;
     if (G && G.key === glatKey) { const was = N.array.slice(), now = N.array.slice(), near = new Uint8Array(n);
       for (let j = 0; j < G.idx.length; j++) { const i = G.idx[j]; near[i] = G.bit[j]; now[i * 3] = G.val[j * 3]; now[i * 3 + 1] = G.val[j * 3 + 1]; now[i * 3 + 2] = G.val[j * 3 + 2]; }
       hairBase.smooth = { was, now, near }; } else {
@@ -2594,12 +2618,16 @@ function measureHead(fbx) {
   fbx.updateMatrixWorld(true); let body = null; fbx.traverse(o => { if (o.isSkinnedMesh && !body) body = o; }); if (!body || !tex) { console.warn('hår: ingen figur'); return; }
   // (where each of the body's points stands now, worked out once - it was worked out three times over, the body's
   // 364,000 points through its bones each time: over a second on an older iPad. The same numbers, read back)
-  const WP = new Float64Array(body.geometry.attributes.position.count * 3); { const q = new THREE.Vector3(); for (let i = 0; i < WP.length / 3; i++) { body.getVertexPosition(i, q).applyMatrix4(body.matrixWorld); WP[i * 3] = q.x; WP[i * 3 + 1] = q.y; WP[i * 3 + 2] = q.z; } }
+  // (and each corner only once, 17-12-2026: every point is one of corners.first, the first place that corner is met)
+  const C = sameCorners(body.geometry) ? body.geometry.corners : null, CP = C && skinPoints(body), WP = new Float64Array(body.geometry.attributes.position.count * 3);
+  if (CP) { const q = new THREE.Vector3(); for (let c = 0; c < CP.length; c += 3) { q.set(CP[c], CP[c + 1], CP[c + 2]).applyMatrix4(body.matrixWorld); CP[c] = q.x; CP[c + 1] = q.y; CP[c + 2] = q.z; }
+    for (let i = 0; i < C.at.length; i++) { const c = C.at[i] * 3, k = i * 3; WP[k] = CP[c]; WP[k + 1] = CP[c + 1]; WP[k + 2] = CP[c + 2]; } } else { const q = new THREE.Vector3(); for (let i = 0; i < WP.length / 3; i++) { body.getVertexPosition(i, q).applyMatrix4(body.matrixWorld); WP[i * 3] = q.x; WP[i * 3 + 1] = q.y; WP[i * 3 + 2] = q.z; } }
   const all = body.children.length ? new THREE.Box3().setFromObject(body, true) : (() => { const b = new THREE.Box3(), q = new THREE.Vector3(); for (let i = 0; i < WP.length; i += 3) b.expandByPoint(q.set(WP[i], WP[i + 1], WP[i + 2])); return b; })(), topY = all.max.y - (all.max.y - all.min.y) * .15, midX = (all.min.x + all.max.x) / 2;
   const geo = body.geometry, uv = geo.attributes.uv, ix = geo.index, at = k => ix ? ix.getX(k) : k, v = new THREE.Vector3();
   const eyes = [[0, 0, 0, 0], [0, 0, 0, 0]];
+  const UV = !ix && !uv.normalized && !uv.isInterleavedBufferAttribute ? uv.array : null;
   for (let k = 0, n = ix ? ix.count : geo.attributes.position.count; k < n; k += 3) {
-    let u = 0, w = 0; for (let j = 0; j < 3; j++) { u += uv.getX(at(k + j)) / 3; w += uv.getY(at(k + j)) / 3; }
+    let u = 0, w = 0; if (UV) { const t = k * 2; u = UV[t] / 3 + UV[t + 2] / 3 + UV[t + 4] / 3; w = UV[t + 1] / 3 + UV[t + 3] / 3 + UV[t + 5] / 3; } else for (let j = 0; j < 3; j++) { u += uv.getX(at(k + j)) / 3; w += uv.getY(at(k + j)) / 3; }
     const i = (Math.min(tex.h - 1, Math.max(0, Math.floor((1 - w) * tex.h))) * tex.w + Math.min(tex.w - 1, Math.max(0, Math.floor(u * tex.w)))) * 4, s = tex.src;
     const mx = Math.max(s[i], s[i + 1], s[i + 2]), mn = Math.min(s[i], s[i + 1], s[i + 2]); if (mx < 200 || mx - mn > 40) continue;
     { const t = at(k) * 3; v.set(WP[t], WP[t + 1], WP[t + 2]); } if (v.y < topY) continue;
@@ -2618,7 +2646,9 @@ function measureHead(fbx) {
   // (and, seen from the front, how far forward the figure comes at each spot - in squares a sixteenth of the eyes'
   // distance wide: where a braid rests, the chest right behind it, not the rounder middle of the chest beside it)
   const fine = .06 * apart, face = new Map();
-  for (let i = 0; i < P.count; i++) { q.set(WP[i * 3], WP[i * 3 + 1], WP[i * 3 + 2]); if (q.y > eyeY - .5 * apart || q.y < eyeY - 5 * apart) continue;
+  // (a corner met again adds nothing: the same spot and way out is there already)
+  const once = CP ? C.first : null, turns = once ? once.length : P.count;
+  for (let j = 0; j < turns; j++) { const i = once ? once[j] : j; q.set(WP[i * 3], WP[i * 3 + 1], WP[i * 3 + 2]); if (q.y > eyeY - .5 * apart || q.y < eyeY - 5 * apart) continue;
     nn.fromBufferAttribute(N, i).applyMatrix3(turn).normalize(); const key = [q.x, q.y, q.z].map(c => Math.floor(c / box)).join();
     if (!grid.has(key)) grid.set(key, []); grid.get(key).push(q.x, q.y, q.z, nn.x, nn.y, nn.z);
     const fk = `${Math.floor(q.x / fine)},${Math.floor(q.y / fine)}`; if (!(face.get(fk) >= q.z)) face.set(fk, q.z); }
@@ -2626,9 +2656,10 @@ function measureHead(fbx) {
   // (the whole body as it stands, for clothes: each point with the way out of the body there, in little boxes)
   // (each spot once in the boxes: the figure's triangles each have their own corners, about six at every spot)
   const H = all.max.y - all.min.y, cell = .04 * H, pts = new Float32Array(P.count * 6), wgrid = new Map(), spots = new Map(); // (spots: by x, then y, then z)
-  for (let i = 0; i < P.count; i++) { q.set(WP[i * 3], WP[i * 3 + 1], WP[i * 3 + 2]); nn.fromBufferAttribute(N, i).applyMatrix3(turn).normalize();
-    pts.set([q.x, q.y, q.z, nn.x, nn.y, nn.z], i * 6); const ax = P.getX(i), ay = P.getY(i), az = P.getZ(i); let sx = spots.get(ax); if (!sx) spots.set(ax, sx = new Map()); let sy = sx.get(ay); if (!sy) sx.set(ay, sy = new Set()); if (sy.has(az)) continue; sy.add(az); const key = `${Math.floor(q.x / cell)},${Math.floor(q.y / cell)},${Math.floor(q.z / cell)}`;
+  for (let j = 0; j < turns; j++) { const i = once ? once[j] : j; q.set(WP[i * 3], WP[i * 3 + 1], WP[i * 3 + 2]); nn.fromBufferAttribute(N, i).applyMatrix3(turn).normalize();
+    pts[i * 6] = q.x; pts[i * 6 + 1] = q.y; pts[i * 6 + 2] = q.z; pts[i * 6 + 3] = nn.x; pts[i * 6 + 4] = nn.y; pts[i * 6 + 5] = nn.z; const ax = P.getX(i), ay = P.getY(i), az = P.getZ(i); let sx = spots.get(ax); if (!sx) spots.set(ax, sx = new Map()); let sy = sx.get(ay); if (!sy) sx.set(ay, sy = new Set()); if (sy.has(az)) continue; sy.add(az); const key = `${Math.floor(q.x / cell)},${Math.floor(q.y / cell)},${Math.floor(q.z / cell)}`;
     if (!wgrid.has(key)) wgrid.set(key, []); wgrid.get(key).push(i); }
+  if (once) for (let i = 0; i < P.count; i++) { const f = once[C.at[i]] * 6, k = i * 6; if (f !== k) for (let m = 0; m < 6; m++) pts[k + m] = pts[f + m]; }
   hairBase.whole = { pts, cell, grid: wgrid, inv: body.matrixWorld.clone().invert(), H }; hairBase.box = all.clone(); }
 // how far a point lies inside the figure's surface (more than a small margin), and the way out: by the nearest point of it
 // (the boxes by number, not by text, and the nearest point kept as where it lies, not copied out - an older iPad spent
@@ -2938,20 +2969,23 @@ function scalpCap(hair, g, W, outlines, a, eyeY) { if (!outlines.length) return;
   // (the head's pieces there, each cut into 36 small ones, and those right up to the ear's edge kept - not onto the ear:
   // whole pieces either left a band of bare skin round the ear or, kept, reached onto its rim and into its bowl as dark
   // edges and spikes. Forward only at the ear's top and above: lower down it reached the temple, a tuft beside the eye)
-  const D6 = 6;
-  const corner = (js, q) => { const p = [0, 0, 0]; js.forEach((j, n) => { for (let c = 0; c < 3; c++) p[c] += pts[j * 6 + c] * q[n]; }); return p; };
-  for (const e of outlines) for (let c = 0; c < pts.length / 6; c += 3) { const js = [c, c + 1, c + 2];
-    if (!js.every(j => { const x = pts[j * 6], y = pts[j * 6 + 1], z = pts[j * 6 + 2]; return (x - e.mx) * e.s > .62 * a && y > e.cy - .25 * e.Rm && y < eyeY + 1.25 * a && z > e.back - .3 * a && z < e.front + (y > e.cy + .8 * e.Rm ? .15 : -.02) * a; })) continue;
-    // (the small pieces: corners at sixths along the big one, two triangles to each little square, one in the last row)
-    const near = q => js[q.indexOf(Math.max(...q))];
-    for (let u = 0; u < D6; u++) for (let w = 0; u + w < D6; w++) for (const tri of [[[u, w], [u + 1, w], [u, w + 1]], ...(u + w < D6 - 1 ? [[[u + 1, w], [u + 1, w + 1], [u, w + 1]]] : [])]) {
-      const qs = tri.map(([uu, ww]) => [uu / D6, ww / D6, (D6 - uu - ww) / D6]), ps = qs.map(q => corner(js, q));
-      const mid = ps.reduce((s, p) => s.map((x, n) => x + p[n] / 3), [0, 0, 0]);
-      if ([...ps, mid].some(p => e.inside(p[2], p[1], .006 * a))) continue;
+  // (the small pieces: corners at sixths along the big one, two triangles to each little square, one in the last row - each
+  // corner's shares of the big one's three, and which of them it is nearest. Reckoned in plain numbers, the same sums as with
+  // the little lists there were: over a second of each start on an older iPad/tablet, 17-12-2026)
+  const D6 = 6, small = [], Q = new Float64Array(12), gap = .006 * a;
+  for (let u = 0; u < D6; u++) for (let w = 0; u + w < D6; w++) for (const tri of [[[u, w], [u + 1, w], [u, w + 1]], ...(u + w < D6 - 1 ? [[[u + 1, w], [u + 1, w + 1], [u, w + 1]]] : [])])
+    small.push(tri.map(([uu, ww]) => { const q = [uu / D6, ww / D6, (D6 - uu - ww) / D6]; return [...q, q.indexOf(Math.max(...q))]; }));
+  for (const e of outlines) { const out = .62 * a, low = e.cy - .25 * e.Rm, high = eyeY + 1.25 * a, back = e.back - .3 * a, up = e.cy + .8 * e.Rm, f1 = e.front + .15 * a, f0 = e.front + -.02 * a;
+    const there = k => { const y = pts[k + 1], z = pts[k + 2]; return (pts[k] - e.mx) * e.s > out && y > low && y < high && z > back && z < (y > up ? f1 : f0); };
+    for (let c = 0; c < pts.length / 6; c += 3) { const k0 = c * 6; if (!there(k0) || !there(k0 + 6) || !there(k0 + 12)) continue;
+    for (const tri of small) {
+      for (let n = 0; n < 3; n++) { const q = tri[n]; for (let m = 0; m < 3; m++) Q[n * 3 + m] = pts[k0 + m] * q[0] + pts[k0 + 6 + m] * q[1] + pts[k0 + 12 + m] * q[2]; }
+      for (let m = 0; m < 3; m++) Q[9 + m] = Q[m] / 3 + Q[3 + m] / 3 + Q[6 + m] / 3;
+      if (e.inside(Q[2], Q[1], gap) || e.inside(Q[5], Q[4], gap) || e.inside(Q[8], Q[7], gap) || e.inside(Q[11], Q[10], gap)) continue;
       // (a little out from the skin, away from the head's middle, with the bones of the nearest big corner - on the head
       // bone alone it sank into the skin, which follows the neck too)
-      ps.forEach((p, n) => { v.fromArray(p); nv.copy(v).sub(e.mid).normalize(); v.addScaledVector(nv, .02 * a).applyMatrix4(hairBase.whole.inv); P.push(v.x, v.y, v.z);
-        nv.transformDirection(hairBase.whole.inv); N.push(nv.x, nv.y, nv.z); const j = near(qs[n]); for (let k = 0; k < 4; k++) { SI.push(bsi.getComponent(j, k)); SW.push(bsw.getComponent(j, k)); } }); } }
+      for (let n = 0; n < 3; n++) { v.set(Q[n * 3], Q[n * 3 + 1], Q[n * 3 + 2]); nv.copy(v).sub(e.mid).normalize(); v.addScaledVector(nv, .02 * a).applyMatrix4(hairBase.whole.inv); P.push(v.x, v.y, v.z);
+        nv.transformDirection(hairBase.whole.inv); N.push(nv.x, nv.y, nv.z); const j = c + tri[n][3]; for (let k = 0; k < 4; k++) { SI.push(bsi.getComponent(j, k)); SW.push(bsw.getComponent(j, k)); } } } } }
   if (!P.length) return; const cg = new THREE.BufferGeometry(), m = P.length / 3; cg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); cg.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
   cg.setAttribute('uv', new THREE.Float32BufferAttribute(Array.from({ length: m }, () => U).flat(), 2));
   cg.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(SI, 4)); cg.setAttribute('skinWeight', new THREE.Float32BufferAttribute(SW, 4));
@@ -5534,7 +5568,7 @@ function setupEars() { const hb = hairBase, { pts, inv } = hb.whole, [L, R] = hb
   // skin stretched between them - the old ear laid down on it, and the new one's open front on it, meet without the
   // jagged line and the bare patches round a smaller ear, the user 08-11-2026)
   const G = 72, d = .02 * a, z0 = ez - 1.65 * a, y0 = ey - .85 * a;
-  for (const s of [-1, 1]) { const T = new Float32Array(G * G).fill(-1);
+  for (const s of [-1, 1]) { if (keep.ears?.[s]?.length === G * G) { sides[s].head = { T: keep.ears[s], G, x0: z0, y0, d }; continue; } const T = new Float32Array(G * G).fill(-1);
     for (let j = 0; j < pts.length / 6; j++) { const out = (pts[j * 6] - mx) * s, y = (pts[j * 6 + 1] - ey) / a, z = (pts[j * 6 + 2] - ez) / a; if (out < .5 * a || (y > -.68 && y < .44 && z > -1.52 && z < -.54)) continue;
       const gz = Math.floor((pts[j * 6 + 2] - z0) / d), gy = Math.floor((pts[j * 6 + 1] - y0) / d); if (gz >= 0 && gy >= 0 && gz < G && gy < G && out > T[gz + G * gy]) T[gz + G * gy] = out; }
     const known = T.map(x => x >= 0 ? 1 : 0);
@@ -5609,6 +5643,11 @@ function earSoft(u, v) { const N = 161, A = 1.05, h = 2 * A / (N - 1), S = (x, p
   const at = F => (F[i + N * j] * (1 - m) + F[i + 1 + N * j] * m) * (1 - n) + (F[i + N * j + N] * (1 - m) + F[i + 1 + N * j + N] * m) * n;
   const [L, c] = earRelief(u, v), w = S(Math.hypot(u, v), .7, .82);
   return [at(earSoftGrid.L) * (1 - w) + L * w, at(earSoftGrid.C) * (1 - w) + c * w]; }
+// (the same for both ears and every kind of ear - worked out once, and kept with the figure's work: two seconds of each start
+// with a saved figure on an older iPad/tablet, 17-12-2026. Two numbers for each ring and each step round: height and depth)
+let earTable = null;
+function earShape(NR, NT) { if (earTable?.length === (NR + 1) * NT * 2) return earTable; earTable = new Float64Array((NR + 1) * NT * 2);
+  for (let r = 0; r <= NR; r++) for (let q = 0; q < NT; q++) { const th = q / NT * Math.PI * 2, rho = r / NR, [L, d] = earSoft(rho * Math.cos(th), rho * Math.sin(th)); earTable[(r * NT + q) * 2] = L; earTable[(r * NT + q) * 2 + 1] = d; } return earTable; }
 // (that depth as a colour laid over the skin: from the skin, over pink and salmon, to a warm dark brown in the folds)
 function earTone(c) { const T = [[0, 1, .99, 1], [.25, .95, .82, .8], [.5, .85, .6, .5], [.7, .72, .45, .33], [.88, .55, .3, .2], [1, .38, .18, .1]]; let k = 0; while (k < T.length - 2 && c > T[k + 1][0]) k++; const q = Math.min(1, Math.max(0, (c - T[k][0]) / (T[k + 1][0] - T[k][0]))); return [1, 2, 3].map(n => T[k][n] + (T[k + 1][n] - T[k][n]) * q); }// (the body's pieces at the ear, with what lies at the same spot: to work out the light on what is left of its old ear)
 // (how far out the head without its ear stands at a spot by the ear)
@@ -5622,7 +5661,7 @@ function earPieces(E, geo) { const of = new Map(), tris = [...new Set(Array.from
 // (07-12-2026, heavy on older iPads: each ear was 88.000 triangles - more than a whole hairstyle - for a few pixels on the
 // screen. Now half as many rings and points round (a quarter of the triangles); its shape is worked out from the same sums,
 // and the smoothing of its front a quarter as many rounds, as each round now reaches twice as far. Side by side close up: the same)
-function buildEar(s, o) { const { a, mx, ey, ez, inv, M } = earData, E = earData.sides[s], body = hairBase.body, NR = 60, NT = 160, NB = 9, S = (x, p, q) => { const t = Math.min(1, Math.max(0, (x - p) / (q - p))); return t * t * (3 - 2 * t); };
+function buildEar(s, o) { const { a, mx, ey, ez, inv, M } = earData, E = earData.sides[s], body = hairBase.body, NR = 60, NT = 160, NB = 9, shape = earShape(NR, NT), S = (x, p, q) => { const t = Math.min(1, Math.max(0, (x - p) / (q - p))); return t * t * (3 - 2 * t); };
   const headAt = (y, z) => earHead(E, y, z);
   const P = [], C = [], size = o.s || 1, lean = .2, cl = Math.cos(lean), sl = Math.sin(lean), cz = ez - .85 * a, cy = ey - .07 * a, W = .27 * a, H = .335 * a; let lobe = null;
   const place = (u, v, level, top, back = 0) => { let pu = u * W * (1 + .17 * v), pv = v * H; const low = v < 0 && size > 1 ? 1 - .35 * (size - 1) / .4 * S(-v, 0, 1) : 1; // (a big ear not drawn as far down: the lobe stuck out as a tip)
@@ -5635,7 +5674,7 @@ function buildEar(s, o) { const { a, mx, ey, ez, inv, M } = earData, E = earData
     if (top) { const rr = Math.hypot(u, v); h = Math.max(h, headAt(wy, wz) + .008 * a - .3 * a * (1 - S(rr, .66, .8))); }
     return [mx + s * h, wy, wz]; };
   for (let r = 0; r <= NR + NB; r++) for (let q = 0; q < NT; q++) { const th = q / NT * Math.PI * 2, c = Math.cos(th), n = Math.sin(th); let rho, level, dark;
-    if (r <= NR) { rho = r / NR; const u = rho * c, v = rho * n, [L, d] = earSoft(u, v), op = (1 - S(th > Math.PI ? th - 2 * Math.PI : th, -.05, .32)) * S(th > Math.PI ? th - 2 * Math.PI : th, -1.4, -1.05), e = S(rho, .86, .98) * (1 - op), x = Math.max(0, (rho - .84) / .16); level = L * (1 - S(rho, .84, 1) * (1 - op)) - .102 * (1 - op) * (1 - Math.sqrt(Math.max(0, 1 - x * x))) - .01 * op * S(rho, .9, 1); dark = d * (1 - e); } // (the rim rolled round, as a tube - but not down the open front, where the ear goes over into the cheek)
+    if (r <= NR) { rho = r / NR; const u = rho * c, v = rho * n, L = shape[(r * NT + q) * 2], d = shape[(r * NT + q) * 2 + 1], op = (1 - S(th > Math.PI ? th - 2 * Math.PI : th, -.05, .32)) * S(th > Math.PI ? th - 2 * Math.PI : th, -1.4, -1.05), e = S(rho, .86, .98) * (1 - op), x = Math.max(0, (rho - .84) / .16); level = L * (1 - S(rho, .84, 1) * (1 - op)) - .102 * (1 - op) * (1 - Math.sqrt(Math.max(0, 1 - x * x))) - .01 * op * S(rho, .9, 1); dark = d * (1 - e); } // (the rim rolled round, as a tube - but not down the open front, where the ear goes over into the cheek)
     else { const b = (r - NR) / NB, f = S(b, 0, .35); rho = 1 + .03 * Math.sin(Math.PI * b) - .12 * b; level = -.012 * (1 - f) - .03 * f - .09 - .34 * b ** 1.3; dark = .3 * b; }
     const p = place(rho * c, rho * n, level, r <= NR, Math.max(0, (r - NR) / NB)); P.push(...p); C.push(...earTone(dark));
     if (r === NR && (!lobe || p[1] < lobe[1])) lobe = p; }
@@ -6560,7 +6599,7 @@ const FIGUR_V = '?v=11';
 // read back at the next start. Kept under a key from the figure's version, this page's whole code and the colour
 // picture as this device read it: a new figure, any change to the game or another picture, and it is worked out again.
 // Not there, or anything wrong: worked out as before. ?ingen-gem: never read nor kept (for testing) ----
-const keep = { on: !location.search.includes('ingen-gem'), key: '', glat: null, name: location.pathname + ':' };
+const keep = { on: !location.search.includes('ingen-gem'), key: '', glat: null, ready: null, ears: null, from: 'regnet', name: location.pathname + ':' };
 const keepHash = (u, x = 2166136261) => { for (let i = 0; i < u.length; i++) x = Math.imul(x ^ u[i], 16777619); return x >>> 0; };
 // (the code part of the key from the figure's own code only - from »colours« to »Min dans«, measureHead and the keeping
 // itself - not the whole page: until 10-12-2026 every new version of the game made the next start slow again for everyone,
@@ -6568,7 +6607,11 @@ const keepHash = (u, x = 2166136261) => { for (let i = 0; i < u.length; i++) x =
 // otherwise: raise UDREGNING_V, and it is all worked out anew)
 const UDREGNING_V = 1;
 const keepCode = (() => { try { const all = [...document.scripts].map(e => e.textContent).join('|'), a = all.indexOf('// ---- colours: the figure'), b = all.indexOf('// ---- Min dans');
-  const part = a >= 0 && b > a ? [all.slice(a, b), measureHead, keepFigur, keepBack].join('|') : all; return keepHash(new TextEncoder().encode(UDREGNING_V + '|' + part)); } catch (e) { return 0; } })();
+  // (the saved things have other names on the test page: the same code all the same)
+  // (a function's text: from its first line to the next line that is not indented - vaerktoej/ydelse/klar.mjs cuts it the same way)
+  const fn = n => { const i = all.indexOf('\nfunction ' + n + '(') + 1; return all.slice(i, i + all.slice(i).search(/\n\S/)); };
+  const ear = all.slice(all.indexOf('// (the inside of a real ear'), all.indexOf('// (that depth as a colour'));
+  const part = a >= 0 && b > a ? [all.slice(a, b), ear, ...['measureHead', 'keepFigur', 'keepBack', 'setupEars'].map(fn)].join('|').replace(/minimig(3d|-test)\./g, '') : all; return keepHash(new TextEncoder().encode(UDREGNING_V + '|' + part)); } catch (e) { return 0; } })();
 function keepDb() { return new Promise(ok => { try { const r = indexedDB.open('minimig-udregning', 1); r.onupgradeneeded = () => r.result.createObjectStore('figur'); r.onsuccess = () => ok(r.result); r.onerror = r.onblocked = () => ok(null); } catch (e) { ok(null); } }); }
 function keepRead() { if (!keep.on) return Promise.resolve([]); return keepDb().then(db => new Promise(ok => { if (!db) return ok([]); try { const st = db.transaction('figur').objectStore('figur'), a = st.get(keep.name + 'figur'), b = st.get(keep.name + 'glat');
   b.onsuccess = () => ok([a.result, b.result]); b.onerror = a.onerror = () => ok([]); } catch (e) { ok([]); } })); }
@@ -6633,15 +6676,63 @@ async function clothKept(part, name, opts, make) { let key = ''; try { key = clo
 // (what whitesByPlace and setupBrows leave in tex: the parts of each pixel, the underwear's seam and light, and the eyes',
 // mouth's, ornaments', nose's and brows' measures. The body itself is put back by hand, the brows' lines made again.
 // Copied at once, before anything changes them)
-function keepFigur(body) { if (!keep.on || !keep.key) return; try { const flatI = [], flatV = [];
-  for (let p = 0; p < tex.flat.length; p++) if (tex.flat[p] !== 1) { flatI.push(p); flatV.push(tex.flat[p]); }
+function keepFigur(body) { if (!keep.on || !keep.key) return; try { const F = tex.flat; let n = 0; for (let p = 0; p < F.length; p++) if (F[p] !== 1) n++;
+  const flatI = new Int32Array(n), flatV = new Float32Array(n); for (let p = 0, j = 0; p < F.length; p++) if (F[p] !== 1) { flatI[j] = p; flatV[j++] = F[p]; }
   const noBody = o => o && Object.fromEntries(Object.entries(o).filter(([k, v]) => k !== 'body' && typeof v !== 'function'));
-  const rec = structuredClone({ key: keep.key, label: tex.label, mid: tex.mid, seam: tex.seam, flatI: Int32Array.from(flatI), flatV: Float32Array.from(flatV), eyeShapes: tex.eyeShapes, mouth: noBody(tex.mouth), pynt: tex.pynt, nose: noBody(tex.nose), brows: noBody(tex.brows), body: !!body });
+  const rec = structuredClone({ key: keep.key, label: tex.label, mid: tex.mid, seam: tex.seam, flatI, flatV, eyeShapes: tex.eyeShapes, mouth: noBody(tex.mouth), pynt: tex.pynt, nose: noBody(tex.nose), brows: noBody(tex.brows), body: !!body,
+    ears: earData ? Object.fromEntries([-1, 1].map(s => [s, earData.sides[s].head.T])) : null, earShape: earShape(60, 160) });
   keepWrite('figur', rec); } catch (e) {} }
-function keepBack(R, body) { tex.label = R.label; tex.mid = R.mid; tex.seam = R.seam; tex.flat = new Float32Array(tex.w * tex.h).fill(1); for (let j = 0; j < R.flatI.length; j++) tex.flat[R.flatI[j]] = R.flatV[j];
+function keepBack(R, body) { tex.label = R.label; tex.mid = R.mid; tex.seam = R.seam; keep.ears = R.ears; earTable = R.earShape || null;
+  if (R.flatI) { tex.flat = new Float32Array(tex.w * tex.h).fill(1); for (let j = 0; j < R.flatI.length; j++) tex.flat[R.flatI[j]] = R.flatV[j]; } else underLight();
   for (const k of ['eyeShapes', 'pynt']) if (R[k]) tex[k] = R[k];
   if (R.mouth) { tex.mouth = R.mouth; if ('cx' in R.mouth) { R.mouth.body = body; body.material.alphaTest = .5; body.frustumCulled = false; } }
   if (R.nose) tex.nose = Object.assign(R.nose, { body }); if (R.brows) tex.brows = browLine(R.brows); }
+// ---- figur-klar.glb: the same work, ready with the game ----
+// (Jan 17-12-2026: the very first start took half a minute on his iPad of the 7th generation, two thirds of it spent on what
+// above is kept on the device afterwards. It comes out the same for the same figure and code, so it is now worked out once on
+// our own computer by vaerktoej/ydelse/klar.mjs and fetched the first time. Used only when it was made by exactly this code
+// and the colour picture read here is the same but for what one reader of .jpg rounds otherwise than another; not there, or
+// anything wrong: worked out on the device as before. ?ingen-klar: not used, for testing and for making it)
+async function readReady() { try { const r = await fetch('figur-klar.glb?v=' + keepCode); if (!r.ok) return null; const buf = await r.arrayBuffer(), dv = new DataView(buf); if (dv.getUint32(0, true) !== 0x524C4B4D) return null;
+  const at = 8 + dv.getUint32(4, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, at - 8))); if (J.v !== 1 || J.figure !== FIGUR_V || J.code !== keepCode) { console.warn('figur-klar.glb passer ikke til spillet: lav den igen med vaerktoej/ydelse/klar.mjs'); return null; }
+  const zip = new Uint8Array(buf, at); let raw = null;
+  try { raw = new Uint8Array(await new Response(new Blob([zip]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()); } catch (e) { raw = (await import('three/addons/libs/fflate.module.js')).unzlibSync(zip); }
+  if (raw.length !== J.size) return null; const TYPES = { Float32Array, Float64Array, Int32Array, Uint32Array, Uint8Array };
+  // (numbers of four bytes lie with all their first bytes first, then all the second..., column by column; a column of counts
+  // rising slowly as the steps between them)
+  const A = J.arrays.map(({ t, n, at, cols, step }) => { if (!cols) return new TYPES[t](raw.slice(at, at + n * TYPES[t].BYTES_PER_ELEMENT).buffer);
+    const b = new Uint8Array(n * 4), m = n / cols, out = new TYPES[t](b.buffer); for (let c = 0, q = at; c < cols; c++) for (let y = 0; y < 4; y++) for (let i = 0, o = c * 4 + y; i < m; i++, o += cols * 4) b[o] = raw[q++];
+    if (step) { const I = new Int32Array(b.buffer); for (let i = 0, sum = 0; i < m; i++) { sum += I[i * cols]; out[i * cols] = sum; } } return out; });
+  const back = v => Array.isArray(v) ? v.map(back) : v && typeof v === 'object' ? ('§' in v ? A[v['§']] : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, back(x)]))) : v;
+  return { ...back(J.rec), w: J.w, h: J.h, pixels: A[J.pixels] }; } catch (e) { console.warn('figur-klar.glb:', e.message); return null; } }
+// (the picture as read here against a pixel in every 997 as read where it was made)
+function samePicture(R) { if (R.w !== tex.w || R.h !== tex.h) return false; let sum = 0, far = 0, n = 0; for (let p = 0; p < tex.w * tex.h; p += 997) for (let c = 0; c < 3; c++) { const d = Math.abs(tex.src[p * 4 + c] - R.pixels[n++]); sum += d; if (d > 24) far++; } return sum / n < 2.5 && far / n < .01; }
+// (the light over the underwear, kept once for each of the body's corners: laid out on all its points - when the underwear
+// is the same and the body there is lit as where it was made)
+function readyGlat(n, r, markKey, N) { const K = keep.ready?.glat, C = hairBase.body.geometry.corners; if (!K || !C || K.n !== n || Math.abs(K.r - r) > 1e-9 * r || K.mark !== markKey || K.near.length !== C.first.length) return null;
+  let m = 0; for (let i = 0; i < n; i++) if (K.near[C.at[i]]) m++; const idx = new Uint32Array(m), val = new Float32Array(m * 3), bit = new Uint8Array(m), was = new Float32Array(C.first.length * 3);
+  for (let i = 0, j = 0; i < n; i++) { const c = C.at[i]; if (!K.near[c]) continue; const f = C.first[c] * 3, v = K.of[c] * 3, q = i * 3; if (N[q] !== N[f] || N[q + 1] !== N[f + 1] || N[q + 2] !== N[f + 2]) return null;
+    if (f === q) { was[c * 3] = N[q]; was[c * 3 + 1] = N[q + 1]; was[c * 3 + 2] = N[q + 2]; } idx[j] = i; bit[j] = K.near[c]; val[j * 3] = K.val[v]; val[j * 3 + 1] = K.val[v + 1]; val[j * 3 + 2] = K.val[v + 2]; j++; }
+  return keepHash(new Uint8Array(was.buffer)) === K.was ? { idx, val, bit } : null; }
+// ---- the body's points through its bones ----
+// (three.js works out each bone anew for every one of the body's 462,780 points, though only 85,821 corners differ and there
+// are 65 bones: 1-2 s each time on an older iPad/tablet, four times at the start. Here each bone once and each corner once, with
+// the same sums in the same order: the same numbers, 17-12-2026. null: not a body this knows, worked out the ordinary way)
+const sameCorners = g => { const C = g.corners, P = g.attributes.position.array; if (!C || C.at.length * 3 !== P.length) return false; for (let i = 0; i < C.at.length; i++) { const f = C.first[C.at[i]] * 3, q = i * 3; if (P[q] !== P[f] || P[q + 1] !== P[f + 1] || P[q + 2] !== P[f + 2]) return false; } return true; };
+function skinPoints(o, all) { const g = o.geometry, P = g.attributes.position, SI = g.attributes.skinIndex?.array, SW = g.attributes.skinWeight?.array; if (!o.isSkinnedMesh || !SI || !SW || P.isInterleavedBufferAttribute || Object.keys(g.morphAttributes).length) return null;
+  const same = sameCorners(g), list = same ? g.corners.first : null, n = list ? list.length : P.count, out = new Float64Array(n * 3), B = [], sk = o.skeleton, b = new THREE.Vector3(), e = new THREE.Vector3(), w = new THREE.Vector3(), A = P.array;
+  for (let c = 0; c < n; c++) { const i = list ? list[c] : c; b.set(A[i * 3], A[i * 3 + 1], A[i * 3 + 2]).applyMatrix4(o.bindMatrix); e.set(0, 0, 0);
+    for (let k = 0; k < 4; k++) { const q = SW[i * 4 + k]; if (q === 0) continue; const r = SI[i * 4 + k], M = B[r] ??= new THREE.Matrix4().multiplyMatrices(sk.bones[r].matrixWorld, sk.boneInverses[r]); e.addScaledVector(w.copy(b).applyMatrix4(M), q); }
+    e.applyMatrix4(o.bindMatrixInverse); out[c * 3] = e.x; out[c * 3 + 1] = e.y; out[c * 3 + 2] = e.z; }
+  if (!all || !list) return out; const full = new Float64Array(P.count * 3), at = g.corners.at; for (let i = 0; i < at.length; i++) { const c = at[i] * 3, q = i * 3; full[q] = out[c]; full[q + 1] = out[c + 1]; full[q + 2] = out[c + 2]; } return full; }
+function quickSkin(o) { if (!o.isSkinnedMesh) return; const v = new THREE.Vector3();
+  for (const [name, field, Kind] of [['computeBoundingBox', 'boundingBox', THREE.Box3], ['computeBoundingSphere', 'boundingSphere', THREE.Sphere]]) { const slow = o[name];
+    o[name] = function () { const S = skinPoints(this); if (!S) return slow.call(this); const b = this[field] ??= new Kind(); b.makeEmpty(); for (let i = 0; i < S.length; i += 3) b.expandByPoint(v.set(S[i], S[i + 1], S[i + 2])); }; } }
+// (as Box3.setFromObject(root, true): round every point as it stands)
+function exactBox(root) { const box = new THREE.Box3(), v = new THREE.Vector3(); (function add(o) { o.updateWorldMatrix(false, false); const P = o.geometry?.getAttribute('position'), S = P && skinPoints(o);
+    if (S) for (let i = 0; i < S.length; i += 3) box.expandByPoint(v.set(S[i], S[i + 1], S[i + 2]).applyMatrix4(o.matrixWorld));
+    else if (P) for (let i = 0; i < P.count; i++) { if (o.isMesh) o.getVertexPosition(i, v); else v.fromBufferAttribute(P, i); box.expandByPoint(v.applyMatrix4(o.matrixWorld)); }
+    for (const c of o.children) add(c); })(root); return box; }
 // ---- figur-p.glb: the reader ----
 // (Jan 10-12-2026: the figure packed - figur.fbx is 13 MB in Mixamo's format, heavy to fetch and to read on an older iPad. figur-p.glb
 // is exactly what FBXLoader makes of figur.fbx - every node where it stood, every number the same, the corners that are alike stored
@@ -6655,6 +6746,8 @@ function readFigure(buf) { const dv = new DataView(buf); if (dv.getUint32(0, tru
   J.nodes.forEach((n, i) => { const m = mesh.get(i); let o;
     if (m) { const g = new THREE.BufferGeometry(), at = arr(m.corners);
       for (const A of m.attrs) { const u = arr(A.data), s = A.size, out = new u.constructor(m.count * s); for (let k = 0; k < m.count; k++) { const f = at[k] * s; for (let c = 0; c < s; c++) out[k * s + c] = u[f + c]; } g.setAttribute(A.name, new THREE.BufferAttribute(out, s, A.norm)); }
+      // (which of the corners stored once each point is, and where each is first met)
+      { const of = new Int32Array(m.count).fill(-1), at2 = new Uint32Array(m.count), first = []; for (let k = 0; k < m.count; k++) { const c = at[k]; if (of[c] < 0) { of[c] = first.length; first.push(k); } at2[k] = of[c]; } g.corners = { at: at2, first: Uint32Array.from(first) }; }
       for (const x of m.groups) g.addGroup(x.start, x.count, x.materialIndex); g.setDrawRange(m.draw[0], m.draw[1]); g.name = m.gname; g.userData = m.gud; g.boundingBox = B3(m.gbox); g.boundingSphere = S3(m.gsphere);
       const mat = m.mats > 1 ? Array.from({ length: m.mats }, () => new THREE.MeshStandardMaterial()) : new THREE.MeshStandardMaterial();
       o = m.skin ? new THREE.SkinnedMesh(g, mat) : new THREE.Mesh(g, mat); if (o.isSkinnedMesh) { o.boundingBox = B3(m.mbox); o.boundingSphere = S3(m.msphere); } }
@@ -6672,27 +6765,32 @@ async function loadFbx() { const packed = fetch('figur-p.glb' + FIGUR_V).then(r 
   // not one after the other: each waited for the one before, a trip over the net each on the website, 10-12-2026)
   const mapP = new Promise((ok, bad) => new THREE.TextureLoader().load('figur-farve.jpg' + FIGUR_V, ok, undefined, bad)); mapP.catch(() => {});
   movePre.staa ??= fetch(`figur-staa.json${FIGUR_V}`).then(r => r.ok ? r.json() : null).catch(() => null);
-  try { const f = JSON.parse(localStorage.getItem(LAST_KEY)) || playerNow().fig; if (f) fetchFigure(basisFigure(f)); else fetchFig(hairNow).catch(() => {}); } catch (e) {}
+  try { const f = JSON.parse(localStorage.getItem(LAST_KEY)) || playerNow().fig, g = f && basisFigure(f); if (g) fetchFigure(g); else fetchFig(hairNow).catch(() => {});
+    // (the last figure's own hair put on at once: the short hair was made first every time, two seconds, and then taken off again, 17-12-2026)
+    if (g && (g.hair === '' || HAIRS.some(h => h[0] === g.hair))) hairNow = g.hair; } catch (e) {}
+  // (what is kept from an earlier start, and - only if it is not from this code - what came ready with the game)
+  const kept = keepRead(), mine = r => typeof r?.key === 'string' && r.key.startsWith(`${FIGUR_V}:${keepCode}:`);
+  const ready = location.search.includes('ingen-klar') ? Promise.resolve(null) : kept.then(([a, b]) => mine(a) && mine(b) ? null : readReady());
   if (!(await there)) return false;
-  const kept = keepRead();
-  const places = new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = `figur-steder${FIGUR_V.replace(/\D/g, '')}.png`; });
+  const places = () => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = `figur-steder${FIGUR_V.replace(/\D/g, '')}.png`; });
   const loader = new FBXLoader(), load = u => new Promise((ok, bad) => loader.load(u + FIGUR_V, ok, undefined, bad));
   let fbx = null; try { const b = await packed; if (b) fbx = readFigure(b); } catch (e) { console.warn('figur-p.glb:', e.message); }
   fbx ??= await load('figur.fbx'); const map = await mapP;
   map.colorSpace = THREE.SRGBColorSpace; const coloured = setupTexture(map);
   // (both sides drawn: through the ear's small opening one saw right through the head - the hair on the far side as a
   // dark spike in the ear)
-  fbx.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.material = new THREE.MeshStandardMaterial({ map: coloured, roughness: .75, metalness: 0, side: THREE.DoubleSide }); });
+  fbx.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.material = new THREE.MeshStandardMaterial({ map: coloured, roughness: .75, metalness: 0, side: THREE.DoubleSide }); quickSkin(o); });
   // (the key: the figure's version, the code, the picture's size and every 61st byte of it as this device read it)
   const [kf, kg] = await kept; keep.key = [FIGUR_V, keepCode, tex.w, tex.h, keepHash(Uint8Array.from({ length: Math.ceil(tex.src.length / 61) }, (_, j) => tex.src[j * 61]))].join(':');
-  const figKept = kf && kf.key === keep.key && kf.body ? kf : null; keep.glat = kg && typeof kg.key === 'string' && kg.key.startsWith(keep.key + ':') ? kg : null;
-  if (!figKept) whitesByPlace(fbx, await places);
+  let figKept = kf && kf.key === keep.key && kf.body ? kf : null; const own = !!figKept; keep.glat = kg && typeof kg.key === 'string' && kg.key.startsWith(keep.key + ':') ? kg : null;
+  const R = await ready; if (R && samePicture(R)) { keep.ready = R; figKept ||= R.figur; } keep.from = own ? 'gemt' : figKept ? 'klar' : 'regnet';
+  if (!figKept) { sortColours(); whitesByPlace(fbx, await places()); }
   const box = new THREE.Box3().setFromObject(fbx), size = box.getSize(new THREE.Vector3()), k = 2.15 / size.y;
   fbx.scale.setScalar(k); fbx.position.y = -box.min.y * k; holder.add(fbx); glb = fbx;
-  measureHead(fbx); if (hairBase) { if (figKept) keepBack(figKept, hairBase.body); else { setupBrows(hairBase.body); keepFigur(hairBase.body); } } else if (figKept) keepBack(figKept, null); setupEars(); await setHair(hairNow); chestName();
+  measureHead(fbx); if (hairBase) { if (figKept) keepBack(figKept, hairBase.body); else setupBrows(hairBase.body); } else if (figKept) keepBack(figKept, null); setupEars(); if (!own && hairBase) keepFigur(hairBase.body); await setHair(hairNow); chestName();
   mixer = new THREE.AnimationMixer(fbx);
   // (set on the floor as it stands - Mixamo moves the hips in its own units, the T-pose's box says little)
-  if (await loadMove('staa')) { sample('staa', 0); fbx.position.y -= new THREE.Box3().setFromObject(fbx, true).min.y; fbx.updateMatrixWorld(true); }
+  if (await loadMove('staa')) { sample('staa', 0); fbx.position.y -= exactBox(fbx).min.y; fbx.updateMatrixWorld(true); }
   kick.baseY = fbx.position.y; if (glbActions.staa) { sample('staa', 0); kick.floor = underFloor(); if (bone('LeftLeg')) kick.r = bone('LeftLeg').getWorldPosition(new THREE.Vector3()).y * .36; } kick.ready = true; for (const f of (kick.later || []).splice(0)) f();
   const a = await loadMove(anim) || await loadMove('staa'); mixer.stopAllAction(); a?.reset().play(); holder.visible = true; return true; }
 // (each movement as figur-<id>.json: only the movement, taken out of Mixamo's file - a few hundred KB where the .fbx,
@@ -10765,8 +10863,11 @@ const LAST_KEY = 'minimig-test.seneste', LAST_PIC = 'minimig-test.senestebillede
 // until the real one is there; taken once the figure has stood still dressed a moment, never in a game)
 function keepLast() { if (!lastOn || game.on) return; try { const f = JSON.stringify(figureNow()); if (f !== lastSaved) { localStorage.setItem(LAST_KEY, f); lastSaved = f; }
   if (f !== lastPic && hairBase && holder.visible && !Object.values(GARMENTS).some(g => g.shown !== g.now)) { localStorage.setItem(LAST_PIC, figurePicture('hel', .3).toDataURL('image/jpeg', .8)); lastPic = f; } } catch (e) {} }
-const ghost = (() => { try { const src = localStorage.getItem(LAST_PIC); if (!src) return null; const im = Object.assign(new Image(), { className: 'fig-ghost', alt: '', src }); document.getElementById('stage').append(im); return im; } catch (e) { return null; } })();
-const ghostOff = () => { if (!ghost) return; ghost.style.opacity = '0'; setTimeout(() => ghost.remove(), 600); };
+// (shown by the page itself before any of this runs: #startWait)
+// (gone only once the figure has been drawn: its first drawing takes a second on an older iPad/tablet, and the stage stood empty)
+const ghostOff = () => requestAnimationFrame(() => requestAnimationFrame(() => { const w = document.getElementById('startWait'); if (!w) return; w.classList.add('off'); setTimeout(() => w.remove(), 600);
+  // (on the test page only, under the version in the i: how long the start took, and whether its work came ready-made)
+  if (location.pathname.includes('/test/')) { const how = { gemt: 'gemt på enheden', klar: 'færdig fra udgaven', regnet: 'regnet ud her' }[keep.from]; infoVersion.textContent += ` · Start: ${(performance.now() / 1000).toFixed(1).replace('.', ',')} s (${how})`; } }));
 setInterval(keepLast, 3000); addEventListener('pagehide', keepLast); document.addEventListener('visibilitychange', () => { if (document.hidden) keepLast(); });
 async function wearLast() { let f = null; try { f = JSON.parse(localStorage.getItem(LAST_KEY)); } catch (e) {} f ||= playerNow().fig; if (!f) return; lastSaved = JSON.stringify(f);
   // (out of sight until it is dressed, but not for long if something can't be fetched)
@@ -10784,7 +10885,7 @@ loadFbx().then(async ok => { const tag = document.getElementById('tag'); if (!ok
   // (the website's offline part waits for this before it fetches its 60 MB - it took the line from the figure's own files at
   // the start, 10-12-2026)
   window.minimigKlar = true; dispatchEvent(new Event('minimig-klar')); if (first && !game.on) showWelcome(); setTimeout(figureHand, 2500);
-  tag.textContent = ''; infoBtn.hidden = false; }).catch(() => { busyOff(); document.getElementById('tag').textContent = tr('Figuren kunne ikke hentes'); }); // (a dropped connection said "Henter figuren" for ever)
+  tag.textContent = ''; infoBtn.hidden = false; }).catch(() => { busyOff(); ghostOff(); document.getElementById('tag').textContent = tr('Figuren kunne ikke hentes'); }); // (a dropped connection said "Henter figuren" for ever)
 
 // ---- render loop ----
 const clock = new THREE.Clock();
@@ -10848,6 +10949,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; let patY = 0; try { patY = patTick(dt); } catch (e) { console.error(e); } glb && (glb.rotation.y = spinAngle + patY);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } try { patArm(); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { wayTick(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); qualTick(dt); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.27.8 (6b79e78)</div>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.27.8 (b2457cf)</div>
 </body>
 </html>
