@@ -844,6 +844,7 @@
   .del.armed { background: #E8384F; border-color: #E8384F; color: #fff; padding: 0 10px; }
   .empty { grid-column: 1 / -1; text-align: center; color: #6B6191; margin: 0; padding: 20px 8px; font: 600 1.05rem/1.4 system-ui, sans-serif; }
   .empty-ico { width: 2.4em; height: 2.4em; vertical-align: middle; border-radius: 10px; background: #FFFFFF; box-shadow: 0 2px 6px rgba(43, 33, 83, .18); } /* (the save button's own pictogram in the text - it said ⭐, from before the pictograms; the owner 02-12-2026) */</style>
+<link rel="stylesheet" href="pwa.css"><script src="pwa.js" defer></script>
 </head>
 <body>
 <div class="main">
@@ -854,7 +855,7 @@
 stage for seconds, then only a star. Its outline where it will stand, or the picture of the last figure, breathing softly -
 on the GPU, so also while the page is busy - and the star as everywhere else after 2 seconds; gone when the figure is there) -->
 <div class="start-wait" id="startWait" aria-hidden="true"><div class="start-fig"><svg viewBox="0 0 512 768"><path d="M260 82Q270 81 276 82Q281 83 287 87Q293 91 304 96Q315 100 321 110Q327 119 328 134Q330 148 328 170Q327 191 324 196Q320 200 315 202Q310 204 300 216Q289 227 288 233Q286 239 287 242Q288 244 291 246Q294 248 304 250Q314 253 322 257Q331 261 334 264Q338 268 340 273Q343 278 346 300Q348 321 352 343Q357 365 356 396Q354 426 355 456Q356 486 352 492Q349 497 335 508Q321 518 321 526Q321 534 318 539Q315 544 313 556Q311 568 310 598Q310 628 304 660Q299 691 302 700Q306 710 318 722Q331 734 331 736Q331 738 329 740Q327 742 322 744Q316 745 310 744Q305 744 296 738Q288 732 282 730Q275 727 273 724Q271 721 272 698Q273 676 270 658Q266 639 266 628Q266 618 268 611Q269 604 266 593Q264 582 263 564Q262 546 259 539Q256 532 256 519Q255 506 253 506Q251 507 249 520Q247 534 244 540Q240 546 233 574Q226 603 228 616Q229 629 223 656Q217 684 218 704Q219 724 216 727Q212 730 205 732Q198 733 186 740Q173 746 168 746Q163 746 158 744Q153 741 153 738Q153 734 161 728Q169 723 177 714Q185 705 188 698Q190 691 190 683Q190 675 187 649Q184 623 186 589Q187 555 186 544Q185 534 183 530Q181 527 184 505Q187 483 180 480Q174 477 172 478Q170 479 170 483Q170 487 172 494Q175 500 174 502Q172 504 170 504Q169 504 166 500Q162 497 158 490Q154 483 152 479Q151 475 151 469Q151 463 156 448Q160 433 160 395Q160 357 172 314Q185 271 192 263Q199 255 208 252Q218 248 230 246Q241 245 244 242Q247 238 246 236Q246 233 237 225Q228 217 226 212Q223 207 217 202Q211 197 209 193Q207 189 206 182Q206 175 207 172Q208 169 206 154Q204 139 205 132Q206 124 211 114Q216 105 220 102Q224 100 226 96Q229 92 236 91Q242 90 246 86Q251 83 260 82Z"/></svg></div><span class="start-star"><span>⭐</span></span></div>
-<script>try { const p = localStorage.getItem('minimig3d.senestebillede'); if (p) document.querySelector('.start-fig').replaceChildren(Object.assign(new Image(), { className: 'fig-ghost', alt: '', src: p })); } catch (e) {}</script>
+<script>try { const p = localStorage.getItem('minimig-test.senestebillede'); if (p) document.querySelector('.start-fig').replaceChildren(Object.assign(new Image(), { className: 'fig-ghost', alt: '', src: p })); } catch (e) {}</script>
 <div class="top"><span class="tag" id="tag"></span></div>
 <!-- (on an iPad or a phone the hint as a small i in the top right corner, opened with a tap - the user, 03-11-2026) -->
 <button class="info-btn" id="infoBtn" aria-label="Sådan gør du" aria-expanded="false" hidden>i</button>
@@ -1189,7 +1190,7 @@ import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 // loaded anew, the figure on the screen kept - see langBtn). Each text is written in Danish in the page and the code, and
 // EN holds the English for it; tr(text) gives it in the language chosen, T(da, en) is for texts with a number or name in ----
 // (?lang=en: the way in from the website's English pages, kept from then on)
-const LANG = (() => { let l = new URLSearchParams(location.search).get('lang'); l = l === 'en' || l === 'da' ? l : null; try { if (l) localStorage.setItem('minimig3d.sprog', l); else l = localStorage.getItem('minimig3d.sprog'); } catch (e) {} return l || (/^da\b/i.test(navigator.language || '') ? 'da' : 'en'); })(); // (American English - the user, 04-11-2026)
+const LANG = (() => { let l = new URLSearchParams(location.search).get('lang'); l = l === 'en' || l === 'da' ? l : null; try { if (l) localStorage.setItem('minimig-test.sprog', l); else l = localStorage.getItem('minimig-test.sprog'); } catch (e) {} return l || (/^da\b/i.test(navigator.language || '') ? 'da' : 'en'); })(); // (American English - the user, 04-11-2026)
 const T = (da, en) => LANG === 'en' ? en : da, krTxt = n => T(n == 1 ? '1 mønt' : `${n} mønter`, n == 1 ? '1 coin' : `${n} coins`);
 const EN = {
   // (the tabs)
@@ -1266,7 +1267,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 // the picture is drawn at a lower resolution and the floor's shadow worked out more seldom - one step at a time, never
 // back up while the game is open (no flicker), and the step kept on the device, so the next start begins there. Not
 // while the busy star shows - fetching and building make slow pictures of their own)
-const QUAL_KEY = 'minimig3d.kvalitet', QUAL = { ratio: [Math.min(devicePixelRatio, 2), Math.min(devicePixelRatio, 1.5), 1, .8], shadow: [1, 2, 3, 4], lvl: 0, acc: 0, n: 0, slow: 0, frame: 0, wait: 3 };
+const QUAL_KEY = 'minimig-test.kvalitet', QUAL = { ratio: [Math.min(devicePixelRatio, 2), Math.min(devicePixelRatio, 1.5), 1, .8], shadow: [1, 2, 3, 4], lvl: 0, acc: 0, n: 0, slow: 0, frame: 0, wait: 3 };
 try { QUAL.lvl = Math.min(3, Math.max(0, +localStorage.getItem(QUAL_KEY) || 0)); } catch (e) {}
 renderer.setPixelRatio(QUAL.ratio[QUAL.lvl]); renderer.shadowMap.autoUpdate = false;
 function qualTick(dt) { if (++QUAL.frame % QUAL.shadow[QUAL.lvl] === 0) renderer.shadowMap.needsUpdate = true;
@@ -1427,7 +1428,7 @@ const FULL = new Set([
   // Halfpipe, too - Jan 16-12-2026: Parken and Byen are in Basis)
   'players', 'verden-3', 'verden-4', 'verden-5']);
 const IS_APP = !!window.Capacitor?.isNativePlatform?.(), TEST_SITE = !IS_APP && (location.pathname.includes('/test/') || /^(localhost|127\.0\.0\.1)$/.test(location.hostname)); // (never in the app: its pages come from localhost too, and the test switch opened everything there - the big test 23-12-2026)
-const FULL_KEY = 'minimig3d.hele', TRY_KEY = 'minimig3d.udgave';
+const FULL_KEY = 'minimig-test.hele', TRY_KEY = 'minimig-test.udgave';
 // (all of MiniMig open in the app, the purchase hidden - set by the app's build script, never on the website: the TestFlight
 // build before the purchase exists, and Plan B1, free with everything open at Christmas - the user, 22-11-2026)
 const ALL_OPEN = window.MINIMIG_ALL_OPEN === true;
@@ -1440,7 +1441,7 @@ let fullNow = fullOwned();
 // hat, antlers, patterns and Christmas Eve are not shown in any edition. For a coming Christmas: true, and new ADVENT_DAYS)
 const XMAS_ON = false;
 const ADVENT = { 'hat-nisse': 1, 'pat-jul': 2, 'pat-julr': 2, 'pat-julb': 2, 'toej-julesweater': 2, 'bukser-jul': 2, 'bg-jul': 3, 'hat-gevir': 4 }, ADVENT_DAYS = ['2026-11-29', '2026-12-06', '2026-12-13', '2026-12-20'];
-const ADVENT_KEY = 'minimig3d.advent', ADVENT_SKIP = 'minimig3d.adventSpol';
+const ADVENT_KEY = 'minimig-test.advent', ADVENT_SKIP = 'minimig-test.adventSpol';
 function adventToday() { let d = new Date(); try { if (TEST_SITE) d = new Date(d.getTime() + (+localStorage.getItem(ADVENT_SKIP) || 0) * 864e5); } catch (e) { }
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
 const adventNow = () => { if (!XMAS_ON) return 0; const s = adventToday(); return ADVENT_DAYS.filter(x => s >= x).length; };
@@ -5195,7 +5196,7 @@ nameInput.addEventListener('blur', () => { clearTimeout(sayTimer); const v = nam
 // device's Danish voice, a little higher - the best one it has: an enhanced one, if downloaded on the iPad. An iPad
 // speaks only after a tap: the first tap in the box opens for it)
 let sayTimer = 0, sayOpen = false, playing = null;
-const VOICE_KEY = 'minimig3d.stemmer', voices = (() => { try { return JSON.parse(localStorage.getItem(VOICE_KEY)) || {}; } catch (e) { return {}; } })();
+const VOICE_KEY = 'minimig-test.stemmer', voices = (() => { try { return JSON.parse(localStorage.getItem(VOICE_KEY)) || {}; } catch (e) { return {}; } })();
 const voiceFor = n => voices[n.trim().toLowerCase()];
 function sayName(quick) { clearTimeout(sayTimer); greeted = nameInput.value.trim(); if (game.on && game.mode === 'navn') { navnSpell(quick); return; } const n = nameInput.value.trim(); if (!n || !sound.voice) return; const own = voiceFor(n);
   greetName(n, own); }
@@ -5226,7 +5227,7 @@ async function greetName(n, own = voiceFor(n)) { if (!own && !window.speechSynth
 // lyd/stemme-kvinde, Jeppe in lyd/stemme-mand, tempo 1,0, made once on the PC by lav-stemmer.py from stemmer-tekst.json,
 // MP3 24 kHz, the silence before and after cut down to about 0,05 and 0,12 s. Only fixed lines; a child's name is never sent - it is
 // said by the device or the child's own recording. The child still chooses the woman's or the man's voice)
-const VOICE_KIND_KEY = 'minimig3d.stemme', VOICE_CLIPS = { pige: false, dreng: false, mand: true, kvinde: true };
+const VOICE_KIND_KEY = 'minimig-test.stemme', VOICE_CLIPS = { pige: false, dreng: false, mand: true, kvinde: true };
 // (the letters' sounds, lyd-<letter> - so far only the man's voice has all 29, 1-12-2026)
 // (the letters' sounds off for now - the user, 1-12-2026: they were not good enough yet; a better way to make them is to be
 // found. Only the letters' names are said - in Mit navn, Bogstavtoget and the ABC train. Was { mand: true, kvinde: true })
@@ -5416,7 +5417,7 @@ document.getElementById('keypad').addEventListener('click', e => { const b = e.t
   a.textContent = gateEntry; });
 // (sharing without asking, allowed by a parent for an hour, the rest of the day or until turned off - the app's own
 // setting on this device, so one answer counts for both)
-const SHARE_KEY = 'minimig2.deling';
+const SHARE_KEY = 'minimig-test.deling';
 const shareUntil = () => { try { const v = localStorage.getItem(SHARE_KEY); return v === 'altid' ? Infinity : +v || 0; } catch (e) { return 0; } };
 const shareOpen = () => shareUntil() > Date.now();
 function setShare(until) { try { if (until) localStorage.setItem(SHARE_KEY, until === Infinity ? 'altid' : String(until)); else localStorage.removeItem(SHARE_KEY); } catch (e) {} showShareState(); }
@@ -5440,7 +5441,7 @@ document.getElementById('shareAsk').addEventListener('click', e => { const b = e
   share(); });
 // (Mine figurer: kept on this device only, newest first - each figure's choices with a small picture of it, as it was
 // saved: the whole figure or the profile picture. Kept apart from the app's own, whose figures are drawn differently)
-const MAX_SAVED = 60, FIGS_KEY = 'minimig3d.figurer';
+const MAX_SAVED = 60, FIGS_KEY = 'minimig-test.figurer';
 const savedFigs = () => { try { const l = JSON.parse(localStorage.getItem(FIGS_KEY) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } };
 // (if the device is full, the oldest are let go until the rest fit)
 const storeFigs = l => { if (!l.length) try { localStorage.setItem(FIGS_KEY, '[]'); return true; } catch (e) { return false; } for (let n = Math.min(l.length, MAX_SAVED); n > 0; n--) try { localStorage.setItem(FIGS_KEY, JSON.stringify(l.slice(0, n))); return true; } catch (e) {} return false; };
@@ -7089,7 +7090,7 @@ document.getElementById('stage').addEventListener('pointerdown', () => { if (gam
 // (the figure too - the user, 24-11-2026: how to turn it round, and zoom in and out. Shown a moment after the figure is
 // there and nothing is open, first one finger dragging sideways (turn), then two fingers apart (zoom) - until the child
 // has turned or zoomed it once on this device)
-const TURNED_KEY = 'minimig3d.drejet';
+const TURNED_KEY = 'minimig-test.drejet';
 function figureHand() { try { if (localStorage.getItem(TURNED_KEY)) return; } catch (e) { return; }
   if (game.on || !holder.visible || [...document.querySelectorAll('.sheet')].some(s => !s.hidden)) { setTimeout(figureHand, 3000); return; }
   showHand('rotate', 4200); setTimeout(() => { let t = ''; try { t = localStorage.getItem(TURNED_KEY); } catch (e) {} if (!game.on && !t && handEl.classList.contains('rotate')) showHand('pinch', 4200); }, 4300); }
@@ -8487,13 +8488,13 @@ function addStars(n) { const before = game.stars; game.stars += n; showStars(tru
 // ---- the stars kept (the user, 03-11-2026): on this device only, the child's - one store for every figure, not each its
 // own. Every star won goes in at once (nothing lost if the game is left), all of them counted up - to be spent later on
 // things to unlock - and the best of each game at each level kept; beating it: "Ny rekord!" and more confetti, once a game.
-// Shown under 🏆 Stjerner. Kept in localStorage minimig3d.stjerner: { total, spent, best: { game: { level: n } }, games }
+// Shown under 🏆 Stjerner. Kept in localStorage minimig-test.stjerner: { total, spent, best: { game: { level: n } }, games }
 // Players (the user, 03-11-2026: brothers and sisters on one iPad, each with their own stars): every child a player, shown
 // by a picture of a figure - no reading needed - and a name if a grown-up writes one. The stars above are now each
 // player's own. With two players or more a game asks »Hvem spiller?« first. Grown-ups add, name, re-picture and delete
-// players under 🏆 Stjerner, behind the sum. Kept in localStorage minimig3d.spillere: { list: [{ id, name, pic, score }],
-// now }; the stars from before (minimig3d.stjerner) became the first player's
-const SCORE_KEY = 'minimig3d.stjerner', PLAYERS_KEY = 'minimig3d.spillere';
+// players under 🏆 Stjerner, behind the sum. Kept in localStorage minimig-test.spillere: { list: [{ id, name, pic, score }],
+// now }; the stars from before (minimig-test.stjerner) became the first player's
+const SCORE_KEY = 'minimig-test.stjerner', PLAYERS_KEY = 'minimig-test.spillere';
 const blankScore = () => ({ total: 0, spent: 0, best: {}, games: 0 });
 const players = (() => { try { const p = JSON.parse(localStorage.getItem(PLAYERS_KEY)); if (p?.list?.length) return p; } catch (e) {}
   let old = {}; try { old = JSON.parse(localStorage.getItem(SCORE_KEY)) || {}; } catch (e) {}
@@ -8503,9 +8504,9 @@ let score = playerNow().score;
 const savePlayers = () => { try { localStorage.setItem(PLAYERS_KEY, JSON.stringify(players)); return true; } catch (e) { return false; } };
 const saveScore = savePlayers;
 // ---- What each child has practised in the learning games, for Forældrehjørnet (LP-003, the owner 02-12-2026). Kept in
-// localStorage minimig3d.laering on this device only: { <player id>: { <game>: { n, free, k: { <kind>: [n, free] }, days, last } } }
+// localStorage minimig-test.laering on this device only: { <player id>: { <game>: { n, free, k: { <kind>: [n, free] }, days, last } } }
 // - n right answers, free of them without help, the days practised (at most 60). Nothing is sent anywhere ----
-const LEARN_KEY = 'minimig3d.laering';
+const LEARN_KEY = 'minimig-test.laering';
 const learnAll = () => { try { return JSON.parse(localStorage.getItem(LEARN_KEY)) || {}; } catch (e) { return {}; } };
 function learnLog(g, kind, free) { try { const all = learnAll(), p = (all[playerNow().id] ??= {}), x = (p[g] ??= { n: 0, free: 0, k: {}, days: [] }), d = new Date().toLocaleDateString('sv');
   x.n++; if (free) x.free++; const k = (x.k[kind] ??= [0, 0]); k[0]++; if (free) k[1]++; x.last = d; if (!x.days.includes(d)) { x.days.push(d); x.days = x.days.slice(-60); }
@@ -10420,7 +10421,7 @@ document.getElementById('dagSay').onclick = () => { soundOut()?.resume(); dagSay
 // place on a long train of 29 wagons, A to Å, kept on the device for the name written (nothing leaves it). The ABC button
 // beside the 🔊 opens it: a tap on a wagon says the letter's name and sound; ▶ says the whole alphabet, the wagons
 // lighting up one by one, found or not yet. All 29 found: confetti and the whole ABC said. No rank, nothing to lose ----
-const ABC_KEY = 'minimig3d.abc', abc = { el: document.getElementById('abcSheet'), train: document.getElementById('abcTrain'), token: 0, open: false, wasBusy: false, full: false };
+const ABC_KEY = 'minimig-test.abc', abc = { el: document.getElementById('abcSheet'), train: document.getElementById('abcTrain'), token: 0, open: false, wasBusy: false, full: false };
 // (the train is the child's, not the shirt's: kept by the player since 23-12-2026. Letters found before, kept by the name on the
 // shirt, move to the child of that name - or all of them to the only child there is)
 const abcWho = () => playerNow().id;
@@ -10534,7 +10535,7 @@ document.getElementById('fullBtn').onclick = () => askGrownUp(() => { showFull()
 // @capgo/native-purchases i appen) - ingen server, ingen konto, intet sendt nogen steder hen; Apple husker købet, og
 // Familiedeling gælder. Købet huskes også på enheden (FULL_KEY), så spillet virker uden internet. »Gendan køb« spørger
 // Apple igen. På hjemmesiden findes intet køb; på testsiden kan det prøves med et prøvekøb, der ikke koster noget ----
-const PRODUCT_ID = 'minimig3d.hele';
+const PRODUCT_ID = 'minimig-test.hele';
 const IAP = IS_APP && !ALL_OPEN && window.Capacitor?.registerPlugin ? window.Capacitor.registerPlugin('NativePurchases') : null;
 const STORE = window.Capacitor?.getPlatform?.() === 'android' ? 'Google Play' : 'Apple';
 let iapBusy = false, iapPriced = false;
@@ -10676,12 +10677,12 @@ const DANCE_STYLE = { dans: 'hiphop', 'dans-hiphop': 'hiphop', 'dans-fjollet': '
 const BEATS = { hiphop: { k: '1000000100100000', s: '0000100000001000', h: '1010101010101011' }, pop: { k: '1000100010001000', s: '0000100000001000', h: '0010001000100010' },
   break: { k: '1000000000100100', s: '0000100101001000', h: '1111111111111111' } };
 const CHORDS = [[48, 52, 55], [45, 48, 52], [41, 45, 48], [43, 47, 50]], TUNE = '10110110';
-let musicOn = (() => { try { return localStorage.getItem('minimig3d.musik') !== 'fra'; } catch (e) { return true; } })();
+let musicOn = (() => { try { return localStorage.getItem('minimig-test.musik') !== 'fra'; } catch (e) { return true; } })();
 const music = { id: null, last: 0, out: null, noise: null }, musicBtn = document.getElementById('musicBtn');
 const isDance = id => MOVES.dans.some(m => m[0] === id), hz = m => 440 * 2 ** ((m - 69) / 12);
 // (the grown-ups' choice of sounds - 🔊 Lyd, behind the sum: the games' music, the dances' music, the boings and the
 // ta-da, the voice saying the name - remembered on the device; the 🎵 on the picture only turns off what they allow)
-const SOUND_KEY = 'minimig3d.lyd', sound = Object.assign({ game: true, dance: true, sfx: true, voice: true }, (() => { try { return JSON.parse(localStorage.getItem(SOUND_KEY)) || {}; } catch (e) { return {}; } })());
+const SOUND_KEY = 'minimig-test.lyd', sound = Object.assign({ game: true, dance: true, sfx: true, voice: true }, (() => { try { return JSON.parse(localStorage.getItem(SOUND_KEY)) || {}; } catch (e) { return {}; } })());
 function showSound() { for (const b of document.querySelectorAll('[data-sound]')) b.setAttribute('aria-pressed', String(!!sound[b.dataset.sound])); }
 function setSound(k, on) { if (k) sound[k] = on; else for (const x of Object.keys(sound)) sound[x] = on; try { localStorage.setItem(SOUND_KEY, JSON.stringify(sound)); } catch (e) {}
   showSound(); if (!musicPlaying()) try { game.audio?.suspend(); } catch (e) {} if (!sound.voice) { try { speechSynthesis.cancel(); playing?.stop?.(); } catch (e) {} } }
@@ -10729,8 +10730,8 @@ for (const b of document.querySelectorAll('[data-sound-all]')) b.onclick = () =>
 // seconds and then the sum, both so a small child does not get in by chance. The time counts while the page is on the
 // screen; two minutes before the end a note says so, and at the end the pause screen comes over everything (a game
 // stopped, the sounds quiet) until the next day - or till a grown-up, past the same hold and sum, gives more time.
-// Kept on this device in minimig3d.tid: { limit (minutes, 0 none), day, used (seconds), extra (minutes) }
-const TIME_KEY = 'minimig3d.tid', TIME_CHOICES = [0, 15, 30, 45, 60], dayNow = () => new Date().toLocaleDateString('sv');
+// Kept on this device in minimig-test.tid: { limit (minutes, 0 none), day, used (seconds), extra (minutes) }
+const TIME_KEY = 'minimig-test.tid', TIME_CHOICES = [0, 15, 30, 45, 60], dayNow = () => new Date().toLocaleDateString('sv');
 const tl = Object.assign({ limit: 0, day: '', used: 0, extra: 0 }, (() => { try { return JSON.parse(localStorage.getItem(TIME_KEY)) || {}; } catch (e) { return {}; } })());
 const pauseScreen = document.getElementById('pauseScreen'), timeNote = document.getElementById('timeNote');
 function tlSave() { try { localStorage.setItem(TIME_KEY, JSON.stringify(tl)); } catch (e) {} }
@@ -10820,8 +10821,8 @@ function sfx(kind, later = 0) { if (kind === 'cheer') { ['ta1', 'ta2', 'ta3', 't
 // before. Remembered on the device. 🎤 the hip hop, pop or breakbeat from before; 🪩 disco: a kick on every beat, the hi-hat
 // between, a bass jumping an octave and other chords; 🥁 drums: congas, a shaker, claves and a marimba playing now and then
 const BEAT_SETS = [['🎤', 'Hiphop'], ['🪩', 'Disco'], ['🥁', 'Trommer']], beatBtn = document.getElementById('beatBtn');
-let beatNow = (() => { try { return Math.min(2, Math.max(0, +localStorage.getItem('minimig3d.beat') || 0)); } catch (e) { return 0; } })();
-beatBtn.onclick = () => { beatNow = (beatNow + 1) % BEAT_SETS.length; try { localStorage.setItem('minimig3d.beat', String(beatNow)); } catch (e) {} beatBtn.textContent = BEAT_SETS[beatNow][0]; beatBtn.setAttribute('aria-label', tr('Skift beat') + ': ' + tr(BEAT_SETS[beatNow][1])); soundOut()?.resume(); };
+let beatNow = (() => { try { return Math.min(2, Math.max(0, +localStorage.getItem('minimig-test.beat') || 0)); } catch (e) { return 0; } })();
+beatBtn.onclick = () => { beatNow = (beatNow + 1) % BEAT_SETS.length; try { localStorage.setItem('minimig-test.beat', String(beatNow)); } catch (e) {} beatBtn.textContent = BEAT_SETS[beatNow][0]; beatBtn.setAttribute('aria-label', tr('Skift beat') + ': ' + tr(BEAT_SETS[beatNow][1])); soundOut()?.resume(); };
 // (a sound through a soft filter: the disco bass)
 function pluck(ctx, t, f, len, vol, type, cut) { const o = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain(); o.type = type; o.frequency.value = f; lp.type = 'lowpass'; lp.frequency.setValueAtTime(cut * 2, t); lp.frequency.exponentialRampToValueAtTime(cut / 2, t + len);
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0008, t + len); o.connect(lp).connect(g).connect(musicOut(ctx)); o.start(t); o.stop(t + len + .02); }
@@ -10843,14 +10844,14 @@ function drumStep(ctx, t, k, stepT, n) { const s = k % 16, chord = CHORDS[Math.f
   hiss(ctx, t, .04, 5000, s % 2 ? .025 : .05);
   if (s === 0 || s === 8) tone(ctx, t, hz(chord[0] - 12), stepT * 4, 'triangle', .2);
   if (bar % 2 === 1 && s % 2 === 0) marimba(ctx, t, hz(PENTA[MARIMBA[(bar >> 1) % 2][s / 2]]), .35, .14); }
-musicBtn.onclick = () => { musicOn = !musicOn; try { localStorage.setItem('minimig3d.musik', musicOn ? 'til' : 'fra'); } catch (e) {} if (musicOn) soundOut()?.resume(); };
+musicBtn.onclick = () => { musicOn = !musicOn; try { localStorage.setItem('minimig-test.musik', musicOn ? 'til' : 'fra'); } catch (e) {} if (musicOn) soundOut()?.resume(); };
 // (once the figure is in, the hint goes into the i in the corner - on a touch screen and on a computer alike)
 const infoBtn = document.getElementById('infoBtn'), infoPop = document.getElementById('infoPop'); let infoTimer = 0;
 // (the globe: the page loaded anew in the other language, with the figure on the screen - not in a game)
 { const b = document.getElementById('langBtn'), [ic, nm] = b.children; nm.textContent = T('Skift sprog', 'Language'); b.setAttribute('aria-label', nm.textContent); b.title = nm.textContent; // (not the other language's name: more may come - the user 09-11-2026)
   ic.innerHTML = '<img src="ikoner/knap-sprog.png" alt="">';
   // (behind the grown-up's sum, as the other lilac buttons - the language is for grown-ups, the user 09-11-2026)
-  b.onclick = () => { if (game.on) { toast('Stop spillet først'); return; } askGrownUp(() => { try { localStorage.setItem('minimig3d.sprog', T('en', 'da')); } catch (e) {} keepLast(); if (new URLSearchParams(location.search).has('lang')) location.replace(location.pathname); else location.reload(); /* (?lang=en in the address would win over the choice) */ }); }; }
+  b.onclick = () => { if (game.on) { toast('Stop spillet først'); return; } askGrownUp(() => { try { localStorage.setItem('minimig-test.sprog', T('en', 'da')); } catch (e) {} keepLast(); if (new URLSearchParams(location.search).has('lang')) location.replace(location.pathname); else location.reload(); /* (?lang=en in the address would win over the choice) */ }); }; }
 // (two quick taps zoomed the page on an iPad, whatever the page's style says - the second tap is dropped, the user
 // 05-11-2026; on buttons too, as they still zoomed there (the user 08-11-2026) - but the button is pressed by hand
 // instead, so quick taps on coins all count)
@@ -10921,7 +10922,7 @@ infoBtn.onclick = () => { if (!game.on && infoPop.hidden) { showHand('rotate', 4
 // (the figure on the screen remembered on this device, and put on again when the game opens - the pages promised it, and
 // a new version comes in by itself when the game is put away; never while it is being put on, nor in a game. A child with
 // a MiniMig of their own and nothing remembered yet gets that)
-const LAST_KEY = 'minimig3d.seneste', LAST_PIC = 'minimig3d.senestebillede'; let lastOn = false, lastSaved = '', lastPic = '';
+const LAST_KEY = 'minimig-test.seneste', LAST_PIC = 'minimig-test.senestebillede'; let lastOn = false, lastSaved = '', lastPic = '';
 // (and a small picture of it - Trine, 23-11-2026: the figure took a while to come. Next time that picture is shown at once,
 // until the real one is there; taken once the figure has stood still dressed a moment, never in a game)
 function keepLast() { if (!lastOn || game.on) return; try { const f = JSON.stringify(figureNow()); if (f !== lastSaved) { localStorage.setItem(LAST_KEY, f); lastSaved = f; }
@@ -11012,5 +11013,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; let patY = 0; try { patY = patTick(dt); } catch (e) { console.error(e); } glb && (glb.rotation.y = spinAngle + patY);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } try { patArm(); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { wayTick(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); qualTick(dt); renderer.render(scene, camera); takeOffOverlays(); });</script>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.27.10 (5b10520)</div>
 </body>
 </html>
