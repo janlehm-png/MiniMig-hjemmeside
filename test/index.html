@@ -6987,13 +6987,13 @@ const MODES = {
   navn: { x: 0, face: .35, cheer: .35, cam: w => camera.aspect > 1.05 ? [.95, 1.15, 5.4, .95, .95, 0] : [0, 1.85, 7.2, 0, 1.75, 0] },
   // (the figure in the middle of its background picture on a wide screen too - the user, 29-11-2026: it stood out to the side)
   // (Bogstavtoget: the figure to the left, the train on its rails behind it - see togWorldBuild)
-  tog: { get x() { return camera.aspect > 1.05 ? -2 : -1.6; }, face: .45, cheer: .45, cam: w => camera.aspect > 1.05 ? [.5, 1.4, 7.2, .5, .62, -.6] : [.5, 2.3, 16, .5, .45, -.6] },
+  tog: { get x() { return camera.aspect > 1.05 ? -2 : -1.6; }, face: .45, cheer: .45, cam: w => camera.aspect > 1.05 ? [.5, 1.4, 7.2, .5, .62, -.6] : [.5, 2.3, -.6 + 16.6 * Math.max(1, .66 / camera.aspect), .5, .45, -.6] }, // (a phone is narrower than a tablet: further back, so the figure and all three wagons are on the screen - 23-12-2026)
   // (Tæl og hop: the number stones 0 to 10 right across, the figure hopping along them - see talWorldBuild)
   // (Ordfabrikken: the figure to the left, the thing the word names on its stand beside it - see ordWorldBuild)
   // (Min dag: the figure to the left, as in Bogstavtoget - the sky over it changing with the day)
   dag: { get x() { return camera.aspect > 1.05 ? -1.2 : 0; }, face: .3, cheer: .3, cam: w => camera.aspect > 1.05 ? [0, 1.3, 6, 0, .75, 0] : [0, 2.2, 9.5, 0, 1.6, 0] },
-  ord: { get x() { return camera.aspect > 1.05 ? -1.6 : -1.1; }, face: .5, cheer: .5, cam: w => camera.aspect > 1.05 ? [.4, 1.4, 6.6, .4, .62, -.4] : [.2, 2.2, 13, .2, .3, -.4] },
-  tal: { get x() { return talX(0); }, get face() { return tal.face; }, cheer: 0, cam: w => camera.aspect > 1.05 ? [0, 3.6, 13.5, 0, .45, 0] : [0, 5, 24, 0, .5, 0] },
+  ord: { get x() { return camera.aspect > 1.05 ? -1.6 : -1.1; }, face: .5, cheer: .5, cam: w => camera.aspect > 1.05 ? [.4, 1.4, 6.6, .4, .62, -.4] : [.2, 2.2, -.4 + 13.4 * Math.max(1, .6 / camera.aspect), .2, .3, -.4] },
+  tal: { get x() { return talX(0); }, get face() { return tal.face; }, cheer: 0, cam: w => camera.aspect > 1.05 ? [0, 3.6, 13.5, 0, .45, 0] : [talMid(), 5, 24, talMid(), .5, 0] },
   klok: { x: 0, face: .2, cheer: .2, cam: w => camera.aspect > 1.05 ? [0, 1.15, 5.6, 0, .95, 0] : [0, 2.2, 8.4, 0, 2.1, 0] } };
 // (the games with a world of their own instead of the background picture)
 const OWN_WORLD = ['island', 'sea', 'hide', 'pk', 'space', 'skihop', 'cypher', 'studio'];
@@ -9710,7 +9710,7 @@ function freeCamSoon() { freeCamStart(); requestAnimationFrame(() => requestAnim
 // zoomed, and the pinch seemed not to work. So the camera is set where the game wants it, the figure's place on the
 // screen is noted, and then the camera is moved to look at the figure, the picture pushed sideways to keep it there)
 function freeCamStart() { if (!game.on) return; const [cx, cy, cz, tx, ty, tz] = MODES[game.mode].cam(wideCam()); camera.clearViewOffset(); camera.position.set(cx, cy, cz); controls.target.set(tx, ty, tz); camera.lookAt(controls.target);
-  const fx = holder.position.x; if (Math.abs(tx - fx) > .01) { camera.updateMatrixWorld(); const ndc = new THREE.Vector3(fx, ty, tz).project(camera).x; camera.position.x -= tx - fx; controls.target.x = fx; camera.lookAt(controls.target); const W = 100 * camera.aspect; camera.setViewOffset(W, 100, -ndc * W / 2, 0, W, 100); } controls.enabled = true; controls.maxDistance = game.mode === 'tog' ? 18 : game.mode === 'tal' ? 40 : 12; game.freeCam = true; }
+  const fx = holder.position.x; if (Math.abs(tx - fx) > .01) { camera.updateMatrixWorld(); const ndc = new THREE.Vector3(fx, ty, tz).project(camera).x; camera.position.x -= tx - fx; controls.target.x = fx; camera.lookAt(controls.target); const W = 100 * camera.aspect; camera.setViewOffset(W, 100, -ndc * W / 2, 0, W, 100); } if (game.mode === 'tal') tal.mid = tx; controls.enabled = true; controls.maxDistance = game.mode === 'tog' ? 26 : game.mode === 'ord' ? 20 : game.mode === 'tal' ? 40 : 12; game.freeCam = true; }
 addEventListener('resize', () => { if (game.on && game.freeCam) freeCamStart(); });
 function klokStart() { adaptReset(); klokBuild(); freeCamSoon(); bgNear.hidden = true; /* (only the blurred picture over the whole screen - the sharp one stood out to the left, the figure in the middle; the user 30-11-2026) */ klok.el.hidden = false; klok.mini.hidden = false; klok.el.classList.toggle('easy', klokEasy()); klok.el.classList.toggle('practice', klokPractice()); showVoiceBtns(); Object.assign(klok, { t: 12, to: 12, last: 0, phase: '', tries: 0, wave: 0, settle: -1, drag: false, done: 0, story: '', skateOpen: false }); klokHands(); klokProg(); klokPauseEl.hidden = true;
   for (const id of ['staa', GAME.cheer]) loadMove(id); loadMove('vink').then(() => { if (game.on && game.mode === 'klok' && klok.phase === 'ask') { runAnim('vink'); klok.wave = 1.8; } });
@@ -10198,7 +10198,10 @@ function talStart() { adaptReset(); freeCamSoon(); bgNear.hidden = true; tal.el.
   for (const id of ['staa', GAME.cheer]) loadMove(id); loadMove('vink').then(() => { if (t === tal.token && game.on && game.mode === 'tal') { runAnim('vink'); tal.wave = 1.8; } });
   setTimeout(() => { if (t === tal.token && game.on) talAsk(); }, 900); }
 function talStop() { if (tal.el.hidden) return; bgNear.hidden = bgNow === 'bg-sol'; bgShown = ''; tal.token++; tal.el.hidden = true; tal.phase = ''; tal.h = null; tal.face = 0; kidHush(); if (tal.world) scene.remove(tal.world); holder.position.y = 0; }
-function talTick(dt) { dt = Math.min(dt, .05); if (tal.wave > 0 && (tal.wave -= dt) <= 0 && glbActions.staa) runAnim('staa');
+// (a phone is too narrow for all eleven stones: the picture shows the stones ahead of the figure and goes along with it, so
+// it is never off the screen - 23-12-2026. On a tablet they all fit, and the picture stands still as before)
+function talMid() { const half = 6.1 * camera.aspect, room = Math.max(0, 4.6 - half); return Math.max(-room, Math.min(room, holder.position.x + half - .75)); }
+function talTick(dt) { dt = Math.min(dt, .05); if (camera.aspect <= 1.05 && game.freeCam) { const d = (talMid() - tal.mid) * Math.min(1, dt * 4); tal.mid += d; camera.position.x += d; controls.target.x += d; } if (tal.wave > 0 && (tal.wave -= dt) <= 0 && glbActions.staa) runAnim('staa');
   const h = tal.h; if (h) { h.t += dt / h.len; const u = Math.min(1, h.t), e = u < .5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u); holder.position.x = h.from + (h.to - h.from) * e; holder.position.y = Math.sin(u * Math.PI) * h.up;
     if (u >= 1) { holder.position.y = 0; tal.at = h.i; tal.h = null; h.res(); } }
   // (nothing tapped for a while: the question once more, by itself)
@@ -10949,6 +10952,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; let patY = 0; try { patY = patTick(dt); } catch (e) { console.error(e); } glb && (glb.rotation.y = spinAngle + patY);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } try { patArm(); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { wayTick(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); qualTick(dt); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.27.9 (33fc1cd)</div>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.27.9 (20e6aa3)</div>
 </body>
 </html>
