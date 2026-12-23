@@ -528,7 +528,8 @@
   /* (Mit navn: the name on a sign of letter blocks over the name box, beside the figure - above it on a tall screen) */
   .navn { position: absolute; z-index: 3; right: 3%; top: 50%; transform: translateY(-50%); width: min(50vw, 560px); display: flex; flex-direction: column; align-items: center; gap: 12px; background: rgba(255, 255, 255, .9); border-radius: 26px; padding: 16px 14px; box-sizing: border-box; box-shadow: 0 8px 26px rgba(30, 42, 90, .25); }
   .navn[hidden] { display: none; }
-  @media (max-aspect-ratio: 21/20) { .navn { right: auto; left: 50%; top: 62px; transform: translateX(-50%); width: min(92vw, 560px); } }
+  @media (max-aspect-ratio: 21/20) { .navn { right: auto; left: 50%; top: 62px; transform: translateX(-50%); width: min(92vw, 560px); max-height: calc(100% - 70px); overflow-y: auto; } .navn > * { flex-shrink: 0; } }
+  @media (max-aspect-ratio: 21/20), (max-height: 500px) { .navn.typing :is(.navn-write, .badges, .navn-voices) { display: none; } }
   /* (the test 03-12-2026, iPhone turned: the panel was taller than the screen and lay over ✕ and the snail - now it stays
      under them and scrolls, if it must) */
   @media (max-height: 500px) and (min-aspect-ratio: 21/20) { .navn { top: 60px; bottom: 8px; transform: none; overflow-y: auto; justify-content: flex-start; gap: 8px; padding: 10px 12px; }
@@ -9866,6 +9867,12 @@ const NAVN_STEPS = [[{ find: 2 }, { find: 3 }], [{ pick: 2 }, { pick: 3 }, { pic
 const navnCfg = () => { const l = NAVN_STEPS[learnLvl()]; return l[Math.min(adapt.step, l.length - 1)]; };
 const navnPickEl = document.getElementById('navnPick'), NAVN_ABC = [...'abdefghijklmnoprstuvy' + (LANG === 'en' ? '' : 'æøå')];
 const navnMix = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+// (the owner's phone 23-12-2026: the keyboard stayed up when the task came, the phone scrolled down to the name box, and the names to
+// choose from were out of sight above. The keyboard now closes when the task comes, and the panel stands at its top)
+function navnTop() { if (document.activeElement === nameInput) { greeted = nameInput.value.trim(); nameInput.blur(); } const up = () => { for (let e = navn.el; e; e = e.parentElement) if (e.scrollTop) e.scrollTop = 0; if (scrollY) scrollTo(0, 0); }; up(); setTimeout(up, 450); }
+// (while one writes, only the name, the box and its buttons are shown. The rest comes back a moment after - at once, a tap on ✓ would miss)
+nameInput.addEventListener('focus', () => { if (game.on && game.mode === 'navn') navn.el.classList.add('typing'); });
+nameInput.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== nameInput) navn.el.classList.remove('typing'); }, 400));
 function navnTaskClear() { navnPickEl.hidden = true; navnPickEl.innerHTML = ''; navn.task = null; navn.sign.classList.remove('hide'); }
 // (Find dit navn - LP-003 name step 1: the other names on the cards - common Danish children's names. Never one with the same
 // first letter as the child's, so the first letter alone tells them apart; a length near the child's name)
@@ -9877,7 +9884,7 @@ function navnFindPick(b) { const k = navn.task; if (!k || k.t !== navn.token) re
     if (++k.tries >= 2) { if (!k.helped) adaptMiss(); k.helped = true; navnPickEl.querySelector('.navn-card[data-own="1"]')?.classList.add('help'); } return; }
   navnPickEl.querySelectorAll('.navn-card').forEach(x => { x.classList.remove('help'); if (x !== b) x.disabled = true; }); b.classList.add('on'); sfx('ding'); navnWin(); }
 function navnBlock(ch, c) { const b = document.createElement('button'); b.className = 'navn-l'; b.textContent = ch.toUpperCase(); b.dataset.l = ch.toLowerCase(); b.style.setProperty('--c', NAVN_COLS[c % NAVN_COLS.length]); b.setAttribute('aria-label', ch); return b; }
-function navnTask() { navnTaskClear(); const n = nameInput.value.trim(), cfg = navnCfg(); if (!n || !game.on || game.mode !== 'navn') return;
+function navnTask() { navnTaskClear(); const n = nameInput.value.trim(), cfg = navnCfg(); if (!n || !game.on || game.mode !== 'navn') return; navnTop();
   const chars = [...n], idx = chars.map((ch, i) => /\p{L}/u.test(ch) ? i : -1).filter(i => i >= 0); if (!idx.length) return;
   // (Find dit navn: the sign is hidden while the child looks - else it is only matching two pictures. The own name among
   // other names with another first letter and about the same length)
@@ -10597,7 +10604,7 @@ document.getElementById('kidList').addEventListener('click', e => { const b = e.
   if (game.on) { toast('Stop spillet først'); return; } setPlayer(p.id); document.getElementById('figSheet').hidden = true; if (p.fig && hairBase) swapFigure(p.fig); toast(p.name ? T(`Hej ${p.name}!`, `Hello ${p.name}!`) : '👋 Hej!'); });
 showPlayer();
 function showRecord() { const el = document.getElementById('record'); el.textContent = '🏆 ' + bestNow(); el.classList.toggle('beaten', !!game.record); document.getElementById('hudKr').textContent = `💰 ${krOf(score)}`; }
-document.getElementById('stage').addEventListener('pointerdown', e => { if (!game.on || e.target.closest('button')) return; e.preventDefault();
+document.getElementById('stage').addEventListener('pointerdown', e => { if (!game.on || e.target.closest('button, input')) return; /* (input: on Android the name box in Mit navn never opened the keyboard - the owner's phone 23-12-2026) */ e.preventDefault();
   if (onBoard(game.mode)) { if (hpp.on) { hpTap(); return; } if (sk.jy > 0 && skAirTap()) return; const r = e.currentTarget.getBoundingClientRect(); steer(e.clientX < r.left + r.width / 2 ? -1 : 1); } else if (game.mode === 'island') { il.held = true; islandTap(e); } else if (game.mode === 'sea') { sea.held = true; seaTap(e); } else if (game.mode === 'space') { sp.held = true; spaceTap(e, true); } else if (game.mode === 'hide') hideTap(e); else if (game.mode === 'pk') pkTap(e); else if (game.mode === 'skihop') sjTap(); else if (game.mode === 'cypher' || game.mode === 'studio') {} else if (MODES[game.mode].from) jump(); /* (only in Hop over bolden - in the learning games the figure jumped and stood stiff) */ });
 // (under the sea a finger held down and moved leads the figure along)
 document.getElementById('stage').addEventListener('pointermove', e => { if (game.on && game.mode === 'sea' && sea.held) seaTap(e); if (game.on && game.mode === 'space' && sp.held) spaceTap(e); if (game.on && game.mode === 'island' && il.held) islandTap(e); });
@@ -11006,6 +11013,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; let patY = 0; try { patY = patTick(dt); } catch (e) { console.error(e); } glb && (glb.rotation.y = spinAngle + patY);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } try { patArm(); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { wayTick(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); qualTick(dt); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.27.10 (cc00931)</div>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.27.10 (5b10520)</div>
 </body>
 </html>
