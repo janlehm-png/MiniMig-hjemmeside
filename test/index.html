@@ -10356,7 +10356,7 @@ const DAG_CARDS = { vaagne: ['MiniMig vågner.', 'MiniMig wakes up.', 'vink', 'm
   legeplads: ['MiniMig leger på legepladsen.', 'MiniMig plays at the playground.', 'hop', '', '☀️'], aftensmad: ['MiniMig spiser aftensmad.', 'MiniMig eats dinner.', 'staa', 'aften', '🌇'],
   bad: ['MiniMig går i bad.', 'MiniMig has a bath.', 'dans', 'aften', '🌇'], historie: ['MiniMig hører en godnathistorie.', 'MiniMig hears a bedtime story.', 'staa', 'nat', '🌙'],
   sove: ['MiniMig skal i seng.', 'MiniMig goes to bed.', 'staa', 'nat', '🌙'] };
-// (the day in its order: one card from each group at most, so the order is never in doubt; bedtime last)
+// (the day in its order: one card from each group at most, so the order is never in doubt - but for lunch and the playground, see dagPick; bedtime last)
 const DAG_GROUPS = [['vaagne', 'morgenmad'], ['boernehave'], ['frokost'], ['legeplads'], ['aftensmad'], ['bad', 'historie']];
 const DAG_STEPS = [[{ n: 2, hint: true }, { n: 3, hint: true }], [{ n: 3 }, { n: 4, hint: true }], [{ n: 4 }, { n: 5 }]];
 const dagCfg = () => { const l = DAG_STEPS[learnLvl()]; return l[Math.min(adapt.step, l.length - 1)]; };
@@ -10365,7 +10365,10 @@ const dag = { el: document.getElementById('dagGame'), slots: document.getElement
 function dagSkyTo(k) { dag.sky.className = 'dag-sky' + (k ? ' ' + k : ''); }
 function dagSay() { dag.idle = 0; if (dag.busy && dag.at) return; if (!dag.at) kidSay(dag.first ? T('Hjælp MiniMig med dagen. Hvad sker der først?', 'Help MiniMig with the day. What happens first?') : T('Hvad sker der først?', 'What happens first?'), [dag.first ? 'dag-start' : 'dag-foerst']);
   else kidSay(T('Og hvad sker der så?', 'And what happens next?'), ['dag-saa']); }
-function dagPick(id, b) { if (dag.busy || !game.on) return; soundOut()?.resume(); dag.idle = 0; const want = dag.want[dag.at];
+function dagPick(id, b) { if (dag.busy || !game.on) return; soundOut()?.resume(); dag.idle = 0;
+  // (lunch and the playground: either may come first, and the day is then told as the child laid it - Jan 23-12-2026)
+  if (id === 'legeplads' && dag.want[dag.at] === 'frokost' && dag.want[dag.at + 1] === id) { dag.want.splice(dag.at, 2, id, 'frokost'); dag.cards.querySelector('[data-id="frokost"]')?.classList.remove('help'); }
+  const want = dag.want[dag.at];
   if (id === want) { dagPut(b); return; }
   dag.tries++; dag.errs++; b.classList.remove('no'); void b.offsetWidth; b.classList.add('no');
   const right = dag.cards.querySelector(`[data-id="${want}"]`);
@@ -11003,6 +11006,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; let patY = 0; try { patY = patTick(dt); } catch (e) { console.error(e); } glb && (glb.rotation.y = spinAngle + patY);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } try { patArm(); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { wayTick(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); qualTick(dt); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.27.9 (c0f7a45)</div>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.27.9 (48a9997)</div>
 </body>
 </html>
