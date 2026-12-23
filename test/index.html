@@ -5447,7 +5447,9 @@ const storeFigs = l => { if (!l.length) try { localStorage.setItem(FIGS_KEY, '[]
 function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = tr(msg); document.body.appendChild(t); setTimeout(() => t.remove(), 1700); }
 const thumb = c => { const k = 200 / c.width, t = document.createElement('canvas'); t.width = 200; t.height = Math.round(c.height * k);
   const g = t.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, t.width, t.height); return t.toDataURL('image/jpeg', .82); };
-const keepFig = (view, pic) => { const l = savedFigs(); l.unshift({ fig: figureNow(), view, pic: thumb(pic) }); return storeFigs(l); };
+// (full: the oldest the game kept by itself goes first, before any the child has saved)
+const keepFig = (view, pic, auto) => { const l = savedFigs(); if (l.length >= MAX_SAVED) { const i = l.map(s => !!s.auto).lastIndexOf(true); if (i >= 0) l.splice(i, 1); }
+  l.unshift({ fig: figureNow(), view, pic: thumb(pic), ...(auto ? { auto: 1 } : {}) }); return storeFigs(l); };
 document.getElementById('keepBtn').addEventListener('click', () => showPicChoice('keepChoice'));
 document.getElementById('keepChoice').addEventListener('click', e => { const c = e.target.closest('[data-pic]'); if (!c) return;
   document.getElementById('keepChoice').hidden = true;
@@ -5459,6 +5461,13 @@ document.getElementById('keepChoice').addEventListener('click', e => { const c =
 const newFig = kind => ({ picked: {}, hair: kind === 'pige' ? 'haar-fletninger' : 'haar-kort',
   eyes: 'oejne-naturlige', brows: 'bryn-naturlige', mouth: 'mund-smil', nose: 'naese-naturlig', pynt: [], wear: Object.fromEntries(Object.keys(GARMENTS).map(p => [p, ''])), name: '', badge: 'ingen', item: '', pet: '', petToys: [], ears: 'oerer-naturlig', earrings: '', bg: 'bg-sol', pattern: {}, head: 'hoved-rund' });
 const sameFig = (a, b) => !!a && !!b && JSON.stringify(a) === JSON.stringify(b);
+// (another figure tapped: the one there now goes into Mine figurer by itself first, so it is never lost - Jan 23-12-2026: »Gem den selv«.
+// Not when it is there already, is a child's own MiniMig, or is a new one nobody has changed - the colours in any order, and as
+// Basis shows it - and not while a figure is still being put on: it is half of each)
+const figKey = f => { const o = x => Array.isArray(x) ? x : x && typeof x === 'object' ? Object.keys(x).sort().map(k => [k, o(x[k])]) : x; return JSON.stringify(o(basisFigure(f))); };
+async function swapFigure(f) { const half = wearBusy && performance.now() - wearAt < 6000; busyOn(); await nextPaint(); try { if (!half) { const now = figKey(figureNow());
+    if (![...savedFigs().map(s => s.fig), ...players.list.map(q => q.fig), newFig('dreng'), newFig('pige'), f].some(g => g && figKey(g) === now) && keepFig('hel', figurePicture('hel', .5), true)) toast('⭐ Gemt!'); }
+  } catch (e) { console.warn(e); } try { await wearFigure(f); } finally { busyOff(); } }
 document.getElementById('newBtn').addEventListener('click', () => { welcomeNow = false; newChoiceWords(); document.getElementById('newChoice').hidden = false; });
 // (the very first time on a device - nothing remembered, no saved figure, no child's MiniMig: a welcome with Dreng and Pige
 // instead of the boy in his vest, so a girl sees at once the game is hers too - the user, 22-11-2026; then the Tøj tab
@@ -5488,7 +5497,7 @@ function renderGallery() { const l = savedFigs(), el = document.getElementById('
 document.getElementById('figsBtn').addEventListener('click', () => { document.getElementById('figSheet').hidden = false; renderGallery(); });
 document.getElementById('gallery').addEventListener('click', e => { const load = e.target.closest('[data-load]'), del = e.target.closest('[data-del]'), l = savedFigs();
   if (e.target.closest('[data-keepnow]')) { if (!hairBase || game.on) return; if (keepFig('hel', figurePicture('hel', .5))) { toast('⭐ Gemt!'); celebrate(); } renderGallery(); return; }
-  if (load) { const s = l[+load.dataset.load]; if (!s || !hairBase) return; if (game.on) { toast('Stop spillet først'); return; } document.getElementById('figSheet').hidden = true; wearFigure(s.fig); }
+  if (load) { const s = l[+load.dataset.load]; if (!s || !hairBase) return; if (game.on) { toast('Stop spillet først'); return; } document.getElementById('figSheet').hidden = true; swapFigure(s.fig); }
   else if (del) { // (a first tap asks "Slet?", only a second one deletes, so a figure is not lost by a stray tap)
     if (!del.classList.contains('armed')) { del.classList.add('armed'); del.textContent = tr('Slet?'); setTimeout(() => { del.classList.remove('armed'); del.textContent = '✕'; }, 2500); return; }
     l.splice(+del.dataset.del, 1); storeFigs(l); renderGallery(); } });
@@ -10582,7 +10591,7 @@ function renderKids() { const box = document.getElementById('figKids'), list = d
   box.hidden = !show; if (!show) return;
   list.innerHTML = players.list.map(q => `<button data-kid="${q.id}" class="${q.id === players.now ? 'on' : ''}">${playerFace(q)}<span>${esc(q.name) || '&nbsp;'}</span><small>💰 ${krTxt(krOf(q.score))}</small></button>`).join(''); }
 document.getElementById('kidList').addEventListener('click', e => { const b = e.target.closest('[data-kid]'), p = b && players.list.find(q => q.id === b.dataset.kid); if (!p) return;
-  if (game.on) { toast('Stop spillet først'); return; } setPlayer(p.id); document.getElementById('figSheet').hidden = true; if (p.fig && hairBase) wearFigure(p.fig); toast(p.name ? T(`Hej ${p.name}!`, `Hello ${p.name}!`) : '👋 Hej!'); });
+  if (game.on) { toast('Stop spillet først'); return; } setPlayer(p.id); document.getElementById('figSheet').hidden = true; if (p.fig && hairBase) swapFigure(p.fig); toast(p.name ? T(`Hej ${p.name}!`, `Hello ${p.name}!`) : '👋 Hej!'); });
 showPlayer();
 function showRecord() { const el = document.getElementById('record'); el.textContent = '🏆 ' + bestNow(); el.classList.toggle('beaten', !!game.record); document.getElementById('hudKr').textContent = `💰 ${krOf(score)}`; }
 document.getElementById('stage').addEventListener('pointerdown', e => { if (!game.on || e.target.closest('button')) return; e.preventDefault();
@@ -10994,6 +11003,6 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; let patY = 0; try { patY = patTick(dt); } catch (e) { console.error(e); } glb && (glb.rotation.y = spinAngle + patY);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } try { patArm(); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { wayTick(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); qualTick(dt); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.27.9 (4ab6c31)</div>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.27.9 (c0f7a45)</div>
 </body>
 </html>
