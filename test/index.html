@@ -189,6 +189,7 @@
   .rum, .rum-bg { display: none; }
   .stage.room:not(.playing) { position: fixed; inset: 0; z-index: 20; width: 100%; height: 100%; max-width: none; aspect-ratio: auto; border-radius: 0; background: #C98A45; }
   .stage.room:not(.playing) .rum-bg { display: block; position: absolute; inset: 0; background: url(baggrund/vaerelse.jpg) 47% 60% / cover no-repeat; }
+  .rum-bg .vindue { display: none; }
   .stage.room:not(.playing) :is(#bgFar, #bgNear, #bgNear2, .info-btn, .info-pop, .to-room) { display: none; }
   .stage.room:not(.playing) .rum { display: block; position: absolute; inset: 0; pointer-events: none; --u: 1vh; }
   .rum button { position: absolute; left: var(--x); top: var(--y); padding: 0; border: 0; background: none; transform: translate(-50%, -50%); pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -206,7 +207,9 @@
   @media (max-aspect-ratio: 1/1) { .stage.room:not(.playing) .rum-bg { background-image: url(baggrund/vaerelse-hoej.jpg); background-position: 50% 60%; }
     .rum .skilt { --x: 30%; --y: 6.5%; --s: 8.5; } .rum .ur { --x: 86%; --y: 19%; --s: 8.5; } .rum .doer { --x: 19%; --y: 40%; --s: 19; } .rum .skab { --x: 84%; --y: 42%; --s: 20; }
     .rum .skateboard { --x: 11%; --y: 63%; --s: 20; } .rum .dans { --x: 88%; --y: 63%; --s: 15; } .rum .bold { --x: 19%; --y: 81%; --s: 13; } .rum .klodser { --x: 70%; --y: 83%; --s: 10.5; } .rum .legetog { --x: 50%; --y: 93%; --s: 8; }
-    .stage.room:not(.playing) .start-fig :is(svg, .fig-ghost) { bottom: 20%; height: 50%; } }
+    .stage.room:not(.playing) .start-fig :is(svg, .fig-ghost) { bottom: 20%; height: 50%; }
+    /* (the round window is painted on the wide wall; the upright one had none, so it hangs there by itself - Jan 25-12-2026) */
+    .stage:not([data-place]) .rum-bg .vindue { display: block; position: absolute; left: var(--x); top: var(--y); height: calc(var(--u) * var(--s)); width: auto; transform: translate(-50%, -50%); --x: 69%; --y: 20.5%; --s: 18.5; } }
   /* (the places outside the door - Jan 25-12-2026: 'ude' the path with a round picture of each place, a place its own picture with
      its games on round plates. Where they stand is set by how many there are: PLACE_AT) */
   .stage[data-place]:not(.playing) .rum > :not(.steder) { display: none; } .stage:not([data-place]) .steder { display: none; }
@@ -215,7 +218,9 @@
   .rum .steder .hjem { left: max(12px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); transform: none; } .rum .steder .hjem img { width: 68px; height: 68px; border-width: 4px; animation: none; }
   /* (the child's moments on the wall - Jan 25-12-2026: a frame only where there is a picture, so an empty wall is just a wall) */
   .rum .vaeg { --x: 68.5%; --y: 36.5%; --s: 8.6; position: absolute; left: var(--x); top: var(--y); transform: translate(-50%, -50%); display: grid; grid-template: repeat(3, calc(var(--u) * var(--s))) / repeat(4, calc(var(--u) * var(--s) * .8)); gap: calc(var(--u) * .9); }
-  @media (max-aspect-ratio: 1/1) { .rum .vaeg { --x: 39%; --y: 21.5%; --s: 6.8; } }
+  @media (max-aspect-ratio: 1/1) { .rum .vaeg { --x: 38%; --y: 21.5%; --s: 6.8; } .rum .ur { --x: 89.5%; } }
+  /* (a telephone: the window up in the corner, the clock under it) */
+  @media (max-aspect-ratio: 13/20) { .stage:not([data-place]) .rum-bg .vindue { --x: 81%; --y: 17%; --s: 15; } .rum .vaeg { --x: 37%; } .rum .ur { --x: 81%; --y: 28%; --s: 7; } }
   @media (min-aspect-ratio: 17/10) { .rum .vaeg { --x: 72.5%; --y: 37%; --s: 10; } .rum .skilt { --x: 72.5%; } .rum .skab { --x: 91%; } }
   /* (twelve places; the free ones are seen only while a picture is moved) */
   .rum .vaeg .plads { border-radius: calc(var(--u) * .8); } .rum .vaeg.vaelg { z-index: 3; } .rum .vaeg.vaelg .plads { background: rgba(255, 255, 255, .3); outline: max(2px, calc(var(--u) * .35)) dashed #FFFFFF; outline-offset: -2px; pointer-events: auto; cursor: pointer; } .rum .vaeg.vaelg .plads.her { background: rgba(255, 255, 255, .85); }
@@ -848,7 +853,7 @@
 <body>
 <div class="main">
 <div class="stage" id="stage">
-<div id="bgFar" hidden></div><div id="bgNear" hidden></div><div id="bgNear2" hidden></div><div class="rum-bg" id="rumBg"></div>
+<div id="bgFar" hidden></div><div id="bgNear" hidden></div><div id="bgNear2" hidden></div><div class="rum-bg" id="rumBg"><img class="vindue" src="ikoner/vaerelse-vindue.png" alt=""></div>
 <canvas id="scene"></canvas>
 <!-- (the figure on its way, from the page's very first picture - Jan 17-12-2026: an older iPad/tablet showed an empty yellow
 stage for seconds, then only a star. Its outline where it will stand, or the picture of the last figure, breathing softly -
@@ -11003,7 +11008,7 @@ function inRoom() { return stage.classList.contains('room'); }
 function roomCam() { const up = camera.aspect < 1, H = up ? 4.75 : 3.6, y = H * (up ? .27 : .3); goal = null; closeUp = false; controls.maxDistance = 14; controls.enableZoom = false; controls.target.set(0, y, 0); camera.position.set(0, y + .25, H / 2 / Math.tan(camera.fov * Math.PI / 360)); camera.lookAt(controls.target); roomPlace(); }
 function roomPlace() { const W = stage.clientWidth, H = stage.clientHeight, up = W <= H, out = !!stage.dataset.place, iw = out ? 768 : up ? 1024 : 1536, ih = out ? 1152 : up ? 1536 : 1024, k = Math.max(W / iw, H / ih), w = iw * k, h = ih * k; if (!W || !H) return; camera.updateMatrixWorld(); const v = new THREE.Vector3(0, 0, 0).project(camera), fx = (v.x + 1) / 2 * W, fy = (1 - v.y) / 2 * H;
   const b = document.getElementById('rumBg').style; b.backgroundSize = `${w}px ${h}px`; b.backgroundPosition = `${Math.min(0, Math.max(W - w, fx - (up || out ? .5 : .468) * w))}px ${Math.min(0, Math.max(H - h, fy - .775 * h))}px`; if (out) placeSet(); if (hang.id && !hang.d) wallHold(hang.id);
-  rumEl.style.setProperty('--u', Math.min(H, W < H ? W * 2.05 : W * .76) / 100 + 'px'); }
+  for (const e of [rumEl, document.getElementById('rumBg')]) e.style.setProperty('--u', Math.min(H, W < H ? W * 2.05 : W * .76) / 100 + 'px'); }
 function roomShow() { if (stage.dataset.place && (stage.dataset.place === 'ude' || PLACES.some(p => p[0] === stage.dataset.place && placeGames(p).length > 1))) placeShow(stage.dataset.place); else if (stage.dataset.place) placeShow('ude'); for (const b of rumEl.querySelectorAll('[data-rum]')) b.hidden = !free('game-' + b.dataset.rum); const n = (playerNow().name || nameInput.value || '').trim() || 'ABC', s = document.getElementById('rumNavn'); s.textContent = n; s.style.setProperty('--fit', Math.min(1, 6.5 / n.length)); document.querySelector('.panel').inert = inRoom(); showWall(); toRoom.hidden = inRoom() || !playerNow().fig && !lastOn; }
 function roomOpen() { if (game.on || inRoom()) return; placeShow(''); mainNow = ''; boxOpen = false; foldNow = ''; showFold(); showSwatches(); stage.classList.add('room'); handEl.hidden = true; roomShow(); resize(); }
 function roomClose() { if (!inRoom()) return; stage.classList.remove('room'); placeShow(''); rumWant = ''; controls.enableZoom = true; controls.maxDistance = 10; controls.minDistance = 2.5; controls.target.set(0, 1.05, 0); disc.visible = bgNow === 'bg-sol'; roomShow(); resize(); camera.position.set(0, 1.25, farZ); }
@@ -11052,7 +11057,7 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; let patY = 0; try { patY = patTick(dt); } catch (e) { console.error(e); } glb && (glb.rotation.y = spinAngle + patY);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } try { patArm(); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { wayTick(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } if (!game.on && inRoom()) disc.visible = false; bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); qualTick(dt); if (moment.want) try { momentSnap(); } catch (e) { moment.want = false; console.error(e); } renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.27.12 (952b7e2)</div>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.27.12 (3fb49f5)</div>
 <!-- Kun paa testsiden (Jan 25-12-2026): henter den nyeste udgave uden at slette figurerne. Saettes ind af opdater-bygogspil.ps1 -Test -->
 <style>
 #testNy { position: fixed; bottom: calc(18px + env(safe-area-inset-bottom)); right: calc(4px + env(safe-area-inset-right)); z-index: 999; background: #E8384F; color: #fff; border: 0; border-radius: 12px; min-height: 40px; padding: 8px 14px; font: 700 14px system-ui, sans-serif; opacity: .9; }
