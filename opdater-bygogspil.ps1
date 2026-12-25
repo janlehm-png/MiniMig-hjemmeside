@@ -58,6 +58,8 @@ try {
     $kort = & $git -C $App log -1 --format='%h' $Ref
     $tal = [regex]::Match($html, 'name="minimig-version" content="([^"]+)"').Groups[1].Value
     $html = $html.Replace('</body>', "<div style=`"position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7`">TEST $tal ($kort)</div>`n</body>")
+    # (knappen, der henter den nyeste udgave paa testsiden: test-knap.html)
+    $html = $html.Replace('</body>', [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'test-knap.html'), [Text.Encoding]::UTF8) + '</body>')
     [IO.File]::WriteAllText($side, $html, (New-Object Text.UTF8Encoding $false))
     & (Join-Path $PSScriptRoot 'build-pwa-test.ps1')
     Write-Host "test/ opdateret: $version ($($filer.Count + 1) filer)"
