@@ -232,6 +232,13 @@
   .game-lvl { padding: 0; display: grid; place-items: center; } .game-lvl img { width: 44px; height: 44px; object-fit: contain; pointer-events: none; }
   .lvl-pop { position: absolute; z-index: 4; top: calc(max(12px, env(safe-area-inset-top)) + 64px); right: max(12px, env(safe-area-inset-right)); display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 20px; background: var(--tile); box-shadow: 0 6px 22px rgba(58, 46, 92, .28); }
   .lvl-pop[hidden] { display: none; }
+  /* (at a game's start the choices come out of the level button and go back into it: lvlPeek) */
+  @media (prefers-reduced-motion: no-preference) {
+    .lvl-pop { transform-origin: calc(100% - 95px) -35px; } .lvl-pop.peek { animation: lvl-out .5s cubic-bezier(.3, 1.4, .5, 1); } .lvl-pop.away { animation: lvl-in .42s ease-in forwards; }
+    #gameLvl.boing { animation: lvl-boing .7s ease-out; } }
+  @keyframes lvl-out { 0% { transform: scale(.05); opacity: 0; } 40% { opacity: 1; } 100% { transform: none; } }
+  @keyframes lvl-in { 100% { transform: scale(.05); opacity: .2; } }
+  @keyframes lvl-boing { 0%, 100% { transform: none; } 25% { transform: scale(1.28); } 50% { transform: scale(.92) rotate(-8deg); } 75% { transform: scale(1.1) rotate(6deg); } }
   .lvl-pop div { display: flex; gap: 6px; justify-content: flex-end; }
   .lvl-pop button { width: 56px; height: 56px; padding: 2px; border-radius: 16px; border: 3px solid transparent; background: #F4F0FF; cursor: pointer; }
   .lvl-pop button.on { border-color: var(--accent); background: #fff; }
@@ -6979,7 +6986,7 @@ function startGame(mode = game.mode) { if (game.on || !glb) return; if (wearBusy
   // (and Jan, 8-12-2026: in every game and dance the toy is put away - no drum in the hiding place, no drum with the microphone;
   // only Bold and Fodbold stay, for they become the game's own ball)
   if (!game.again) game.held = itemNow; if (itemNow && (!BALL_ITEMS.includes(itemNow) || ['skate', 'snow', 'skihop', 'sea', 'space', 'pk'].includes(mode))) setItem('');
-  if (!game.again) { game.wore = wearSnap(); Object.assign(moment, { want: false, shot: '', n: 0, at: -1e9 }); } dressFor(gearGame(MODES[mode].from ? 'hop' : mode));
+  if (!game.again) { game.wore = wearSnap(); Object.assign(moment, { want: false, shot: '', n: 0, at: -1e9 }); lvlPeek(); } dressFor(gearGame(MODES[mode].from ? 'hop' : mode));
   if (!game.again) game.saved = { cam: camera.position.clone(), target: controls.target.clone(), anim, bg: bgNow, spin }; game.again = false; spin = false; document.getElementById('spin').classList.remove('on'); document.getElementById('whoBadge').style.display = 'none'; /* (the figure button in the corner away in the games: another figure can't be chosen there anyway - the owner, 02-12-2026) */
   goal = null; closeUp = false; controls.enabled = false; controls.maxDistance = 14; holder.position.x = M.x;
   // (the plain sun has no ground to run on: the football field then, until the game stops)
@@ -10499,7 +10506,7 @@ document.getElementById('gameExit').onclick = () => stopGame();
 // (the level button in the game: the level played now on it; tapped, the five levels under it - and the three ways of Hop
 // over bolden - each a picture, the one on now framed. One tapped: the game starts again at once at that level)
 const lvlBtn = document.getElementById('gameLvl'), lvlPop = document.getElementById('lvlPop');
-function showLvl(open = false) { const learn = LEARN_GAMES.includes(game.mode); lvlBtn.hidden = false; lvlBtn.firstElementChild.src = `ikoner/valg-${learn ? LEARN_LEVELS[learnLvl()][0] : game.level}.png`; lvlPop.hidden = !open; lvlBtn.setAttribute('aria-expanded', String(open)); if (!open) return; lvlPop.innerHTML = '';
+function showLvl(open = false) { lvlPop.classList.remove('peek', 'away'); const learn = LEARN_GAMES.includes(game.mode); lvlBtn.hidden = false; lvlBtn.firstElementChild.src = `ikoner/valg-${learn ? LEARN_LEVELS[learnLvl()][0] : game.level}.png`; lvlPop.hidden = !open; lvlBtn.setAttribute('aria-expanded', String(open)); if (!open) return; lvlPop.innerHTML = '';
   const row = (items, now, set) => { const d = document.createElement('div'); for (const [id, label] of items) { const b = document.createElement('button'), i = new Image(); i.src = `ikoner/valg-${id}.png`; i.alt = ''; b.append(i); b.setAttribute('aria-label', tr(label)); b.classList.toggle('on', id === now);
       b.onclick = () => { lvlPop.hidden = true; if (id !== now) set(id); showLvl(); }; d.append(b); } lvlPop.append(d); };
   { const wr = worldRow(); if (wr) lvlPop.append(wr); }
@@ -10512,7 +10519,15 @@ function showLvl(open = false) { const learn = LEARN_GAMES.includes(game.mode); 
 // (the challenge and paint buttons: a pictogram the children can read without letters; the words only for a screen reader, the
 // children cannot read them - Jan 8-12-2026)
 function chalBtn(c, ico, label) { const i = new Image(); i.src = `ikoner/${ico}.png`; i.alt = ''; c.replaceChildren(i); c.setAttribute('aria-label', label); }
-lvlBtn.onclick = () => showLvl(lvlPop.hidden);
+lvlBtn.onclick = () => { if (lvlPop.classList.contains('peek')) { lvlPop.classList.remove('peek'); return; } /* (tapped while it shows itself: it stays) */ showLvl(lvlPop.hidden); };
+// (what the button hides, shown by itself for a moment when a game starts, then back into the button, so the child sees where it
+// lives and gets curious - Jan 25-12-2026. Once for each game each time MiniMig is opened, not when only the level is changed; a
+// tap anywhere else, the child playing, sends it back at once)
+const peeked = new Set(); let peekT = 0;
+function lvlPeek() { const g = MODES[game.mode].from ? 'hop' : game.mode, s = game.session; clearTimeout(peekT); if (peeked.has(g)) return;
+  peekT = setTimeout(() => { if (!game.on || game.session !== s || game.paused || !lvlPop.hidden || document.querySelector('.sheet:not([hidden])')) return; peeked.add(g); showLvl(true); lvlPop.classList.add('peek'); peekT = setTimeout(peekAway, 3800); }, 1200); }
+function peekAway() { if (!lvlPop.classList.contains('peek')) return; clearTimeout(peekT); lvlPop.classList.replace('peek', 'away'); peekT = setTimeout(() => { if (!game.on || !lvlPop.classList.contains('away')) return; showLvl(); lvlBtn.classList.remove('boing'); void lvlBtn.offsetWidth; lvlBtn.classList.add('boing'); }, 400); }
+document.getElementById('stage').addEventListener('pointerdown', e => { if (!e.target.closest('#lvlPop, #gameLvl')) peekAway(); }, true);
 // (no menu from a long press anywhere but in the name box)
 document.querySelector('.main').addEventListener('contextmenu', e => { if (e.target.tagName !== 'INPUT') e.preventDefault(); });
 // (the game's tab starts it and shows its levels in the box, as a movement's tab shows its kinds)
@@ -10982,7 +10997,7 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; let patY = 0; try { patY = patTick(dt); } catch (e) { console.error(e); } glb && (glb.rotation.y = spinAngle + patY);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } try { patArm(); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { wayTick(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } if (!game.on && inRoom()) disc.visible = false; bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); qualTick(dt); if (moment.want) try { momentSnap(); } catch (e) { moment.want = false; console.error(e); } renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.27.11 (b1f6fde)</div>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.27.11 (3c100e7)</div>
 <!-- Kun paa testsiden (Jan 25-12-2026): henter den nyeste udgave uden at slette figurerne. Saettes ind af opdater-bygogspil.ps1 -Test -->
 <style>
 #testNy { position: fixed; bottom: calc(18px + env(safe-area-inset-bottom)); right: calc(4px + env(safe-area-inset-right)); z-index: 999; background: #E8384F; color: #fff; border: 0; border-radius: 12px; min-height: 40px; padding: 8px 14px; font: 700 14px system-ui, sans-serif; opacity: .9; }
