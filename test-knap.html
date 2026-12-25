@@ -1,0 +1,28 @@
+<!-- Kun paa testsiden (Jan 25-12-2026): henter den nyeste udgave uden at slette figurerne. Saettes ind af opdater-bygogspil.ps1 -Test -->
+<style>
+#testNy { position: fixed; bottom: calc(18px + env(safe-area-inset-bottom)); right: calc(4px + env(safe-area-inset-right)); z-index: 999; background: #E8384F; color: #fff; border: 0; border-radius: 12px; min-height: 40px; padding: 8px 14px; font: 700 14px system-ui, sans-serif; opacity: .9; }
+#testNy:disabled { opacity: .75; }
+body:has(#hud:not([hidden])) #testNy { display: none; } /* (ikke midt i et spil) */
+</style>
+<button type="button" id="testNy">↻ Hent nyeste</button>
+<script>
+(() => {
+  const b = document.getElementById('testNy'), sw = navigator.serviceWorker, say = t => { b.textContent = t; };
+  let busy = false, bytter = false;
+  const done = t => { say(t); b.disabled = busy = false; setTimeout(() => { if (!busy) say('↻ Hent nyeste'); }, 6000); };
+  sw?.addEventListener('controllerchange', () => { if (bytter) location.reload(); });
+  b.onclick = async () => {
+    if (busy) return; busy = b.disabled = true; say('Leder …');
+    try {
+      const reg = await sw?.getRegistration(); if (!reg?.active) { location.reload(); return; }
+      await reg.update();
+      const ny = reg.installing || reg.waiting; if (!ny) { done('✓ Du har den nyeste'); return; }
+      const skift = () => { bytter = true; say('Skifter …'); ny.postMessage({ type: 'SKIP_WAITING' }); };
+      if (ny.state === 'installed') { skift(); return; }
+      if (ny.state === 'activated') { location.reload(); return; }
+      say('Henter ny udgave …'); ny.postMessage({ type: 'GAME_READY' });
+      ny.addEventListener('statechange', () => { if (ny.state === 'installed') skift(); else if (ny.state === 'redundant') done('Det gik ikke – prøv igen'); });
+    } catch (e) { done('Ingen forbindelse – prøv igen'); }
+  };
+})();
+</script>
