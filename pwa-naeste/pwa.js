@@ -13,9 +13,9 @@ panel.innerHTML = en ? `<button type="button" class="pwa-help">For grown-ups</bu
 <dialog class="pwa-dialog" aria-labelledby="pwa-title">
 <h2 id="pwa-title" tabindex="-1" autofocus>For grown-ups</h2>
 <p>No account and no ads.</p>
-<p>The buttons are pictograms in the simple style children know from kindergarten, so MiniMig works before a child can read – at home and in daycare. Small learning elements are built into the play: your child counts coins, practises rhythm and order in the dance and writes their own name.</p>
+<p>The buttons are pictograms in the simple style children know from kindergarten, so MiniMig works before a child can read – at home and in daycare. Small learning elements are built into the play: your child counts, practises rhythm and order in the dance and writes their own name.</p>
 <h3>MiniMig keeps getting better</h3>
-<p>MiniMig is in testing, and we keep fixing and developing the game. New versions come here to minimig.dk first. MiniMig comes to the App Store in January and to Android later in 2027.</p>
+<p>MiniMig is in testing, and we keep fixing and developing the game. New versions come here to minimig.dk first. MiniMig is coming to the App Store and Google Play later.</p>
 <h3>Playing in the browser</h3>
 <p>Until then, just play here on minimig.dk – on a PC, iPad, Android tablet or phone. The game is best on a big screen such as a PC or a tablet.</p>
 <h3>Add MiniMig to your home screen</h3>
@@ -52,9 +52,9 @@ panel.innerHTML = en ? `<button type="button" class="pwa-help">For grown-ups</bu
 <dialog class="pwa-dialog" aria-labelledby="pwa-title">
 <h2 id="pwa-title" tabindex="-1" autofocus>Til voksne</h2>
 <p>Uden konto og uden reklamer.</p>
-<p>Knapperne er piktogrammer i den enkle stil, børn kender fra børnehaven, så MiniMig kan bruges, før barnet kan læse – både derhjemme og i institutionen. I legen er der små læringselementer: barnet tæller med mønterne, øver rytme og rækkefølge i dansen og skriver sit eget navn.</p>
+<p>Knapperne er piktogrammer i den enkle stil, børn kender fra børnehaven, så MiniMig kan bruges, før barnet kan læse – både derhjemme og i institutionen. I legen er der små læringselementer: barnet tæller, øver rytme og rækkefølge i dansen og skriver sit eget navn.</p>
 <h3>MiniMig bliver bedre hele tiden</h3>
-<p>MiniMig er i test, og vi retter og udvikler spillet løbende. Nye udgaver kommer først her på minimig.dk. MiniMig udkommer i App Store i januar og til Android senere i 2027.</p>
+<p>MiniMig er i test, og vi retter og udvikler spillet løbende. Nye udgaver kommer først her på minimig.dk. MiniMig udkommer senere i App Store og Google Play.</p>
 <h3>Spil i browseren</h3>
 <p>Indtil da spiller I bare her på minimig.dk – på PC, iPad, Android-tablet eller telefon. Spillet er bedst på en stor skærm som en PC eller en tablet.</p>
 <h3>Føj MiniMig til hjemmeskærmen</h3>
