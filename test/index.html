@@ -47,10 +47,9 @@
      the buttons were all different sizes. --ico for all of them; the games bigger still and without words, the picture says it) */
   :root { --ico: 52px; --ico-game: 64px; }
   #mains button { width: 76px; font-size: 12px; } #mains button img { width: var(--ico); height: var(--ico); }
-  #subs { background: #FFF6DA; } #subs button[data-part^="gear-"] { width: 82px; }
+  #subs { background: #FFF6DA; }
   .choices button.todo, #mains button.todo { animation: dressPulse 1.1s ease-in-out infinite; }
-  .choices button.gear-go { background: #2FB457; border-color: #2FB457; color: #fff; font: 800 34px/1 system-ui, sans-serif; justify-content: center; min-height: 84px; animation: dressPulse 1.1s ease-in-out infinite; }
-  .choices button.gear-go:disabled { background: #D5D5DD; border-color: #D5D5DD; animation: none; }
+
   /* the tabs, smaller than before, in three groups as in the app: the body and face, the clothes, the rest */
   .parts { display: flex; flex-direction: column; gap: 8px; }
   .tabgroup { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px; border-radius: 18px; background: #FFEDBB; }
@@ -1207,7 +1206,7 @@ disc.rotation.x = -Math.PI / 2; disc.position.y = .001; scene.add(disc);
 
 // ---- colours: the figure's painted texture, recoloured (below) ----
 // (the parts, each with the app's icon for its tab, in ikoner/; the fixed colours are gone - the sliders alone)
-const CHOICES = [['skin', 'Hud', 'hud'], ['head', 'Hoved', 'hoved'], ['hair', 'Hår', 'haar'], ['eyes', 'Øjne', 'oejne'], ['brows', 'Bryn', 'bryn'], ['nose', 'Næse', 'naese'], ['mouth', 'Mund', 'mund'], ['ears', 'Ører', 'oerer'], ['pynt', 'Pynt', 'kinder'], ['nails', 'Negle', 'negle'], ['shirt', 'Trøje', 'troeje'], ['pants', 'Bukser', 'bukser'], ['dress', 'Kjole', 'kjoler'], ['gear-skate', 'Skateboard', 'fane-skate'], ['gear-sea', 'Svømning', 'fane-svoem'], ['gear-space', 'Rumrejse', 'fane-rum'], ['gear-pk', 'Straffespark', 'fane-straffe'], ['gear-snow', 'Sne', 'fane-snow'],
+const CHOICES = [['skin', 'Hud', 'hud'], ['head', 'Hoved', 'hoved'], ['hair', 'Hår', 'haar'], ['eyes', 'Øjne', 'oejne'], ['brows', 'Bryn', 'bryn'], ['nose', 'Næse', 'naese'], ['mouth', 'Mund', 'mund'], ['ears', 'Ører', 'oerer'], ['pynt', 'Pynt', 'kinder'], ['nails', 'Negle', 'negle'], ['shirt', 'Trøje', 'troeje'], ['pants', 'Bukser', 'bukser'], ['dress', 'Kjole', 'kjoler'],
   ['socks', 'Strømper', 'stroemper'], ['shoe', 'Sko', 'sko'], ['hat', 'Hat', 'hat'], ['vinter', 'Vintertøj', 'fane-vinter'], ['glasses', 'Briller', 'briller'], ['item', 'Ting', 'ting'], ['name', 'Navn', 'navn'], ['bg', 'Baggrund', 'baggrund']];
 const picked = {}, START = { skin: '#EDB98A', hair: '#4A2C1D', eyes: '#7A4220', brows: '#4A2C1D', mouth: '#C0505A', pynt: '#FF5A6E', nose: '#EDB98A', shirt: '#FF7A2F', pants: '#2C3E8C', dress: '#3D8BFF', suit: '#3D8BFF', socks: '#3D8BFF', item: '#E8384F', shoe: '#3D8BFF', hat: '#3D8BFF', glasses: '#3D8BFF', vhue: '#E8384F', vhals: '#E8384F', vvanter: '#E8384F' }; let partNow = 'shirt';
 // (Vintertøj - the user, 01-12-2026: the hat, the scarf and the mittens each in a colour of its own, not the snowsuit's.
@@ -1232,28 +1231,26 @@ PALETTES.mouth = ['#C98A7A', '#E8577A', '#FF6FB1', '#D7263D', '#B0306A', '#9B59D
 // (the nose, the mouth and Pynt have no colour of their own, as in the app: no sliders under them - nor the movements)
 var briefsOn = false; // (the briefs are always white: no colours under them)
 var petPick = false; // (a pet tapped last under Ting: its colours can't be changed, so no colours show until a thing is tapped)
-// (the tabs in four main groups - the user, 13-11-2026: there were too many tabs in a row. Ansigt, Tøj, Udstyr and Mere;
-// a tap on one shows its own tabs in a row under it - the one last used there opened - and under them the choices.
-// Udstyr has a tab for each game with gear: all that game's things together, with the gear's colour, and a green
-// button that starts the game once all of it is on)
+// (the tabs in main groups - the user, 13-11-2026: there were too many tabs in a row; a tap on one shows its own tabs in a
+// row under it - the one last used there opened - and under them the choices. The group Udstyr is gone - Jan 25-12-2026:
+// the child does not put the helmet and pads on any more, the figure gets a game's gear by itself - see dressFor)
 const MAIN = [['face', 'Ansigt', 'gruppe-ansigt', ['skin', 'head', 'hair', 'eyes', 'brows', 'nose', 'mouth', 'ears', 'glasses', 'pynt', 'nails']], ['wear', 'Tøj', 'gruppe-toej', ['shirt', 'pants', 'dress', 'socks', 'shoe', 'hat', 'vinter']],
-  ['gear', 'Udstyr', 'gruppe-udstyr', ['gear-skate', 'gear-snow', 'gear-sea', 'gear-space', 'gear-pk']], ['more', 'Mere', 'gruppe-mere', ['item']], ['bg', 'Baggrund', 'baggrund', ['bg']]], mainOf = part => MAIN.find(m => m[3].includes(part))?.[0] || '', lastSub = {};
+  ['more', 'Mere', 'gruppe-mere', ['item']], ['bg', 'Baggrund', 'baggrund', ['bg']]], mainOf = part => MAIN.find(m => m[3].includes(part))?.[0] || '', lastSub = {};
 // (the user, 30-11-2026: Navn is a game of its own now - Mit navn - so it is gone from Mere; Baggrund a group of its own beside
 // Ansigt and Tøj; and a group with only one tab opens it straight away, without the row of tabs - Mere shows the things at once)
-var mainNow = '', dressSnap = null, dressWant = '', foldNow = '';
+var mainNow = '', foldNow = '';
 const FOLDS = [['moves', 'Bevægelser', 'gruppe-bevaegelse'], ['dance', 'Dans', 'gruppe-dans']];
 function showFold() { scrollHint(); for (const [id] of FOLDS) { const el = document.getElementById(id); if (el) el.hidden = foldNow !== id; } for (const b of document.querySelectorAll('#mains [data-fold]')) b.classList.toggle('on', b.dataset.fold === foldNow); }
 function tapFold(id) { foldNow = foldNow === id ? '' : id; if (mainNow || (/^move-/.test(partNow) && boxOpen)) { mainNow = ''; boxOpen = false; showSwatches(); } showFold(); if (foldNow) showWay([document.getElementById(id)]); }
-// (the colour of a game's gear is the suits' colour - and the skateboard helmet's with it)
-function colourPart() { return partNow === 'gear-pk' ? 'shirt' : partNow === 'vinter' ? winterNow : partNow.startsWith('gear-') ? 'suit' : partNow; } // (the football kit's colour is the shirt's)
-function applyTab(c) { apply(colourPart(), c); if (partNow.startsWith('gear-') && typeof GARMENTS !== 'undefined' && GARMENTS.hat.now === 'hat-skaterhjelm') apply('hat', c); }
+function colourPart() { return partNow === 'vinter' ? winterNow : partNow; }
+function applyTab(c) { apply(colourPart(), c); }
 // (a tap on the empty yellow beside the buttons shuts what is open - the user, 24-11-2026: he kept tapping there to close a
 // row of tabs; a tab tapped again does it too, as before. Not a tap in the white box of choices, nor on any button)
 document.querySelector('.panel').addEventListener('click', e => { if (e.target.closest('button, input, label, a, .box, .sheet, .md-name')) return;
   if (!mainNow && !boxOpen && !foldNow) return; mainNow = ''; boxOpen = false; foldNow = ''; showFold(); showSwatches(); });
 function tapMain(id) { foldNow = ''; showFold(); if (mainNow === id) { mainNow = ''; boxOpen = false; showSwatches(); return; } mainNow = id; boxOpen = true; partNow = lastSub[id] || MAIN.find(m => m[0] === id)[3][0]; showSwatches(); lookFor(partNow); showWay(); }
 function showSwatches() { const move = /^(move|game)-/.test(partNow); if (!move) slidersFrom(picked[colourPart()] || START[colourPart()]);
-  { const mo = mainOf(partNow); if (mo && boxOpen) { mainNow = mo; lastSub[mo] = partNow; } else if (move && boxOpen) mainNow = ''; if (!partNow.startsWith('gear-')) { dressWant = ''; dressSnap = null; }
+  { const mo = mainOf(partNow); if (mo && boxOpen) { mainNow = mo; lastSub[mo] = partNow; } else if (move && boxOpen) mainNow = '';
     const subs = document.getElementById('subs'); if (subs) { subs.hidden = !mainNow || (MAIN.find(m => m[0] === mainNow)?.[3].length || 0) < 2; for (const b of subs.children) b.hidden = mainOf(b.dataset.part) !== mainNow || !free(b.dataset.part); for (const b of document.querySelectorAll('#mains [data-main]')) b.classList.toggle('on', b.dataset.main === mainNow); } }
   const noColour = move || ['head', 'nose', 'pynt', 'name', 'ears', 'bg'].includes(partNow) || partNow === 'pants' && briefsOn || partNow === 'item' && petPick;
   document.getElementById('sliders').style.display = noColour || !moreCol.classList.contains('on') ? 'none' : ''; moreCol.style.display = noColour ? 'none' : '';
@@ -1293,11 +1290,7 @@ function renderStyles() { const all = typeof styleLists === 'undefined' ? null :
   const off = items.find(([n]) => n === '' || n.endsWith('-ingen'))?.[0];
   for (const [n, label] of items) { if (!free(n) || n === off) continue; const b = iconButton(`ikoner/valg-${n || 'ingen-' + none}.png`, label);
     b.classList.toggle('on', Array.isArray(now) ? (n.endsWith('-ingen') ? !now.length : now.includes(n)) : n === now); b.onclick = () => b.classList.contains('on') && off !== undefined && !Array.isArray(now) ? set(off) : set(n); b.dataset.n = n; box.append(b); } }
-  // (a game's gear: what is still to be put on moves a little once the game was asked for, and last in the row the green
-  // start button, which works when all of it is on - swim goggles and snorkel are free to leave off)
-  if (partNow.startsWith('gear-') && hairBase && typeof dressNeeds !== 'undefined') { const g = partNow.slice(5), box = document.getElementById('styles'), needs = dressNeeds(g).filter(([p]) => p !== 'glasses'), ok = needs.every(([p, l]) => l.some(i => i[0] === GARMENTS[p].now));
-    if (dressWant === g) for (const [p, l] of needs) if (!l.some(i => i[0] === GARMENTS[p].now)) for (const b of box.children) if (l.some(i => i[0] === b.dataset.n)) b.classList.add('todo');
-    const go = document.createElement('button'); go.className = 'gear-go'; go.textContent = '▶'; go.setAttribute('aria-label', tr('Start')); go.disabled = !ok; go.onclick = () => document.querySelector(`[data-game="${dressGame && gearGame(dressGame) === g ? dressGame : free('game-' + g) ? g : 'skihop'}"]`)?.click(); box.append(go); } }
+}
 // (no star shop any more - Jan 25-12-2026: his grandchildren, 4 and 6, were annoyed at having to save up for a pair of glasses.
 // All of it can be chosen at once, and the stars are only for praise. What a child had - score.kr, owned, history - is
 // left in the device's store, unused)
@@ -1306,9 +1299,8 @@ function renderStyles() { const all = typeof styleLists === 'undefined' ? null :
 // the sum. FULL is the one list of what belongs to Hele MiniMig: take a name out of it, and it is in Basis. On the website
 // (bygogspil) all of it is free, as before; in the app only after the purchase; on the test site a switch tries both ----
 const FULL = new Set([
-  // (the games - Hop over bolden, Skateboard, Skattejagt and Skihop (Jan 17-12-2026) are in Basis - and the other games' gear tabs;
-  // the ski gear is in Basis too, as Skihop is played in it - gearGame)
-  'game-snow', 'game-sea', 'game-space', 'game-hide', 'game-pk', 'game-cypher', 'gear-sea', 'gear-space', 'gear-pk',
+  // (the games - Hop over bolden, Skateboard, Skattejagt and Skihop (Jan 17-12-2026) are in Basis - and the other games)
+  'game-snow', 'game-sea', 'game-space', 'game-hide', 'game-pk', 'game-cypher',
   // (the learning games - Jan 16-12-2026: Mit navn and Tæl og hop are in Basis, the other four are not)
   'game-klok', 'game-tog', 'game-ord', 'game-dag',
   // (the dance: Dansestudie with Hiphop and the first beat are in Basis; Cypher, the other styles and beats are not)
@@ -2977,18 +2969,9 @@ async function loadHair(name, list = hairTexs, colourPart = 'hair', extra = {}) 
 var styleLists = () => ({ head: [HEADS, headNow, setHead], hair: [HAIRS, hairNow, setHair], eyes: [EYES, eyesNow, setEyes], brows: [BROWS, browsNow, setBrows], mouth: [MOUTHS, mouthNow, setMouth], pynt: [PYNT, pyntNow.map(k => 'pynt-' + k), setPynt], nose: [NOSES, noseNow, setNose], item: [ITEMS, itemNow, n => { petPick = false; setItem(n); showSwatches(); }, [PETS, petNow, n => { petPick = true; setPet(n); showSwatches(); }, 'dyr', petNow ? PET_TOYS_LIST() : null]], bg: [BGS, bgNow, setBg], ears: [EARS, earsNow, setEars, [EARRINGS, earringsNow, setEarrings, 'oerering']],
   ...Object.fromEntries(Object.entries(GARMENTS).map(([part, G]) => [part, [G.items.filter(i => !i[2]?.winter && !i[2]?.gone), G.now, n => setGarment(part, n)]])),
   // (Vintertøj - Viola, Ø12: the snowsuit, the winter hat, the scarf and the mittens in one row, each on or off by itself)
-  // (and the snow boots too - the user, 01-12-2026: also under Vintertøj, not only under Udstyr › Sne)
+  // (and the snow boots too - the user, 01-12-2026: also under Vintertøj)
   vinter: (() => { const items = Object.values(GARMENTS).flatMap(G => G.items.filter(i => i[2]?.winter).map(i => [i[0], i[1]])); return [items, items.map(i => i[0]).filter(n => GARMENTS[gearPart(n)].now === n), n => { const part = gearPart(n); winterNow = { hat: 'vhue', neck: 'vhals', gloves: 'vvanter', shoe: 'shoe' }[part] || 'suit'; setGarment(part, GARMENTS[part].now === n ? '' : n); showSwatches(); }]; })(),
-  // (Udstyr - the user, 11-11-2026: suits and gear in one tab. The suits above, the goggles and snorkel in a row under
-  // them - taken out of Briller; what is chosen here is what the figure puts on by itself for the game, see dressFor)
   glasses: [GARMENTS.glasses.items.filter(i => !i[2]?.goggles), GARMENTS.glasses.now, n => setGarment('glasses', n)],
-  suit: [GARMENTS.suit.items, GARMENTS.suit.now, n => { gearPick('suit', n); setGarment('suit', n); },
-    [[['', 'Ingen svømmebriller'], ...GARMENTS.glasses.items.filter(i => i[2]?.goggles)], isGear(GARMENTS.glasses.now) ? GARMENTS.glasses.now : '', n => { gearPick('glasses', n); if (n || isGear(GARMENTS.glasses.now)) setGarment('glasses', n); }, 'udstyr',
-      // (and the safety gear in a row of its own, each thing on or off by itself)
-      [SAFETY.map(n => [n, GARMENTS[gearPart(n)].items.find(i => i[0] === n)[1]]), SAFETY.filter(n => GARMENTS[gearPart(n)].now === n), n => setGarment(gearPart(n), GARMENTS[gearPart(n)].now === n ? '' : n)]]],
-  // (Udstyr, a tab for each game: all its things in one row, each put on or taken off by itself)
-  ...Object.fromEntries(['skate', 'snow', 'sea', 'space', 'pk'].map(g => { const items = Object.values(GARMENTS).flatMap(G => G.items.filter(i => i[2]?.game === g).map(i => [i[0], i[1]]));
-    return ['gear-' + g, [items, items.map(i => i[0]).filter(n => GARMENTS[gearPart(n)].now === n), n => { const part = gearPart(n), on = GARMENTS[part].now === n; if (part === 'suit' || part === 'glasses') gearPick(part, on ? '' : n); setGarment(part, on ? '' : n); }]]; })),
   ...Object.fromEntries(Object.entries(MOVES).map(([g, list]) => ['move-' + g, [list, moveNow[g], playMove]])), 'game-hop': gameList() });
 // (a style being fetched is fetched once: two taps on it made two heads of hair, and the first stayed on for good. One
 // that cannot come - no internet the first time - is tried again the next time it is chosen)
@@ -3240,18 +3223,23 @@ const GARMENTS = {
   back: { items: [['', 'Ingen jetpack'], ['udstyr-jetpack', 'Jetpack', { pack: true, game: 'space' }]], texs: [] } };
 // (now: what is chosen, shown: what the figure has on - the same once all of it is loaded)
 for (const G of Object.values(GARMENTS)) { G.now = G.shown = ''; G.meshes = {}; G.loading = {}; }
-// (the figure dresses for a game by itself when it starts - the user, 11-11-2026: the gear made for that game, the one
-// chosen under Udstyr or else a first choice, put on in place of what it wore; gear made for another game taken off. When
+// (the figure dresses for a game by itself when it starts - the user, 11-11-2026: the gear made for that game,
+// put on in place of what it wore; gear made for another game taken off. When
 // the game stops it is dressed again as it was before. game: the game a suit or a piece of gear is for)
-const isGear = n => !!GARMENTS.glasses.items.find(i => i[0] === n)?.[2]?.goggles;
-// (the safety gear, shown together in a row under Udstyr, each put on or taken off by itself)
-const SAFETY = ['hat-skaterhjelm', 'beskyt-knae', 'beskyt-albue', 'handsker-skate', 'hat-rumhjelm', 'udstyr-jetpack', 'sko-rum'], gearPart = n => Object.keys(GARMENTS).find(p => GARMENTS[p].items.some(i => i[0] === n));
-const gearOf = () => { try { return playerNow().gear ??= {}; } catch (e) { return {}; } }, gearPick = (k, n) => { try { gearOf()[k] = n; savePlayers(); } catch (e) {} };
+const gearPart = n => Object.keys(GARMENTS).find(p => GARMENTS[p].items.some(i => i[0] === n));
+// (a game's gear that is in none of the clothes' tabs - pads, gloves, jetpack, suits, swimming goggles: only on in the game. A
+// figure saved with it on, from when the child put it on itself, is shown without - it could not be taken off again)
+const gameOnly = (p, n) => { const o = GARMENTS[p].items.find(i => i[0] === n)?.[2]; return !!o?.game && !o.keep && (!!o.goggles || !['hat', 'shoe', 'glasses'].includes(p)); };
+const noGear = f => ({ ...f, wear: Object.fromEntries(Object.entries(f.wear || {}).map(([p, n]) => [p, n && GARMENTS[p] && gameOnly(p, n) ? '' : n])) });
+const gearOf = () => { try { return playerNow().gear ??= {}; } catch (e) { return {}; } };
 const wearSnap = () => ({ now: Object.fromEntries(Object.entries(GARMENTS).map(([p, g]) => [p, g.now])), sb: GARMENTS.suit.before, db: GARMENTS.dress.before });
 function wearBack(w) { if (!w || Object.entries(w.now).every(([p, n]) => GARMENTS[p].now === n)) return; for (const [p, n] of Object.entries(w.now)) GARMENTS[p].now = n; GARMENTS.suit.before = w.sb; GARMENTS.dress.before = w.db; setGarment('socks', GARMENTS.socks.now); }
+// (the bathing suit or the trunks: a boy's or a girl's, as the figure was begun - or what the child once chose; else by the hair)
+const swimNow = () => { const f = friendNow(), s = f ? f.swim : gearOf().suit; return /^dragt-bade/.test(s || '') ? s : GARMENTS.dress.now || !/kort|strit|kroeller/.test(hairNow) ? 'dragt-bade' : 'dragt-badebukser'; };
+const swimOf = kind => kind === 'pige' ? 'dragt-bade' : 'dragt-badebukser';
 function dressFor(mode) { const pick = gearOf();
-  for (const [part, first] of [['suit', () => GARMENTS.dress.now || /flet/.test(hairNow) ? 'dragt-bade' : 'dragt-badebukser'], ['glasses', () => 'briller-svoemme'], ['hat'], ['knee'], ['elbow'], ['gloves'], ['back'], ['shoe'], ['shirt'], ['pants'], ['socks']]) { const G = GARMENTS[part], mine = G.items.filter(i => i[2]?.game === mode), on = G.items.find(i => i[0] === G.now)?.[2]?.game;
-    if (mine.length) { if (on !== mode) setGarment(part, mine.find(i => i[0] === pick[part])?.[0] || mine.find(i => i[0] === first?.())?.[0] || mine[0][0]); } else if (on && !G.items.find(i => i[0] === G.now)?.[2]?.keep) setGarment(part, ''); }
+  for (const [part, first] of [['suit', swimNow], ['glasses', () => 'briller-svoemme'], ['hat'], ['knee'], ['elbow'], ['gloves'], ['back'], ['shoe'], ['shirt'], ['pants'], ['socks']]) { const G = GARMENTS[part], mine = G.items.filter(i => i[2]?.game === mode), on = G.items.find(i => i[0] === G.now)?.[2]?.game;
+    if (mine.length) { if (on !== mode) setGarment(part, part !== 'suit' && mine.find(i => i[0] === pick[part])?.[0] || mine.find(i => i[0] === first?.())?.[0] || mine[0][0]); } else if (on && !G.items.find(i => i[0] === G.now)?.[2]?.keep) setGarment(part, ''); }
   // (into the water barefoot - the user, 12-11-2026: shoes and socks off by itself, and on again after if they were on)
   // (and no hat under the water - the user, 14-11-2026: what does not make sense in a game is left off, and put back after)
   if (mode === 'sea' && (GARMENTS.shoe.now || GARMENTS.socks.now || GARMENTS.hat.now || GARMENTS.neck.now)) { GARMENTS.shoe.now = ''; GARMENTS.hat.now = ''; GARMENTS.neck.now = ''; setGarment('socks', ''); }
@@ -3259,19 +3247,8 @@ function dressFor(mode) { const pick = gearOf();
   if (mode === 'skate' && !['sko-sneakers', 'sko-fodbold', 'sko-gummi'].includes(GARMENTS.shoe.now)) setGarment('shoe', 'sko-sneakers');
   // (out in space: the boots on the bare feet, inside the suit)
   if (mode === 'space' && GARMENTS.socks.now) setGarment('socks', ''); }
-// ---- The child dresses the figure for a game the first time (the user, 12-11-2026: the children are to put the right
-// gear on the figure themselves - but only the first time; after that it is remembered and the figure dresses by itself).
-// A game with gear, asked for without all of it on: it does not start - the page goes to Udstyr and that game's tab
-// instead (the user, 13-11-2026: a three-year-old cannot read a message; and there the gear's colour can be chosen
-// first, which the bar there was before did not let one). The things missing move a little; with all of it on, the green
-// button there starts the game. Kept for each child - gear.done.
 // (the ski jump uses the snowboard's gear: one set of ski clothes for both)
-const gearGame = m => m === 'skihop' ? 'snow' : m; var dressGame = '';
-const dressNeeds = mode => Object.entries(GARMENTS).map(([part, G]) => [part, G.items.filter(i => i[2]?.game === mode)]).filter(([, l]) => l.length);
-function dressAsk(mode) { const m = gearGame(MODES[mode].from ? 'hop' : mode), needs = dressNeeds(m), gear = gearOf(); if (!needs.length || gear.done?.[m]) return false;
-  if (needs.every(([p, l]) => p === 'glasses' || l.some(i => i[0] === GARMENTS[p].now))) { (gear.done ??= {})[m] = true; try { savePlayers(); } catch (e) {} return false; }
-  dressSnap ??= wearSnap(); dressGame = mode; boxOpen = true; partNow = 'gear-' + m; showSwatches(); dressWant = m; renderStyles();
-  try { goal = { target: new THREE.Vector3(0, 1.05, 0), camera: new THREE.Vector3(0, 1.25, farZ), far: true }; closeUp = false; document.getElementById('subs').scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (e) {} return true; }
+const gearGame = m => m === 'skihop' ? 'snow' : m;
 let dressing = 0; const NO_NET = 'Det kan ikke hentes lige nu 📶';
 // ---- The busy star (the user's daughter Trine, 23-11-2026, testing with Ebba, 5: choosing Snowboard nothing answered for
 // a long time, and changing hairstyle now and then). Clothes the page makes itself and new hairstyles take a moment the
@@ -5196,7 +5173,7 @@ let dressingUp = 0;
 // (wearBusy: a figure being put on - a game waits for it; the test 03-12-2026: a game started meanwhile got half of each
 // figure's clothes, and the old figure's back afterwards)
 let wearBusy = 0, wearAt = 0;
-async function wearFigure(f) { const ask = wearBusy = ++dressingUp; wearAt = performance.now(); f = basisFigure(f); fetchFigure(f);
+async function wearFigure(f) { const ask = wearBusy = ++dressingUp; wearAt = performance.now(); f = noGear(basisFigure(f)); fetchFigure(f);
   if (patternNow) { for (const k of Object.keys(patternNow)) delete patternNow[k]; Object.assign(patternNow, f.pattern || {}); }
   // (the colours: the brows before the hair, which they follow when they have none of their own)
   for (const [part] of CHOICES) if (part !== 'hair') { if (f.picked[part]) { picked[part] = f.picked[part]; recolour(part, f.picked[part]); } else unpick(part); }
@@ -5356,8 +5333,8 @@ function leaveNew() { if (!choosing) return; const from = cameFrom; choosing = c
 document.getElementById('newChoice').addEventListener('click', async e => { const b = e.target.closest('[data-new]'); if (!b || !hairBase) return;
   document.getElementById('newChoice').hidden = true; if (game.on) { leaveNew(); toast('Stop spillet først'); return; }
   const what = choosing, first = welcomeNow; choosing = cameFrom = ''; welcomeNow = false; const fig = newFig(b.dataset.new);
-  if (what === 'mig') { changing = true; await changeTo(() => { playerNow().fig = fig; playerNow().pic = ''; homeNow().as = ''; }); }
-  else { if (homeNow().friends.length >= MAX_FRIENDS) return; await changeTo(() => { const f = { id: newId('v'), fig, pic: '' }; homeNow().friends.push(f); homeNow().as = f.id; }); }
+  if (what === 'mig') { changing = true; await changeTo(() => { playerNow().fig = fig; playerNow().pic = ''; homeNow().as = ''; gearOf().suit = swimOf(b.dataset.new); }); }
+  else { if (homeNow().friends.length >= MAX_FRIENDS) return; await changeTo(() => { const f = { id: newId('v'), fig, pic: '', swim: swimOf(b.dataset.new) }; homeNow().friends.push(f); homeNow().as = f.id; }); }
   toast('✨ Ny MiniMig!');
   // (then the Tøj tab bounces until it is tapped, to show that the figure is to be dressed next)
   if (first) { const t = document.querySelector('#mains [data-main="wear"]'); if (t) { t.classList.add('todo'); t.addEventListener('click', () => t.classList.remove('todo'), { once: true }); } } });
@@ -6936,7 +6913,7 @@ function goldBall() { if (!goldMat) { const cv = document.createElement('canvas'
 function startDive() { const a = glbActions[GAME.dive]; if (!a) return false; game.dive = true; game.hint = 0; runAnim(GAME.dive, true); a.time = GAME.diveFrom; sfx('boing'); sfx('boing', .12); return true; }
 function setLevel(id) { game.level = id; renderStyles(); stopGame(true); startGame(game.mode); }
 const hud = document.getElementById('hud'), starsEl = document.getElementById('stars'), hintEl = document.getElementById('tapHint');
-function startGame(mode = game.mode) { if (game.on || !glb) return; if (wearBusy && performance.now() - wearAt < 6000) { setTimeout(() => { if (!game.on) startGame(mode); }, 250); return; } if (!game.again && dressAsk(mode)) return; game.mode = mode; const M = MODES[mode]; game.on = true; game.session = (game.session || 0) + 1; Object.assign(game, { freeCam: false, stars: 0, jumpT: -1, busy: 0, cheer: 0, cheerWait: false, rotY: M.face, next: 1.5, hint: 4, record: false, counted: false });
+function startGame(mode = game.mode) { if (game.on || !glb) return; if (wearBusy && performance.now() - wearAt < 6000) { setTimeout(() => { if (!game.on) startGame(mode); }, 250); return; } game.mode = mode; const M = MODES[mode]; game.on = true; game.session = (game.session || 0) + 1; Object.assign(game, { freeCam: false, stars: 0, jumpT: -1, busy: 0, cheer: 0, cheerWait: false, rotY: M.face, next: 1.5, hint: 4, record: false, counted: false });
   // (on a computer the browser's own bars go too, where it lets them - not on an iPad, where that is not to be relied on:
   // there the game is opened from its icon on the home screen)
   if (matchMedia('(hover: hover) and (pointer: fine)').matches && !navigator.maxTouchPoints) try { document.documentElement.requestFullscreen?.()?.catch?.(() => {}); } catch (e) {}
@@ -6945,7 +6922,7 @@ function startGame(mode = game.mode) { if (game.on || !glb) return; if (wearBusy
   // (and Jan, 8-12-2026: in every game and dance the toy is put away - no drum in the hiding place, no drum with the microphone;
   // only Bold and Fodbold stay, for they become the game's own ball)
   if (!game.again) game.held = itemNow; if (itemNow && (!BALL_ITEMS.includes(itemNow) || ['skate', 'snow', 'skihop', 'sea', 'space', 'pk'].includes(mode))) setItem('');
-  if (!game.again) { game.wore = dressSnap || wearSnap(); dressSnap = null; dressWant = ''; } dressFor(gearGame(MODES[mode].from ? 'hop' : mode));
+  if (!game.again) { game.wore = wearSnap(); } dressFor(gearGame(MODES[mode].from ? 'hop' : mode));
   if (!game.again) game.saved = { cam: camera.position.clone(), target: controls.target.clone(), anim, bg: bgNow, spin }; game.again = false; spin = false; document.getElementById('spin').classList.remove('on'); document.getElementById('whoBadge').style.display = 'none'; /* (the figure button in the corner away in the games: another figure can't be chosen there anyway - the owner, 02-12-2026) */
   goal = null; closeUp = false; controls.enabled = false; controls.maxDistance = 14; holder.position.x = M.x;
   // (the plain sun has no ground to run on: the football field then, until the game stops)
@@ -10372,7 +10349,7 @@ function showFull() { const box = document.getElementById('fullShow'), label = {
   group('Flere baner til skateboard', WORLDS.skate.filter((w, i) => w[0] !== 'halfpipe' && FULL.has('verden-' + (i + 1))).map(([, da, en, sign]) => tile('', T(da, en), sign)));
   group('Dans', [...(FULL.has('game-cypher') ? [gameTile('cypher')] : []), ...DS.styles.filter(st => FULL.has('ds-' + st[0])).map(([name, emo]) => tile('', name, emo)),
     ...BEAT_SETS.filter((b, i) => FULL.has('beat-' + i)).map(([emo, name]) => tile('', name, emo))]);
-  group('Tøj og udstyr', Object.values(GARMENTS).flatMap(G => G.items.map(i => i[0])).filter((n, i, a) => FULL.has(n) && a.indexOf(n) === i).map(n => tile(`ikoner/valg-${n}.png`, label[n])));
+  group('Tøj og udstyr', Object.values(GARMENTS).flatMap(G => G.items.map(i => i[0])).filter((n, i, a) => FULL.has(n) && a.indexOf(n) === i && !gameOnly(gearPart(n), n)).map(n => tile(`ikoner/valg-${n}.png`, label[n])));
   group('Ting, baggrunde og dyr', [...ITEMS, ...BGS, ...PETS].map(i => i[0]).filter(n => FULL.has(n)).map(n => tile(`ikoner/valg-${n}.png`, label[n])));
   if (FULL.has('players')) group('Familien', [tile('', 'Flere børn', '👨‍👩‍👧')]);
   document.getElementById('fullNote').textContent = fullNow ? T('Tak! Alt i MiniMig er låst op på denne enhed. Det her følger med:', 'Thank you! All of MiniMig is unlocked on this device. This is what comes with it:')
@@ -10485,7 +10462,7 @@ document.querySelector('.main').addEventListener('contextmenu', e => { if (e.tar
 // (the games' names kept for screen readers and as a tip on a computer, now they are not shown - every icon button the same)
 document.querySelectorAll('.tabgroup button').forEach(b => { if (b.getAttribute('aria-label')) return; const t = b.querySelector('span:not(.price):not(.lock-badge)')?.textContent.replace(/­/g, '').trim(); if (t) { b.setAttribute('aria-label', tr(t)); b.title = tr(t); } });
 document.querySelectorAll('#games [data-game], #learn [data-game]').forEach(b => { const t = b.querySelector('span')?.textContent.replace(/­/g, ''); if (t) { b.setAttribute('aria-label', tr(t)); b.title = tr(t); } });
-document.querySelectorAll('[data-game]').forEach(b => b.onclick = () => { soundOut()?.resume(); askWho(() => { boxOpen = true; stopGame(true); skc.want = false; /* (the star challenge only where chosen - not again by itself next time the skateboard is picked, the test 03-12-2026) */ startGame(b.dataset.game === 'hop' ? game.hopWay || 'side' : b.dataset.game); if (!dressWant) { partNow = 'game-hop'; showSwatches(); } }); });
+document.querySelectorAll('[data-game]').forEach(b => b.onclick = () => { soundOut()?.resume(); askWho(() => { boxOpen = true; stopGame(true); skc.want = false; /* (the star challenge only where chosen - not again by itself next time the skateboard is picked, the test 03-12-2026) */ startGame(b.dataset.game === 'hop' ? game.hopWay || 'side' : b.dataset.game); partNow = 'game-hop'; showSwatches(); }); });
 // (Hop over bolden: under the levels the three ways to see it, each with its picture)
 const HOP_WAYS = [['side', 'Fra siden'], ['back', 'Bagfra'], ['front', 'Forfra']];
 function setHopWay(id) { stopGame(true); startGame(id); renderStyles(); }
@@ -10889,7 +10866,7 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; let patY = 0; try { patY = patTick(dt); } catch (e) { console.error(e); } glb && (glb.rotation.y = spinAngle + patY);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } try { patArm(); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { wayTick(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); qualTick(dt); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.27.11 (7369fc9)</div>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.27.11 (967ad64)</div>
 <!-- Kun paa testsiden (Jan 25-12-2026): henter den nyeste udgave uden at slette figurerne. Saettes ind af opdater-bygogspil.ps1 -Test -->
 <style>
 #testNy { position: fixed; bottom: calc(18px + env(safe-area-inset-bottom)); right: calc(4px + env(safe-area-inset-right)); z-index: 999; background: #E8384F; color: #fff; border: 0; border-radius: 12px; min-height: 40px; padding: 8px 14px; font: 700 14px system-ui, sans-serif; opacity: .9; }
