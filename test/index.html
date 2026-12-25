@@ -360,7 +360,7 @@
   .who[hidden], .hud-face[hidden] { display: none; }
   .hud-face img, .hud-face .face-none { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; display: grid; border: 3px solid var(--tile); box-shadow: 0 2px 10px rgba(58, 46, 92, .2); }
   .hud-face .face-none { font-size: 1.4rem; }
-  .players-btn { justify-self: center; }
+  .players-btn { justify-self: center; } .copy-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
   .who-badge { position: absolute; right: 10px; bottom: 10px; z-index: 2; display: flex; align-items: center; gap: 6px; max-width: 55%; padding: 3px 12px 3px 3px; border: 2px solid #fff; border-radius: 999px; background: var(--tile); color: var(--ink); font: 800 14px/1 system-ui, sans-serif; cursor: pointer; box-shadow: 0 2px 10px rgba(58, 46, 92, .25); }
   .who-badge img, .who-badge .face-none { width: 40px; height: 40px; flex: none; border-radius: 50%; object-fit: cover; display: grid; place-items: center; font-size: 24px; background: #FFF4D6; }
   .who-badge span.nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -788,6 +788,11 @@
   .fig-card { width: min(960px, 100%); }
   .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 12px; padding: 8px 8px 0 0; align-items: start; }
   .saved { position: relative; min-width: 0; }
+  .shelf-part { display: grid; gap: 4px; padding: 10px; border-radius: 18px; background: #FBF5E3; } .shelf-part[hidden] { display: none; }
+  .shelf-part h3 { margin: 0; } .shelf-part h3 img, .shelf-part summary img { width: 52px; height: 52px; object-fit: contain; vertical-align: middle; }
+  .shelf-part summary { cursor: pointer; font-size: 1.4rem; } .shelf-part .gallery { grid-template-columns: repeat(auto-fill, minmax(84px, 112px)); }
+  .saved .load img[src^="ikoner/"] { aspect-ratio: 2 / 3; object-fit: contain; }
+  .title-pic.old-pic { width: auto; height: 150px; border-radius: 14px; } .old-opts img { object-fit: contain; aspect-ratio: 1; }
   .saved .load { width: 100%; padding: 4px; border: 2px solid var(--line); background: #FFF8E1; border-radius: 14px; cursor: pointer; display: block; }
   .saved .load img { width: 100%; display: block; border-radius: 10px; }
   /* (the figure on the screen now, first, with a big plus: tapped, it is kept here - Trine, 23-11-2026) */
@@ -856,9 +861,7 @@ on the GPU, so also while the page is busy - and the star as everywhere else aft
        a new MiniMig, the camera saves a picture out of the page - behind a grown-up's sum. Put first of the groups by
        the page -->
   <div class="tabgroup" id="saving">
-    <button id="keepBtn"><img src="ikoner/knap-gem.png" alt=""><span>Gem</span></button>
-    <button id="figsBtn"><img src="ikoner/knap-figurer.png" alt=""><span>Mine figurer</span></button>
-    <button id="newBtn"><img src="ikoner/knap-ny.png" alt=""><span>Ny figur</span></button>
+    <button id="figsBtn"><img src="ikoner/knap-figurer.png" alt=""><span>Min MiniMig</span></button>
     <button id="saveBtn" class="grown"><img src="ikoner/knap-foto.png" alt=""><span>Send foto</span><span class="lock-badge" id="lockBadge" hidden aria-hidden="true">🔓</span></button>
     <button id="soundBtn" class="grown"><img src="ikoner/knap-lyd.png" alt=""><span>Lyd</span></button>
     <button id="timeBtn" class="hold-btn grown"><img src="ikoner/knap-tid.png" alt=""><span>Tid</span></button>
@@ -1011,10 +1014,16 @@ on the GPU, so also while the page is busy - and the star as everywhere else aft
 <div class="sheet" id="playerSheet" hidden>
   <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="playerTitle">
     <div class="sheet-head"><h2 id="playerTitle">Børn og spillere</h2><button class="sheet-x" data-close aria-label="Luk">✕</button></div>
-    <p class="note">Hvert barn har sin egen MiniMig og sine egne stjerner. Byg barnets figur, og tryk 📷 – så gemmes figuren på skærmen som barnets MiniMig. Under Mine figurer trykker barnet bare på sit billede. Gemmes kun på denne enhed.</p>
+    <p class="note">Hvert barn har sin egen MiniMig, sit eget klædeskab og sine egne stjerner. Alt huskes af sig selv, og kun på denne enhed. Barnet skifter ved at trykke på sit billede.</p>
     <div class="player-list" id="playerList"></div>
     <button class="share-off players-btn" id="addPlayer">➕ Ny spiller</button>
     <p class="note" id="morePlayers" hidden>Flere børn, hver med sin egen MiniMig og sine egne stjerner, følger med i Hele MiniMig.</p>
+    <h3>💾 Sikkerhedskopi</h3>
+    <p class="note" id="keepWarn" hidden>⚠️ Enheden har ikke plads til at gemme mere. Slet nogle figurer i kassen, eller gem en sikkerhedskopi nu.</p>
+    <p class="note">Gem børnenes figurer, tøj, stjerner og indtalte navne i en fil, som kun du har. Så kan de hentes igen, hvis enheden bliver skiftet eller ryddet.</p>
+    <div class="copy-row"><button class="share-off" id="copySave">Gem en kopi</button><button class="share-off" id="copyPick">Hent en kopi</button><input type="file" id="copyFile" accept=".txt,text/plain,application/json" hidden></div>
+    <p class="note" id="copyNote" role="status" hidden></p>
+    <button class="share-off players-btn" id="copyGo" hidden>Ja, erstat alt med kopien</button>
   </div>
 </div>
 <!-- the time, for grown-ups (held 3 seconds, then the sum): how long a day MiniMig may be played - the user, 08-11-2026 -->
@@ -1068,17 +1077,7 @@ on the GPU, so also while the page is busy - and the star as everywhere else aft
     <div class="full-test" id="fullTest" hidden><p class="note">Kun på testsiden: prøv spillet som</p><div class="sound-all"><button class="share-off" data-edition="basis">Basis</button><button class="share-off" data-edition="hele">Hele MiniMig</button></div></div>
   </div>
 </div>
-<!-- the star: save the whole figure or its profile picture in Mine figurer (stays on the device, so no grown-up needed) -->
-<div class="sheet no-pic-words" id="keepChoice" hidden>
-  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="keepChoiceTitle">
-    <div class="sheet-head"><h2 id="keepChoiceTitle"><img class="title-pic" src="ikoner/knap-gem.png" alt="Gem i Mine figurer"></h2><button class="sheet-x" data-close aria-label="Luk">✕</button></div>
-    <div class="pic-opts">
-      <button class="pic-opt" data-pic="hel" aria-label="Hele figuren"><canvas width="200" height="300"></canvas><span>Hele figuren</span></button>
-      <button class="pic-opt" data-pic="profil" aria-label="Profilbillede"><canvas width="300" height="300"></canvas><span>Profilbillede</span></button>
-    </div>
-  </div>
-</div>
-<!-- a new MiniMig from the start: a boy or a girl in underwear (the figure before is kept in Mine figurer) -->
+<!-- a new MiniMig from the start: a boy or a girl in underwear (for the first time, for a new child, or a new friend) -->
 <div class="sheet" id="newChoice" hidden>
   <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="newChoiceTitle">
     <div class="sheet-head"><h2 id="newChoiceTitle">Ny MiniMig</h2><button class="sheet-x" data-close aria-label="Luk">✕</button></div>
@@ -1086,17 +1085,26 @@ on the GPU, so also while the page is busy - and the star as everywhere else aft
       <button class="pic-opt" data-new="dreng" aria-label="Dreng"><img src="ikoner/ny-dreng.jpg" alt=""><span>Dreng</span></button>
       <button class="pic-opt" data-new="pige" aria-label="Pige"><img src="ikoner/ny-pige.jpg" alt=""><span>Pige</span></button>
     </div>
-    <p class="note">Den figur, du har nu, bliver gemt i Mine figurer 🖼️.</p>
   </div>
 </div>
-<!-- Mine figurer: the figures saved with the star; tap one to dress up as it again, ✕ (twice) to delete it -->
+<!-- Min MiniMig: the child's own figure and its wardrobe, family and friends, and the box with the figures from before -->
 <div class="sheet" id="figSheet" hidden>
   <div class="sheet-card fig-card" role="dialog" aria-modal="true" aria-labelledby="figSheetTitle">
-    <div class="sheet-head"><h2 id="figSheetTitle">Mine figurer</h2><button class="sheet-x" data-close aria-label="Luk">✕</button></div>
-    <!-- (the children first, each with their own MiniMig and stars - tap one to be that child; the user, 03-11-2026: the
-         grown-ups' players belonged here with the figures, not under the stars) -->
-    <div class="kids" id="figKids"><h3>Børn</h3><div class="who who-small" id="kidList"></div><h3>🖼️ Gemte figurer</h3></div>
-    <div class="gallery" id="gallery"></div>
+    <div class="sheet-head"><h2 id="figSheetTitle"><span class="w">Min MiniMig</span></h2><button class="sheet-x" data-close aria-label="Luk">✕</button></div>
+    <div class="kids" id="figKids"><div class="who who-small" id="kidList"></div></div>
+    <section class="shelf-part"><h3><img src="ikoner/knap-figurer.png" alt=""><span class="w">Familie og venner</span></h3><div class="gallery" id="friends"></div></section>
+    <section class="shelf-part" id="closetBox"><h3><img src="ikoner/knap-skab.png" alt=""><span class="w">Klædeskab</span></h3><div class="gallery" id="closet"></div></section>
+    <details class="shelf-part" id="oldBox"><summary><img src="ikoner/knap-kasse.png" alt=""><span class="w">Kassen med gemte figurer</span></summary><div class="gallery" id="gallery"></div></details>
+  </div>
+</div>
+<!-- a figure from the box: the child's own MiniMig (one child), or a friend (three children) -->
+<div class="sheet" id="oldChoice" hidden>
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-label="Hvem er det?">
+    <div class="sheet-head"><h2><img class="title-pic old-pic" id="oldPic" alt="Hvem er det?"></h2><button class="sheet-x" data-close aria-label="Luk">✕</button></div>
+    <div class="pic-opts old-opts">
+      <button class="pic-opt" data-old-as="mig" aria-label="Det er mig"><img id="oldMe" src="ikoner/knap-ny.png" alt=""></button>
+      <button class="pic-opt" id="oldFriend" data-old-as="ven" aria-label="En fra familien eller en ven"><img src="ikoner/knap-figurer.png" alt=""></button>
+    </div>
   </div>
 </div>
 <div class="sheet" id="picSheet" hidden>
@@ -1128,7 +1136,9 @@ const T = (da, en) => LANG === 'en' ? en : da;
 const EN = {
   // (the tabs)
   'Hud': 'Skin', 'Negle': 'Nails', 'Hoved': 'Head', 'Rund': 'Round', 'Aflang': 'Long', 'Bred': 'Wide', 'Lille': 'Small', 'Hår': 'Hair', 'Øjne': 'Eyes', 'Bryn': 'Brows', 'Næse': 'Nose', 'Mund': 'Mouth', 'Ører': 'Ears', 'Pynt': 'Face art', 'Trøje': 'Top', 'Bukser': 'Pants', 'Kjole': 'Dress', 'Udstyr': 'Gear', 'Strømper': 'Socks', 'Sko': 'Shoes', 'Hat': 'Hat', 'Briller': 'Glasses', 'Ting': 'Things', 'Navn': 'Name', 'Baggrund': 'Back­ground',
-  'Gem': 'Save', 'Mine figurer': 'My figures', 'Ny figur': 'New figure', 'Send foto': 'Send photo', 'Lyd': 'Sound', 'Mine stjerner': 'My stars', 'Til voksne': 'For grown-ups', 'Voksne': 'Grown-ups',
+  'Min MiniMig': 'My MiniMig', 'Familie og venner': 'Family and friends', 'Klædeskab': 'Wardrobe', 'Kassen med gemte figurer': 'The box with saved figures', 'Hvem er det?': 'Who is it?', 'Det er mig': 'It is me', 'En fra familien eller en ven': 'Someone in the family or a friend', '💾 Sikkerhedskopi': '💾 Backup', 'Gem en kopi': 'Save a backup', 'Hent en kopi': 'Get a backup', 'Ja, erstat alt med kopien': 'Yes, replace everything with the backup',
+  '⚠️ Enheden har ikke plads til at gemme mere. Slet nogle figurer i kassen, eller gem en sikkerhedskopi nu.': '⚠️ The device has no room to save more. Delete some figures in the box, or save a backup now.', 'Gem børnenes figurer, tøj, stjerner og indtalte navne i en fil, som kun du har. Så kan de hentes igen, hvis enheden bliver skiftet eller ryddet.': 'Save the children’s figures, clothes, stars and recorded names in a file that only you have. Then you can get them back if the device is changed or cleared.',
+  'Send foto': 'Send photo', 'Lyd': 'Sound', 'Mine stjerner': 'My stars', 'Til voksne': 'For grown-ups', 'Voksne': 'Grown-ups',
   'Stå': 'Stand', 'Vink': 'Wave', 'Hop': 'Jump', 'Dans': 'Dance', 'Løb': 'Run', 'Jubel': 'Cheer', 'Kolbøtte': 'Roll', 'Spark': 'Kick', 'Drej rundt': 'Spin', 'Min dans': 'My dance',
   'Flere farver': 'More colours', 'ABC-toget': 'The ABC train', 'Sig hele alfabetet': 'Say the whole alphabet', 'Digitalt ur': 'Digital clock',
   'Forældrehjørne': "Parents' corner", 'Skriv bogstavet med fingeren': 'Write the letter with your finger', 'Færdig': 'Done', 'Sig det igen': 'Say it again', 'Voksen mandestemme': "Grown-up man's voice", 'Voksen kvindestemme': "Grown-up woman's voice", 'Skriv med fingeren': 'Write with your finger', 'Hør lyden igen': 'Hear the sound again', 'Hør spørgsmålet igen': 'Hear the question again', 'Hør ordet igen': 'Hear the word again',
@@ -1169,7 +1179,7 @@ const EN = {
   'Indtal selv': 'Record yourself', 'Gem ✓': 'Save ✓', 'Farve': 'Color', 'Styrke': 'Strength', 'Lys': 'Light', 'Gem billede': 'Save picture', 'Hele figuren': 'The whole figure', 'Profilbillede': 'Profile picture', 'Slå fra igen': 'Turn off again',
   'Skal barnet kunne dele billeder uden at spørge?': 'May the child share pictures without asking?', 'Nej, spørg hver gang': 'No, ask every time', 'Ja, i 1 time': 'Yes, for 1 hour', 'Ja, resten af i dag': 'Yes, for the rest of today', 'Ja, indtil jeg slår det fra igen': 'Yes, until I turn it off', '(kræver et sværere regnestykke)': '(needs a harder math problem)', 'Gælder kun på denne enhed. Et navn på trøjen kommer med på billedet.': 'Applies to this device only. A name on the top will be in the picture.',
   'Spørg en voksen': 'Ask a grown-up', '🏆 = din rekord i det spil på det niveau.': '🏆 = your record in that game at that level.', '🏆 Pokalhylden': '🏆 Trophy shelf', 'Fyld stjernekrukken i en verden, så får du en pokal på hylden.': 'Fill the star jar in a world, and you get a cup on the shelf.', '🧾 Det har du købt': '🧾 What you have bought',
-  'Køb': 'Buy', '🤝 Hjælp': '🤝 Help', 'Betal ✓': 'Pay ✓', 'Børn og spillere': 'Children and players', 'Hvert barn har sin egen MiniMig og sine egne stjerner. Byg barnets figur, og tryk 📷 – så gemmes figuren på skærmen som barnets MiniMig. Under Mine figurer trykker barnet bare på sit billede. Gemmes kun på denne enhed.': 'Each child has their own MiniMig and their own stars. Build the child’s figure and tap 📷 – the figure on the screen is then saved as the child’s MiniMig. Under My figures the child just taps their picture. Kept on this device only.', '➕ Ny spiller': '➕ New player',
+  'Køb': 'Buy', '🤝 Hjælp': '🤝 Help', 'Betal ✓': 'Pay ✓', 'Børn og spillere': 'Children and players', 'Hvert barn har sin egen MiniMig, sit eget klædeskab og sine egne stjerner. Alt huskes af sig selv, og kun på denne enhed. Barnet skifter ved at trykke på sit billede.': 'Each child has their own MiniMig, their own wardrobe and their own stars. Everything is remembered by itself, on this device only. The child changes by tapping their picture.', '➕ Ny spiller': '➕ New player',
   'For voksne: vælg hvilke lyde MiniMig må lave. Valget huskes på denne enhed.': 'For grown-ups: choose which sounds MiniMig may make. The choice is remembered on this device.', '🎮 Musik i spillene': '🎮 Music in the games', '💃 Musik til dansene': '💃 Music for the dances', '🔔 Lydeffekter – boing, bonk og ta-da': '🔔 Sound effects – boing, bonk and ta-da', '🗣️ Stemmen, der siger navnet': '🗣️ The voice saying the name', 'Slå al lyd fra': 'All sound off', 'Stemmerne i spillene er computerstemmer lavet med kunstig intelligens (Microsoft Azure AI Speech). De er lavet på forhånd ud fra faste sætninger – barnets navn sendes ingen steder hen.': 'The voices in the games are computer voices made with artificial intelligence (Microsoft Azure AI Speech). They were made in advance from fixed sentences – the child’s name is never sent anywhere.', 'Slå al lyd til': 'All sound on',
   'Tid': 'Time', 'For voksne: hvor længe må der spilles om dagen? Når tiden er brugt, holder MiniMig pause til i morgen. Valget huskes på denne enhed.': 'For grown-ups: how long may MiniMig be played each day? When the time is used up, MiniMig takes a break until tomorrow. The choice is remembered on this device.',
   '➕ 10 minutter mere i dag': '➕ 10 more minutes today', '🔄 Start dagen forfra': '🔄 Start the day over', 'Nu skal MiniMig hvile sig': 'Time for MiniMig to rest', 'Vi ses i morgen!': 'See you tomorrow!', '🔒 Voksen': '🔒 Grown-up',
@@ -5309,69 +5319,120 @@ document.getElementById('shareAsk').addEventListener('click', e => { const b = e
   if (v === 'time') setShare(Date.now() + 3600e3);
   if (v === 'dag') { const d = new Date(); d.setHours(23, 59, 59, 999); setShare(d.getTime()); }
   share(); });
-// (Mine figurer: kept on this device only, newest first - each figure's choices with a small picture of it, as it was
-// saved: the whole figure or the profile picture. Kept apart from the app's own, whose figures are drawn differently)
-const MAX_SAVED = 60, FIGS_KEY = 'minimig-test.figurer';
-const savedFigs = () => { try { const l = JSON.parse(localStorage.getItem(FIGS_KEY) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } };
-// (if the device is full, the oldest are let go until the rest fit)
-const storeFigs = l => { if (!l.length) try { localStorage.setItem(FIGS_KEY, '[]'); return true; } catch (e) { return false; } for (let n = Math.min(l.length, MAX_SAVED); n > 0; n--) try { localStorage.setItem(FIGS_KEY, JSON.stringify(l.slice(0, n))); return true; } catch (e) {} return false; };
+// ---- One MiniMig to each child - Jan 25-12-2026 (first edition, part 2). It is always remembered, so there is nothing to
+// save. Under the three children (figSheet): the child's own MiniMig and its wardrobe - up to six sets of clothes for the
+// same figure - and »Familie og venner«: up to eight other figures the child can play as. The figures saved before
+// (FIGS_KEY, shared by all the children) lie in a box at the bottom: each can become the child's own MiniMig or a friend, and
+// nothing in it is deleted but by two taps. Kept on this device only:
+//   minimig-test.spillere: the children - fig: the child's own MiniMig, pic: its face
+//   minimig-test.hjem: { v: 2, kids: { <child>: { as: <friend played as, or ''>, full: <picture>, friends: [{ id, fig, pic }], sets: [{ id, set, pic }] } } }
+//   minimig-test.seneste: the figure on the screen, for a quick start ----
+const FIGS_KEY = 'minimig-test.figurer', HOME_KEY = 'minimig-test.hjem', MAX_FRIENDS = 8, MAX_SETS = 6;
+// (a key read: null when it is not there; what can't be read is put aside, never written over)
+function readKept(key) { let raw = null; try { raw = localStorage.getItem(key); if (raw === null) return null; const v = JSON.parse(raw); if (v && typeof v === 'object') return v; } catch (e) {}
+  if (raw) try { localStorage.setItem(key + '-defekt', raw); } catch (e) {} return null; }
+// (nothing is let go to make room, as it was before: if it can't be kept, it is said - to the child in a word, to the grown-ups under Børn og spillere)
+let keepFull = false, keepSaidAt = -1e9, restoring = false;
+function keepTold(ok) { if (ok) { keepFull = false; return true; } keepFull = true; if (performance.now() - keepSaidAt > 60000) { keepSaidAt = performance.now(); toast(T('⚠️ Kunne ikke gemme. Hent en voksen', '⚠️ Could not save. Get a grown-up')); } return false; }
+function putKept(key, v) { if (restoring) return true; try { localStorage.setItem(key, JSON.stringify(v)); return keepTold(true); } catch (e) { return keepTold(false); } }
+const savedFigs = () => { const l = readKept(FIGS_KEY); return Array.isArray(l) ? l : []; };
+const storeFigs = l => putKept(FIGS_KEY, l);
 function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = tr(msg); document.body.appendChild(t); setTimeout(() => t.remove(), 1700); }
 const thumb = c => { const k = 200 / c.width, t = document.createElement('canvas'); t.width = 200; t.height = Math.round(c.height * k);
   const g = t.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, t.width, t.height); return t.toDataURL('image/jpeg', .82); };
-// (full: the oldest the game kept by itself goes first, before any the child has saved)
-const keepFig = (view, pic, auto) => { const l = savedFigs(); if (l.length >= MAX_SAVED) { const i = l.map(s => !!s.auto).lastIndexOf(true); if (i >= 0) l.splice(i, 1); }
-  l.unshift({ fig: figureNow(), view, pic: thumb(pic), ...(auto ? { auto: 1 } : {}) }); return storeFigs(l); };
-document.getElementById('keepBtn').addEventListener('click', () => showPicChoice('keepChoice'));
-document.getElementById('keepChoice').addEventListener('click', e => { const c = e.target.closest('[data-pic]'); if (!c) return;
-  document.getElementById('keepChoice').hidden = true;
-  const b = document.getElementById('keepBtn'); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
-  toast(keepFig(c.dataset.pic, picCache[c.dataset.pic]) ? '⭐ Gemt!' : 'Kunne ikke gemme'); });
 // (a new MiniMig from the start: every tab back to its first choice - natural nose, eyes and brows, the smile - in the
 // all-white vest and shorts and nothing else, no name, every colour the figure's own; a boy with short hair or a girl
 // with plaits. The user dropped the app's pink and blue underwear)
 const newFig = kind => ({ picked: {}, hair: kind === 'pige' ? 'haar-fletninger' : 'haar-kort',
   eyes: 'oejne-naturlige', brows: 'bryn-naturlige', mouth: 'mund-smil', nose: 'naese-naturlig', pynt: [], wear: Object.fromEntries(Object.keys(GARMENTS).map(p => [p, ''])), name: '', badge: 'ingen', item: '', pet: '', petToys: [], ears: 'oerer-naturlig', earrings: '', bg: 'bg-sol', pattern: {}, head: 'hoved-rund' });
-const sameFig = (a, b) => !!a && !!b && JSON.stringify(a) === JSON.stringify(b);
-// (another figure tapped: the one there now goes into Mine figurer by itself first, so it is never lost - Jan 23-12-2026: »Gem den selv«.
-// Not when it is there already, is a child's own MiniMig, or is a new one nobody has changed - the colours in any order, and as
-// Basis shows it - and not while a figure is still being put on: it is half of each)
-const figKey = f => { const o = x => Array.isArray(x) ? x : x && typeof x === 'object' ? Object.keys(x).sort().map(k => [k, o(x[k])]) : x; return JSON.stringify(o(basisFigure(f))); };
-async function swapFigure(f) { const half = wearBusy && performance.now() - wearAt < 6000; busyOn(); await nextPaint(); try { if (!half) { const now = figKey(figureNow());
-    if (![...savedFigs().map(s => s.fig), ...players.list.map(q => q.fig), newFig('dreng'), newFig('pige'), f].some(g => g && figKey(g) === now) && keepFig('hel', figurePicture('hel', .5), true)) toast('⭐ Gemt!'); }
-  } catch (e) { console.warn(e); } try { await wearFigure(f); } finally { busyOff(); } }
-document.getElementById('newBtn').addEventListener('click', () => { welcomeNow = false; newChoiceWords(); document.getElementById('newChoice').hidden = false; });
-// (the very first time on a device - nothing remembered, no saved figure, no child's MiniMig: a welcome with Dreng and Pige
-// instead of the boy in his vest, so a girl sees at once the game is hers too - the user, 22-11-2026; then the Tøj tab
-// bounces until it is tapped, to show that the figure is to be dressed next)
+const figKey = f => { const o = x => Array.isArray(x) ? x : x && typeof x === 'object' ? Object.keys(x).sort().map(k => [k, o(x[k])]) : x; return JSON.stringify(o(f)); };
+const copyOf = f => JSON.parse(JSON.stringify(f));
+// (the figure as it is kept, from the one on the screen: only what the child has changed since it was put on is written. What
+// Basis does not show, or what could not be fetched just then, stays in the figure and is not lost)
+function mergeWorn(kept, base, now) { if (!kept || !base) return now; const same = (a, b) => figKey(a ?? null) === figKey(b ?? null), out = {};
+  for (const k of new Set([...Object.keys(kept), ...Object.keys(now)])) {
+    if (['wear', 'picked', 'pattern'].includes(k)) { const o = kept[k] || {}, b = base[k] || {}, n = now[k] || {}, r = {}; for (const q of new Set([...Object.keys(o), ...Object.keys(n)])) { const v = same(b[q], n[q]) ? o[q] : n[q]; if (v !== undefined) r[q] = v; } out[k] = r; }
+    else out[k] = same(base[k], now[k]) && kept[k] !== undefined ? kept[k] : now[k]; }
+  return out; }
+// (the clothes of a figure - not its face, hair, things or pet)
+const setOf = f => ({ wear: { ...f.wear }, pattern: { ...f.pattern }, badge: f.badge, earrings: f.earrings, picked: Object.fromEntries(Object.entries(f.picked || {}).filter(([k]) => GARMENTS[k] || WINTER_TEXS[k])) });
+const dressIn = (f, s) => ({ ...f, wear: { ...f.wear, ...s.wear }, pattern: { ...s.pattern }, badge: s.badge, earrings: s.earrings, picked: { ...Object.fromEntries(Object.entries(f.picked || {}).filter(([k]) => !GARMENTS[k] && !WINTER_TEXS[k])), ...s.picked } });
+let homes = null;
+const saveHomes = () => putKept(HOME_KEY, homes);
+const homeNow = (id = players.now) => { const h = (homes.kids[id] ??= {}); h.as ??= ''; h.friends ??= []; h.sets ??= []; return h; };
+const friendNow = () => { const h = homeNow(); return h.as && h.friends.find(f => f.id === h.as) || null; };
+// (the figure the child has on now: a friend's, or the child's own MiniMig)
+const wornKept = () => (friendNow() || playerNow()).fig || null;
+const newId = c => c + Date.now().toString(36) + Math.floor(Math.random() * 1e3);
+// (the first time with this version: the figure on the screen becomes the child's MiniMig. One the grown-ups had already
+// made is not lost: is it the same child in other clothes, it goes into the box; is it someone else, that one on the screen
+// becomes a friend. The children as they were are kept beside, in minimig-test.spillere-v1)
+function moveIn() { homes = readKept(HOME_KEY); if (homes?.kids) return; homes = { v: 2, kids: {} };
+  try { const raw = localStorage.getItem('minimig-test.spillere'); if (raw) localStorage.setItem('minimig-test.spillere-v1', raw); } catch (e) {}
+  const last = readKept('minimig-test.seneste'), p = playerNow(), h = homeNow(); if (last?.wear) { const who = f => figKey([f.hair, f.head, f.eyes, f.picked?.skin, f.picked?.hair]);
+    if (!p.fig) p.fig = last;
+    else if (figKey(p.fig) !== figKey(last)) { const box = savedFigs();
+      if (who(p.fig) === who(last) && (box.some(s => figKey(s.fig) === figKey(p.fig)) || storeFigs([{ fig: p.fig, view: 'profil', pic: p.pic || '' }, ...box]))) p.fig = last;
+      else { let pic = ''; try { pic = localStorage.getItem('minimig-test.senestebillede') || ''; } catch (e) {} const f = { id: newId('v'), fig: last, pic }; h.friends.push(f); h.as = f.id; } } }
+  if (saveHomes()) savePlayers(); }
+// (another figure on: what the child has now is kept first; nothing is kept while the new one is being put on - it is half of each)
+let changeNo = 0, changing = false, choosing = '', cameFrom = '', wornFrom = null, wornBase = null;
+function startKeeping() { const f = wornKept(); wornFrom = f && copyOf(f); wornBase = figureNow(); lastSaved = JSON.stringify(wornBase); lastPic = ''; try { if (f) localStorage.setItem(LAST_KEY, JSON.stringify(f)); } catch (e) {} }
+async function changeTo(how) { keepLast(); const my = ++changeNo; changing = true; how(); savePlayers(); saveHomes(); showPlayer(); busyOn(); await nextPaint();
+  try { await wearFigure(copyOf(wornKept())); } catch (e) { console.warn(e); } finally { busyOff(); if (my === changeNo) { startKeeping(); changing = false; } } }
+// (another child: that child's own figure comes on. A child without a MiniMig yet chooses Dreng or Pige first)
+async function chooseChild(id, then) { if (id === players.now) { then?.(); return; } const from = players.now;
+  const p = players.list.find(q => q.id === id); if (!p) return; if (!p.fig) { keepLast(); setPlayer(id); askNew('mig', from); return; }
+  await changeTo(() => setPlayer(id)); then?.(); }
+// (Dreng or Pige: for the very first time on a device, for a child without a MiniMig, or for a friend)
 let welcomeNow = false;
 // (the picture of a new MiniMig as the heading, not words - the user, 24-11-2026; the words stay as its alt text)
-function newChoiceWords() { const h = document.getElementById('newChoiceTitle'), t = welcomeNow ? T('Velkommen! Vælg din MiniMig', 'Welcome! Choose your MiniMig') : tr('Ny MiniMig'); h.innerHTML = `<img class="title-pic" src="ikoner/knap-ny.png" alt="${t}">`;
-  const n = document.querySelector('#newChoice .note'); if (n) n.hidden = welcomeNow; }
-function showWelcome() { welcomeNow = true; newChoiceWords(); document.getElementById('newChoice').hidden = false; }
+function newChoiceWords() { const h = document.getElementById('newChoiceTitle'), t = choosing === 'ven' ? T('Ny i familie og venner', 'New in family and friends') : T('Velkommen! Vælg din MiniMig', 'Welcome! Choose your MiniMig'); h.innerHTML = `<img class="title-pic" src="ikoner/${choosing === 'ven' ? 'knap-figurer' : 'knap-ny'}.png" alt="${t}">`; }
+function askNew(what, from = '') { choosing = what; cameFrom = from; newChoiceWords(); document.getElementById('newChoice').hidden = false; }
+function showWelcome() { welcomeNow = true; askNew('mig'); }
+// (closed without a choice: the child before is back; the very first time the boy in his vest is the child's)
+function leaveNew() { if (!choosing) return; const from = cameFrom; choosing = cameFrom = ''; welcomeNow = false; if (from) setPlayer(from); }
 document.getElementById('newChoice').addEventListener('click', async e => { const b = e.target.closest('[data-new]'); if (!b || !hairBase) return;
-  document.getElementById('newChoice').hidden = true; if (game.on) { toast('Stop spillet først'); return; }
-  // (the busy star at once, and a picture drawn, before the figure is changed - the user, 24-11-2026: the tap seemed to do
-  // nothing for seconds, and was tapped three or four times)
-  busyOn(); await nextPaint(); let first = false; try {
-  // (the figure there was first goes into Mine figurer, so it is never lost - not when it is already the newest one
-  // there, or a new figure nobody has changed yet)
-  const now = figureNow(), l = savedFigs(); first = welcomeNow; welcomeNow = false; // (first outside the try: it is used after it - the hint on Tøj never came)
-  if (!first && ![l[0]?.fig, newFig('dreng'), newFig('pige')].some(f => sameFig(f, now))) keepFig('hel', figurePicture('hel', .5));
-  await wearFigure(newFig(b.dataset.new)); } finally { busyOff(); } toast('✨ Ny MiniMig!'); newChoiceWords();
+  document.getElementById('newChoice').hidden = true; if (game.on) { leaveNew(); toast('Stop spillet først'); return; }
+  const what = choosing, first = welcomeNow; choosing = cameFrom = ''; welcomeNow = false; const fig = newFig(b.dataset.new);
+  if (what === 'mig') { changing = true; await changeTo(() => { playerNow().fig = fig; playerNow().pic = ''; homeNow().as = ''; }); }
+  else { if (homeNow().friends.length >= MAX_FRIENDS) return; await changeTo(() => { const f = { id: newId('v'), fig, pic: '' }; homeNow().friends.push(f); homeNow().as = f.id; }); }
+  toast('✨ Ny MiniMig!');
+  // (then the Tøj tab bounces until it is tapped, to show that the figure is to be dressed next)
   if (first) { const t = document.querySelector('#mains [data-main="wear"]'); if (t) { t.classList.add('todo'); t.addEventListener('click', () => t.classList.remove('todo'), { once: true }); } } });
-function renderGallery() { const l = savedFigs(), el = document.getElementById('gallery'); renderKids();
-  // (first the figure as it is now with ➕, unless it is already here; the one worn now framed)
-  let now = null, pic = ''; try { if (hairBase && !game.on) { now = figureNow(); pic = l.some(s => sameFig(s.fig, now)) ? '' : thumb(figurePicture('hel', .3)); } } catch (e) {}
-  const add = pic ? `<div class="saved add"><button class="load" data-keepnow aria-label="${T('Gem figuren', 'Save the figure')}"><img src="${pic}" alt=""></button><span class="plus">＋</span></div>` : '';
-  el.innerHTML = add + (l.length ? l.map((s, i) => `<div class="saved${now && sameFig(s.fig, now) ? ' now' : ''}"><button class="load" data-load="${i}" aria-label="${T('Brug figur', 'Use figure')} ${i + 1}"><img src="${s.pic}" alt=""></button><button class="del" data-del="${i}" aria-label="${T('Slet figur', 'Delete figure')} ${i + 1}">✕</button></div>`).join('')
-    : add ? '' : T('<p class="empty">Ingen figurer endnu.<br>Tryk på <img class="empty-ico" src="ikoner/knap-gem.png" alt="Gem"> for at gemme din figur her.</p>', '<p class="empty">No figures yet.<br>Tap <img class="empty-ico" src="ikoner/knap-gem.png" alt="Save"> to save your figure here.</p>')); }
+document.getElementById('newChoice').addEventListener('click', e => { if (e.target.id === 'newChoice' || e.target.closest('[data-close]')) leaveNew(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !document.getElementById('newChoice').hidden) leaveNew(); });
+const figTile = (what, i, pic, label, on, x = '✕') => `<div class="saved${on ? ' now' : ''}"><button class="load" data-${what}="${i}" aria-label="${label}"><img src="${pic || 'ikoner/knap-ny.png'}" alt=""></button>${x ? `<button class="del" data-del-${what}="${i}" aria-label="${T('Tag væk', 'Take away')}">${x}</button>` : ''}</div>`;
+const plusTile = (what, pic, label) => `<div class="saved add"><button class="load" data-add="${what}" aria-label="${label}"><img src="${pic}" alt=""></button><span class="plus">＋</span></div>`;
+function renderGallery() { keepLast(); renderKids(); const h = homeNow(), p = playerNow(), f = friendNow(), box = savedFigs(), el = id => document.getElementById(id); let pic = '';
+  try { if (hairBase && !game.on && !changing) pic = thumb(figurePicture('hel', .3)); } catch (e) {}
+  if (pic && !f) { h.full = pic; saveHomes(); }
+  // (the wardrobe is the child's own MiniMig's: with a friend on, only the MiniMig is there, to come back to)
+  const nowSet = !f && p.fig ? figKey(setOf(p.fig)) : '', sets = h.sets.map((s, i) => figTile('set', i, s.pic, T('Sæt tøj', 'Set of clothes') + ' ' + (i + 1), figKey(s.set) === nowSet));
+  el('closetBox').hidden = !!f; el('closet').innerHTML = sets.join('') + (pic && !f && h.sets.length < MAX_SETS && !h.sets.some(s => figKey(s.set) === nowSet) ? plusTile('set', pic, T('Hæng tøjet i klædeskabet', 'Hang the clothes in the wardrobe')) : '');
+  el('friends').innerHTML = figTile('me', 0, f ? h.full || p.pic : pic || h.full || p.pic, T('Min MiniMig', 'My MiniMig'), !f, '') + h.friends.map((s, i) => figTile('friend', i, s === f && pic || s.pic, T('Familie eller ven', 'Family or friend') + ' ' + (i + 1), s === f)).join('') + (h.friends.length < MAX_FRIENDS ? plusTile('friend', 'ikoner/knap-ny.png', T('Ny i familie og venner', 'New in family and friends')) : '');
+  el('oldBox').hidden = !box.length; el('gallery').innerHTML = box.map((s, i) => figTile('old', i, s.pic, T('Gemt figur', 'Saved figure') + ' ' + (i + 1), false)).join(''); }
 document.getElementById('figsBtn').addEventListener('click', () => { document.getElementById('figSheet').hidden = false; renderGallery(); });
-document.getElementById('gallery').addEventListener('click', e => { const load = e.target.closest('[data-load]'), del = e.target.closest('[data-del]'), l = savedFigs();
-  if (e.target.closest('[data-keepnow]')) { if (!hairBase || game.on) return; if (keepFig('hel', figurePicture('hel', .5))) { toast('⭐ Gemt!'); celebrate(); } renderGallery(); return; }
-  if (load) { const s = l[+load.dataset.load]; if (!s || !hairBase) return; if (game.on) { toast('Stop spillet først'); return; } document.getElementById('figSheet').hidden = true; swapFigure(s.fig); }
-  else if (del) { // (a first tap asks "Slet?", only a second one deletes, so a figure is not lost by a stray tap)
-    if (!del.classList.contains('armed')) { del.classList.add('armed'); del.textContent = tr('Slet?'); setTimeout(() => { del.classList.remove('armed'); del.textContent = '✕'; }, 2500); return; }
-    l.splice(+del.dataset.del, 1); storeFigs(l); renderGallery(); } });
+let oldAt = -1;
+document.getElementById('figSheet').addEventListener('click', e => { const b = e.target.closest('.saved button'); if (!b || !hairBase || changing) return; if (game.on) { toast('Stop spillet først'); return; }
+  const d = b.dataset, h = homeNow(), hide = () => { document.getElementById('figSheet').hidden = true; };
+  if (b.classList.contains('del')) { // (a first tap asks "Slet?", only a second one takes it away. A friend goes into the box, so it is not lost)
+    if (!b.classList.contains('armed')) { b.classList.add('armed'); b.textContent = d.delFriend ? '📦' : tr('Slet?'); setTimeout(() => { b.classList.remove('armed'); b.textContent = '✕'; }, 2500); return; }
+    if (d.delSet) { h.sets.splice(+d.delSet, 1); saveHomes(); }
+    else if (d.delOld) { const l = savedFigs(); l.splice(+d.delOld, 1); storeFigs(l); }
+    else if (d.delFriend) { const f = h.friends[+d.delFriend], go = () => { h.friends.splice(h.friends.indexOf(f), 1); if (h.as === f.id) h.as = ''; };
+      if (!storeFigs([{ fig: f.fig, view: 'hel', pic: f.pic }, ...savedFigs()])) return; if (h.as === f.id) { changeTo(go).then(renderGallery); return; } go(); saveHomes(); }
+    renderGallery(); return; }
+  if (d.add === 'set') { const s = { id: newId('t'), set: setOf(playerNow().fig), pic: b.querySelector('img').src }; h.sets.push(s); if (saveHomes()) { toast('⭐ Gemt!'); celebrate(); } else h.sets.pop(); renderGallery(); }
+  else if (d.add === 'friend') { hide(); askNew('ven'); }
+  else if (d.set) { hide(); const s = h.sets[+d.set]; changeTo(() => { playerNow().fig = dressIn(playerNow().fig, copyOf(s.set)); }); }
+  else if (d.me) { hide(); if (h.as) changeTo(() => { h.as = ''; }); }
+  else if (d.friend) { hide(); const f = h.friends[+d.friend]; if (h.as !== f.id) changeTo(() => { h.as = f.id; }); }
+  else if (d.old) { oldAt = +d.old; const s = savedFigs()[oldAt]; document.getElementById('oldPic').src = s.pic; document.getElementById('oldMe').src = playerNow().pic || 'ikoner/knap-ny.png'; document.getElementById('oldFriend').disabled = h.friends.length >= MAX_FRIENDS; document.getElementById('oldChoice').hidden = false; } });
+// (a figure from the box: is it the child, or someone in the family? As the child's MiniMig the one before goes into the box)
+document.getElementById('oldChoice').addEventListener('click', e => { const b = e.target.closest('[data-old-as]'); if (!b) return; const l = savedFigs(), s = l[oldAt]; document.getElementById('oldChoice').hidden = true; if (!s || changing) return; keepLast();
+  const p = playerNow(), h = homeNow(), me = b.dataset.oldAs === 'mig'; if (!me && h.friends.length >= MAX_FRIENDS) return; l.splice(oldAt, 1); if (me && p.fig) l.unshift({ fig: p.fig, view: 'hel', pic: h.full || p.pic });
+  document.getElementById('figSheet').hidden = true; changeTo(() => { if (me) { p.fig = s.fig; p.pic = ''; h.full = s.view === 'hel' ? s.pic : ''; h.as = ''; } else { const f = { id: newId('v'), fig: s.fig, pic: s.pic }; h.friends.push(f); h.as = f.id; } }).then(() => storeFigs(l)); });
 for (const s of document.querySelectorAll('.sheet')) s.addEventListener('click', e => { if (e.target === s || e.target.closest('[data-close]')) s.hidden = true; });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') for (const s of document.querySelectorAll('.sheet')) s.hidden = true; });
 // ---- Baggrund, as in the app: the app's own scenes behind the figure - or the sun, the page's own yellow ----
@@ -8365,13 +8426,14 @@ function addStars(n) { const before = game.stars; game.stars += n; showStars(tru
 // now }; the stars from before (minimig-test.stjerner) became the first player's
 const SCORE_KEY = 'minimig-test.stjerner', PLAYERS_KEY = 'minimig-test.spillere';
 const blankScore = () => ({ total: 0, spent: 0, best: {}, games: 0 });
-const players = (() => { try { const p = JSON.parse(localStorage.getItem(PLAYERS_KEY)); if (p?.list?.length) return p; } catch (e) {}
+let copyLost = false;
+const players = (() => { const p = readKept(PLAYERS_KEY); if (p?.list?.length) return p; copyLost = true; // (nothing there: the first time - or lost, and the safety copy is asked)
   let old = {}; try { old = JSON.parse(localStorage.getItem(SCORE_KEY)) || {}; } catch (e) {}
   const id = 'p' + Date.now().toString(36); return { list: [{ id, name: '', pic: '', score: Object.assign(blankScore(), old) }], now: id }; })();
 const playerNow = () => players.list.find(p => p.id === players.now) || players.list[0];
 let score = playerNow().score;
-const savePlayers = () => { try { localStorage.setItem(PLAYERS_KEY, JSON.stringify(players)); return true; } catch (e) { return false; } };
-const saveScore = savePlayers;
+const savePlayers = () => putKept(PLAYERS_KEY, players);
+const saveScore = savePlayers; moveIn();
 // ---- What each child has practised in the learning games, for Forældrehjørnet (LP-003, the owner 02-12-2026). Kept in
 // localStorage minimig-test.laering on this device only: { <player id>: { <game>: { n, free, k: { <kind>: [n, free] }, days, last } } }
 // - n right answers, free of them without help, the days practised (at most 60). Nothing is sent anywhere ----
@@ -8380,19 +8442,17 @@ const learnAll = () => { try { return JSON.parse(localStorage.getItem(LEARN_KEY)
 function learnLog(g, kind, free) { try { const all = learnAll(), p = (all[playerNow().id] ??= {}), x = (p[g] ??= { n: 0, free: 0, k: {}, days: [] }), d = new Date().toLocaleDateString('sv');
   x.n++; if (free) x.free++; const k = (x.k[kind] ??= [0, 0]); k[0]++; if (free) k[1]++; x.last = d; if (!x.days.includes(d)) { x.days.push(d); x.days = x.days.slice(-60); }
   localStorage.setItem(LEARN_KEY, JSON.stringify(all)); } catch (e) {} }
-function setPlayer(id) { const other = players.now !== id; players.now = id; score = playerNow().score; savePlayers(); showPlayer(); if (other) renderStyles(); /* (the locks are each child's own) */ }
+function setPlayer(id) { const other = players.now !== id; players.now = id; score = playerNow().score; savePlayers(); showPlayer(); if (other) renderStyles(); }
 // (a player's picture: the figure on the screen now, as its profile picture - small, to keep in the device's store)
 // (not in a game: the island or the road would be in the picture)
 function playerPic() { try { return hairBase && !game.on ? thumb(figurePicture('profil', .35)) : ''; } catch (e) { return ''; } }
-function newPlayer() { const p = { id: 'p' + Date.now().toString(36) + Math.floor(Math.random() * 1e3), name: '', pic: playerPic(), score: blankScore() }; players.list.push(p); savePlayers(); return p; }
+function newPlayer() { const p = { id: 'p' + Date.now().toString(36) + Math.floor(Math.random() * 1e3), name: '', pic: '', score: blankScore() }; players.list.push(p); savePlayers(); return p; }
 const playerFace = (p, cls = '') => p.pic ? `<img class="${cls}" src="${p.pic}" alt="">` : `<span class="${cls} face-none">🙂</span>`;
 // (the one playing, small beside the stars in a game)
 // (the user, 04-11-2026: it must show who is using the game - the picture and name in the corner of the figure's picture,
 // in the games too; a child without a MiniMig of their own has the figure on the screen as their picture, kept up to date)
 function showPlayer() { const p = playerNow(), b = document.getElementById('whoBadge'); b.innerHTML = playerFace(p) + (p.name ? `<span class="nm">${esc(p.name)}</span>` : ''); b.classList.toggle('only', !p.name); }
 document.getElementById('whoBadge').onclick = () => { document.getElementById('figSheet').hidden = false; renderGallery(); };
-// (not before the figure is in sight and has all of it on - the user, 04-11-2026: taken while it loaded, the picture was the empty yellow background, and stayed)
-let picOf = ''; setInterval(() => { try { const p = playerNow(); if (p.fig || !hairBase || !holder.visible || game.on || document.hidden || Object.values(GARMENTS).some(g => g.shown !== g.now)) return; const f = JSON.stringify(figureNow()); if (f === picOf && p.pic) return; picOf = f; p.pic = playerPic() || p.pic; savePlayers(); showPlayer(); } catch (e) {} }, 4000);
 const bestNow = () => score.best[game.mode]?.[game.level] || 0;
 // (a star's worth in kroner: one on the easiest level, five on the hardest - the user, 04-11-2026: harder is worth more)
 function scoreGain(n) { try { jarGain(n); } catch (e) {} score.total += n; if (!game.counted) { game.counted = true; score.games++; } const best = bestNow(); if (game.stars > best) { (score.best[game.mode] ??= {})[game.level] = game.stars;
@@ -10354,12 +10414,12 @@ let whoThen = null;
 function askWho(then) { if (players.list.length < 2) { if (!playerNow().pic && !game.on) { playerNow().pic = playerPic(); savePlayers(); } then(); return; }
   whoThen = then; document.getElementById('whoList').innerHTML = players.list.map(q => `<button data-who="${q.id}">${playerFace(q)}<span>${esc(q.name) || '&nbsp;'}</span></button>`).join('');
   document.getElementById('whoSheet').hidden = false; }
-document.getElementById('whoList').addEventListener('click', e => { const b = e.target.closest('[data-who]'); if (!b) return; document.getElementById('whoSheet').hidden = true; setPlayer(b.dataset.who); whoThen?.(); whoThen = null; });
+document.getElementById('whoList').addEventListener('click', e => { const b = e.target.closest('[data-who]'); if (!b) return; document.getElementById('whoSheet').hidden = true; const then = whoThen; whoThen = null; chooseChild(b.dataset.who, then); });
 // (the grown-ups' list: a name to write, 📷 a new picture from the figure on the screen, 🗑 delete - asked twice)
 function showPlayers() { document.getElementById('playerList').innerHTML = players.list.map(q => `<div class="player-row" data-id="${q.id}">${playerFace(q)}
     <div style="flex:1;min-width:0"><input value="${esc(q.name)}" maxlength="14" placeholder="${tr('Navn')}" aria-label="${tr('Navn')}" autocomplete="off" data-1p-ignore data-lpignore="true"><small>⭐ ${q.score.total || 0}</small></div>
-    <button class="pic-p" aria-label="${tr('Gem figuren på skærmen som barnets MiniMig')}">📷</button>${players.list.length > 1 ? `<button class="del-p" aria-label="${tr('Slet spiller')}">🗑</button>` : ''}</div>`).join('');
-  document.getElementById('playerSheet').hidden = false; }
+    ${players.list.length > 1 ? `<button class="del-p" aria-label="${tr('Slet spiller')}">🗑</button>` : ''}</div>`).join('');
+  document.getElementById('keepWarn').hidden = !keepFull; copyRead = null; copyGo.hidden = true; copyNote(''); document.getElementById('playerSheet').hidden = false; }
 // (Til voksne: the website's dialog, if its pwa.js is on the page - not when the game runs on its own)
 const adultBtn = document.getElementById('adultBtn'), pwaDialog = () => document.querySelector('.pwa-dialog');
 adultBtn.hidden = !pwaDialog(); addEventListener('load', () => { adultBtn.hidden = !pwaDialog(); }); adultBtn.onclick = () => pwaDialog()?.showModal();
@@ -10399,7 +10459,7 @@ const IAP = IS_APP && !ALL_OPEN && window.Capacitor?.registerPlugin ? window.Cap
 const STORE = window.Capacitor?.getPlatform?.() === 'android' ? 'Google Play' : 'Apple';
 let iapBusy = false, iapPriced = false;
 function grantFull(how) { try { if (IAP) localStorage.setItem(FULL_KEY, '1'); else localStorage.setItem(TRY_KEY, 'hele'); } catch (e) { }
-  fullNow = true; applyEdition(); showFull(); renderStyles(); celebrate();
+  keepLast(); fullNow = true; applyEdition(); showFull(); renderStyles(); celebrate(); if (hairBase && !game.on && wornKept()) changeTo(() => {}); // (what the figure had on from Hele MiniMig comes back)
   toast(how === 'restore' ? T('✓ Købet er gendannet', '✓ Purchase restored') : T('🎉 Tak! Hele MiniMig er låst op', '🎉 Thank you! All of MiniMig is unlocked')); }
 // (a purchase counts when it is paid - on Android purchaseState "1", not one still waiting - and not given back)
 const iapValid = t => t?.productIdentifier === PRODUCT_ID && !t.revocationDate && (t.purchaseState == null || String(t.purchaseState) === '1');
@@ -10438,7 +10498,7 @@ if (IAP) { setTimeout(iapCheck, 1500); document.addEventListener('visibilitychan
 document.getElementById('fullBuy').onclick = buyFull; document.getElementById('fullRestore').onclick = restoreFull;
 // (the test site's switch: Basis or Hele MiniMig, remembered on this device; the figure takes off what Basis has not)
 document.getElementById('fullTest').addEventListener('click', async e => { const b = e.target.closest('[data-edition]'); if (!b) return; try { localStorage.setItem(TRY_KEY, b.dataset.edition); } catch (er) {}
-  if (game.on) stopGame(true); fullNow = b.dataset.edition === 'hele'; applyEdition(); showFull(); if (!fullNow && hairBase) await wearFigure(figureNow()); });
+  if (game.on) stopGame(true); keepLast(); fullNow = b.dataset.edition === 'hele'; applyEdition(); showFull(); if (hairBase && wornKept()) await changeTo(() => {}); });
 applyEdition();
 document.getElementById('playerList').addEventListener('input', e => { const row = e.target.closest('[data-id]'), p = row && players.list.find(q => q.id === row.dataset.id); if (p) { p.name = e.target.value.trim(); savePlayers(); showPlayer(); } });
 // (a player deleted takes everything with them: the practice, the ABC train and the recorded voice - the big test 23-12-2026)
@@ -10446,21 +10506,20 @@ function forgetPlayer(p) { const n = (p.name || '').trim().toLowerCase(), drop =
   drop(LEARN_KEY, learnAll(), p.id); let abcs = {}; try { abcs = JSON.parse(localStorage.getItem(ABC_KEY)) || {}; } catch (e) {} drop(ABC_KEY, abcs, p.id);
   if (n && !players.list.some(q => (q.name || '').trim().toLowerCase() === n)) { drop(ABC_KEY, abcs, n); drop(VOICE_KEY, voices, n); showRec(); } }
 document.getElementById('playerList').addEventListener('click', e => { const row = e.target.closest('[data-id]'), p = row && players.list.find(q => q.id === row.dataset.id); if (!p) return;
-  // (📷: the figure on the screen becomes the child's own MiniMig - its picture and the whole figure, to be put on again
-  // from Mine figurer)
-  if (e.target.closest('.pic-p')) { if (game.on) { toast('Stop spillet først'); return; } p.pic = playerPic() || p.pic; if (hairBase) p.fig = figureNow(); savePlayers(); showPlayers(); showPlayer(); toast('📷 Gemt som barnets MiniMig'); return; }
   const del = e.target.closest('.del-p'); if (!del) return;
   if (!del.classList.contains('armed')) { del.classList.add('armed'); del.textContent = tr('Slet?'); setTimeout(() => { del.classList.remove('armed'); del.textContent = '🗑'; }, 2500); return; }
-  players.list.splice(players.list.indexOf(p), 1); forgetPlayer(p); if (players.now === p.id) players.now = players.list[0].id; score = playerNow().score; starShown = null; savePlayers(); showPlayers(); showPlayer(); });
-// (closing the list: back to Mine figurer, where the children now are)
+  const gone = () => { players.list.splice(players.list.indexOf(p), 1); forgetPlayer(p); delete homes.kids[p.id]; if (players.now === p.id) players.now = (players.list.find(q => q.fig) || players.list[0]).id; score = playerNow().score; starShown = null; };
+  if (players.now !== p.id || !hairBase || game.on) { gone(); savePlayers(); saveHomes(); showPlayers(); showPlayer(); return; }
+  if (!players.list.some(q => q !== p && q.fig)) players.list.find(q => q !== p).fig = newFig('dreng'); changeTo(gone).then(showPlayers); });
+// (closing the list: back to Min MiniMig, where the children now are)
 document.getElementById('playerSheet').addEventListener('click', e => { if (e.target.id === 'playerSheet' || e.target.closest('[data-close]')) setTimeout(() => { document.getElementById('figSheet').hidden = false; renderGallery(); }, 0); });
-// (the children at the top of Mine figurer - each one's MiniMig picture, name and stars; tapping one makes that child
+// (the children at the top of Min MiniMig - each one's MiniMig picture, name and stars; tapping one makes that child
 // the player and puts on their MiniMig. Hidden while there is only one child with no MiniMig of their own yet)
-function renderKids() { const box = document.getElementById('figKids'), list = document.getElementById('kidList'), show = players.list.length > 1 || players.list.some(q => q.fig);
+function renderKids() { const box = document.getElementById('figKids'), list = document.getElementById('kidList'), show = players.list.length > 1;
   box.hidden = !show; if (!show) return;
   list.innerHTML = players.list.map(q => `<button data-kid="${q.id}" class="${q.id === players.now ? 'on' : ''}">${playerFace(q)}<span>${esc(q.name) || '&nbsp;'}</span><small>⭐ ${q.score.total || 0}</small></button>`).join(''); }
 document.getElementById('kidList').addEventListener('click', e => { const b = e.target.closest('[data-kid]'), p = b && players.list.find(q => q.id === b.dataset.kid); if (!p) return;
-  if (game.on) { toast('Stop spillet først'); return; } setPlayer(p.id); document.getElementById('figSheet').hidden = true; if (p.fig && hairBase) swapFigure(p.fig); toast(p.name ? T(`Hej ${p.name}!`, `Hello ${p.name}!`) : '👋 Hej!'); });
+  if (game.on) { toast('Stop spillet først'); return; } document.getElementById('figSheet').hidden = true; if (hairBase) chooseChild(p.id); if (p.fig) toast(p.name ? T(`Hej ${p.name}!`, `Hello ${p.name}!`) : '👋 Hej!'); });
 showPlayer();
 function showRecord() { const el = document.getElementById('record'); el.textContent = '🏆 ' + bestNow(); el.classList.toggle('beaten', !!game.record); }
 document.getElementById('stage').addEventListener('pointerdown', e => { if (!game.on || e.target.closest('button, input')) return; /* (input: on Android the name box in Mit navn never opened the keyboard - the owner's phone 23-12-2026) */ e.preventDefault();
@@ -10766,7 +10825,7 @@ if (TEST_SITE) addEventListener('load', () => setTimeout(() => { const mark = nu
   const grab = () => { const m = [...document.querySelectorAll('body > div')].find(d => d !== dock && d.textContent.trim().startsWith('TEST ') && d.style.position === 'fixed'); if (!m) return false; open.textContent = m.textContent.trim(); m.remove(); return true; };
   if (!grab()) { const t = setInterval(() => { if (grab()) clearInterval(t); }, 400); setTimeout(() => clearInterval(t), 20000); } }, 300));
 // (one more line while the child isn't saved with a name yet - the user, 04-11-2026: how to keep one's own player)
-const infoSave = document.createElement('span'); infoSave.innerHTML = T('<br>🙂 Gem dig selv som spiller: Byg din figur, og få en voksen til at hjælpe. Hold Voksne-knappen <img src="ikoner/knap-voksne.png" alt="" style="height:1.7em;vertical-align:middle"> inde i 3 sekunder, tryk på Børn og spillere <img src="ikoner/knap-spillere.png" alt="" style="height:1.7em;vertical-align:middle">, og løs regnestykket. Skriv navnet, og tryk 📷', '<br>🙂 Save yourself as a player: Build your figure and get a grown-up to help. Hold the Grown-ups button <img src="ikoner/knap-voksne.png" alt="" style="height:1.7em;vertical-align:middle"> down for 3 seconds, tap Children and players <img src="ikoner/knap-spillere.png" alt="" style="height:1.7em;vertical-align:middle"> and solve the math problem. Write the name and tap 📷');
+const infoSave = document.createElement('span'); infoSave.innerHTML = T('<br>🙂 Din MiniMig bliver husket af sig selv. En voksen kan skrive dit navn: Hold Voksne-knappen <img src="ikoner/knap-voksne.png" alt="" style="height:1.7em;vertical-align:middle"> inde i 3 sekunder, og tryk på Børn og spillere <img src="ikoner/knap-spillere.png" alt="" style="height:1.7em;vertical-align:middle">', '<br>🙂 Your MiniMig is remembered by itself. A grown-up can write your name: Hold the Grown-ups button <img src="ikoner/knap-voksne.png" alt="" style="height:1.7em;vertical-align:middle"> down for 3 seconds and tap Children and players <img src="ikoner/knap-spillere.png" alt="" style="height:1.7em;vertical-align:middle">');
 const infoVersion = document.createElement('small'); infoVersion.style.cssText = 'display:block;margin-top:6px;opacity:.65;font-weight:600'; infoVersion.textContent = 'Version ' + document.querySelector('meta[name="minimig-version"]').content;
 // (and the trademark under it - the user, 18-11-2026: ™ until a formal registration, never ®)
 const infoTm = document.createElement('small'); infoTm.style.cssText = 'display:block;margin-top:2px;opacity:.55;font-weight:600;font-size:.72em'; infoTm.textContent = T('MiniMig™ er et varemærke tilhørende LehCo ApS.', 'MiniMig™ is a trademark of LehCo ApS.');
@@ -10776,31 +10835,60 @@ const infoTm = document.createElement('small'); infoTm.style.cssText = 'display:
 const TESTFLIGHT = window.MINIMIG_TESTFLIGHT === true, TF_TEXT = () => T('Testudgave – alt er gratis i testperioden', 'Test version – everything is free during the test period');
 const infoTest = document.createElement('small'); infoTest.style.cssText = 'display:block;margin-top:6px;font-weight:800;color:#2FB872';
 if (TESTFLIGHT) { const pill = document.createElement('div'); pill.className = 'tf-pill'; pill.textContent = '🧪 ' + TF_TEXT(); document.getElementById('stage').append(pill); }
-infoBtn.onclick = () => { if (!game.on && infoPop.hidden) { showHand('rotate', 4200); setTimeout(() => { if (handEl.classList.contains('rotate')) showHand('pinch', 4200); }, 4300); } const p = playerNow(); infoSave.remove(); infoVersion.remove(); infoTm.remove(); infoTest.remove(); if (!p.name || !p.fig) infoPop.append(infoSave); infoPop.append(infoVersion, infoTm); if (TESTFLIGHT) { infoTest.textContent = TF_TEXT(); infoPop.append(infoTest); } infoPop.hidden = !infoPop.hidden; infoBtn.setAttribute('aria-expanded', String(!infoPop.hidden)); clearTimeout(infoTimer); if (!infoPop.hidden) infoTimer = setTimeout(() => { infoPop.hidden = true; infoBtn.setAttribute('aria-expanded', 'false'); }, 16000); };
+infoBtn.onclick = () => { if (!game.on && infoPop.hidden) { showHand('rotate', 4200); setTimeout(() => { if (handEl.classList.contains('rotate')) showHand('pinch', 4200); }, 4300); } const p = playerNow(); infoSave.remove(); infoVersion.remove(); infoTm.remove(); infoTest.remove(); if (!p.name) infoPop.append(infoSave); infoPop.append(infoVersion, infoTm); if (TESTFLIGHT) { infoTest.textContent = TF_TEXT(); infoPop.append(infoTest); } infoPop.hidden = !infoPop.hidden; infoBtn.setAttribute('aria-expanded', String(!infoPop.hidden)); clearTimeout(infoTimer); if (!infoPop.hidden) infoTimer = setTimeout(() => { infoPop.hidden = true; infoBtn.setAttribute('aria-expanded', 'false'); }, 16000); };
 // (the figure on the screen remembered on this device, and put on again when the game opens - the pages promised it, and
 // a new version comes in by itself when the game is put away; never while it is being put on, nor in a game. A child with
 // a MiniMig of their own and nothing remembered yet gets that)
 const LAST_KEY = 'minimig-test.seneste', LAST_PIC = 'minimig-test.senestebillede'; let lastOn = false, lastSaved = '', lastPic = '';
 // (and a small picture of it - Trine, 23-11-2026: the figure took a while to come. Next time that picture is shown at once,
 // until the real one is there; taken once the figure has stood still dressed a moment, never in a game)
-function keepLast() { if (!lastOn || game.on) return; try { const f = JSON.stringify(figureNow()); if (f !== lastSaved) { localStorage.setItem(LAST_KEY, f); lastSaved = f; }
-  if (f !== lastPic && hairBase && holder.visible && !Object.values(GARMENTS).some(g => g.shown !== g.now)) { localStorage.setItem(LAST_PIC, figurePicture('hel', .3).toDataURL('image/jpeg', .8)); lastPic = f; } } catch (e) {} }
+// (the child's own MiniMig - or the friend it plays as - kept as it is now. Not while one is being put on or chosen)
+function keepLast() { if (!lastOn || game.on || changing || choosing || restoring) return; try { const now = figureNow(), f = JSON.stringify(now), home = friendNow() || playerNow(), own = home === playerNow();
+  if (f !== lastSaved || !home.fig) { home.fig = mergeWorn(wornFrom, wornBase, now); if (own ? savePlayers() : saveHomes()) { lastSaved = f; localStorage.setItem(LAST_KEY, JSON.stringify(home.fig)); } }
+  if (f !== lastPic && hairBase && holder.visible && !Object.values(GARMENTS).some(g => g.shown !== g.now)) { const c = figurePicture('hel', .3); lastPic = f; localStorage.setItem(LAST_PIC, c.toDataURL('image/jpeg', .8));
+    if (own) { home.pic = playerPic() || home.pic; homeNow().full = thumb(c); savePlayers(); showPlayer(); } else home.pic = thumb(c); saveHomes(); } } catch (e) {} }
 // (shown by the page itself before any of this runs: #startWait)
 // (gone only once the figure has been drawn: its first drawing takes a second on an older iPad/tablet, and the stage stood empty)
 const ghostOff = () => requestAnimationFrame(() => requestAnimationFrame(() => { const w = document.getElementById('startWait'); if (!w) return; w.classList.add('off'); setTimeout(() => w.remove(), 600);
   // (on the test page only, under the version in the i: how long the start took, and whether its work came ready-made)
   if (location.pathname.includes('/test/')) { const how = { gemt: 'gemt på enheden', klar: 'færdig fra udgaven', regnet: 'regnet ud her' }[keep.from]; infoVersion.textContent += ` · Start: ${(performance.now() / 1000).toFixed(1).replace('.', ',')} s (${how})`; } }));
 setInterval(keepLast, 3000); addEventListener('pagehide', keepLast); document.addEventListener('visibilitychange', () => { if (document.hidden) keepLast(); });
-async function wearLast() { let f = null; try { f = JSON.parse(localStorage.getItem(LAST_KEY)); } catch (e) {} f ||= playerNow().fig; if (!f) return; lastSaved = JSON.stringify(f);
+async function wearLast() { const f = wornKept(); if (!f) return;
   // (out of sight until it is dressed, but not for long if something can't be fetched)
-  holder.visible = false; try { await Promise.race([wearFigure(f), new Promise(ok => setTimeout(ok, 8000))]); } catch (e) {} holder.visible = true; }
+  holder.visible = false; try { await Promise.race([wearFigure(f), new Promise(ok => setTimeout(ok, 8000))]); } catch (e) {} holder.visible = true; startKeeping(); }
+// ---- The safety copy - Jan 25-12-2026. Two of them: one the game keeps by itself in the browser's other store
+// (IndexedDB), put back if the first store has been emptied or can't be read; and a file the grown-ups can save and fetch
+// again, on this device or another. The purchase, the language and the like are not in it. Nothing is sent anywhere ----
+const COPY_KEYS = ['minimig-test.spillere', 'minimig-test.hjem', 'minimig-test.figurer', 'minimig-test.seneste', 'minimig-test.laering', 'minimig-test.abc', 'minimig-test.stemmer'];
+const copyDb = () => new Promise((ok, no) => { const q = indexedDB.open('minimig-test.kopi', 1); q.onupgradeneeded = () => q.result.createObjectStore('k'); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
+const copyData = () => Object.fromEntries(COPY_KEYS.map(k => [k, localStorage.getItem(k)]).filter(([, v]) => v));
+let copyMade = '', copyWait = copyLost;
+async function copyKeep() { if (copyWait || restoring) return; try { const data = copyData(), s = JSON.stringify(data); if (!data['minimig-test.spillere'] || s === copyMade) return; const db = await copyDb(); await new Promise((ok, no) => { const t = db.transaction('k', 'readwrite'); t.objectStore('k').put(data, 'nu'); t.oncomplete = ok; t.onerror = () => no(t.error); }); db.close(); copyMade = s; } catch (e) {} }
+async function copyBack() { try { const db = await copyDb(), data = await new Promise((ok, no) => { const q = db.transaction('k').objectStore('k').get('nu'); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }); db.close();
+    if (data?.['minimig-test.spillere'] && !sessionStorage.getItem('minimig-test.hentet')) { sessionStorage.setItem('minimig-test.hentet', '1'); restoring = true; for (const k of COPY_KEYS) if (typeof data[k] === 'string') localStorage.setItem(k, data[k]); location.reload(); return; } } catch (e) {} copyWait = false; }
+if (copyLost) copyBack(); setInterval(copyKeep, 20000); document.addEventListener('visibilitychange', () => { if (document.hidden) { keepLast(); copyKeep(); } });
+document.getElementById('copySave').onclick = async () => { keepLast(); const d = new Date().toLocaleDateString('sv'), name = `minimig-sikkerhedskopi-${d}.txt`, file = new File([JSON.stringify({ app: 'MiniMig', kopi: 1, dato: d, data: copyData() })], name, { type: 'text/plain' });
+  try { if (navigator.canShare?.({ files: [file] }) && matchMedia('(pointer: coarse)').matches) { await navigator.share({ files: [file] }); return; } } catch (e) { if (e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); copyNote(T('Filen er gemt i mappen Overførsler.', 'The file is saved in the Downloads folder.')); };
+const copyNote = t => { const n = document.getElementById('copyNote'); n.textContent = t; n.hidden = !t; };
+// (a file from outside: only our own keys, and no text in it can be anything but text on the page)
+const cleanCopy = v => typeof v === 'string' ? (/^data:(image\/(jpeg|png)|audio\/[\w.+-]+(;\s?codecs=[\w.,]+)?);base64,[A-Za-z0-9+/=]*$/.test(v) ? v : v.replace(/[<>"'`&]/g, '')) : Array.isArray(v) ? v.map(cleanCopy) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k]) => k !== '__proto__').map(([k, x]) => [cleanCopy(k), cleanCopy(x)])) : v;
+let copyRead = null; const copyGo = document.getElementById('copyGo');
+document.getElementById('copyFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; copyRead = null; copyGo.hidden = true; if (!f) return;
+  try { if (f.size > 2e7) throw 0; const j = JSON.parse(await f.text()); if (j.app !== 'MiniMig' || j.kopi !== 1) throw 0; const out = {}; for (const k of COPY_KEYS) if (typeof j.data?.[k] === 'string') out[k] = cleanCopy(JSON.parse(j.data[k]));
+    const kids = out['minimig-test.spillere']?.list; if (!Array.isArray(kids) || !kids.length || !kids.every(q => q && typeof q.id === 'string' && q.score && typeof q.score === 'object')) throw 0; for (const q of kids) { q.score.best ??= {}; q.score.total = +q.score.total || 0; }
+    copyRead = out; copyGo.hidden = false; const names = kids.map(q => q.name).filter(Boolean).join(', '); copyNote(T(`Kopien er fra ${cleanCopy(String(j.dato || '?'))}${names ? ' (' + names + ')' : ''}. Den erstatter alle børn og figurer, der er på denne enhed nu.`, `The backup is from ${cleanCopy(String(j.dato || '?'))}${names ? ' (' + names + ')' : ''}. It replaces all the children and figures on this device now.`)); }
+  catch (err) { copyNote(T('Filen er ikke en sikkerhedskopi fra MiniMig.', 'The file is not a backup from MiniMig.')); } };
+document.getElementById('copyPick').onclick = () => document.getElementById('copyFile').click();
+copyGo.onclick = () => { if (!copyRead) return; const before = Object.fromEntries(COPY_KEYS.map(k => [k, localStorage.getItem(k)])), put = o => { for (const k of COPY_KEYS) localStorage.removeItem(k); for (const [k, v] of Object.entries(o)) if (v !== null) localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); };
+  restoring = true; try { put(copyRead); if (!copyRead['minimig-test.hjem']) localStorage.removeItem('minimig-test.hjem'); location.reload(); } catch (e) { try { put(before); } catch (er) {} restoring = false; copyNote(T('Der er ikke plads til kopien. Intet er ændret.', 'There is no room for the backup. Nothing has changed.')); } };
 // (the busy star while the figure is fetched the first time - the user, 24-11-2026: no »Henter figuren«, the star says it)
 busyOn();
 loadFbx().then(async ok => { const tag = document.getElementById('tag'); if (!ok) { busyOff(); ghostOff(); tag.textContent = tr('Figuren kunne ikke hentes'); return; }
   // (on a computer too, since 03-11-2026 - the user wanted it the same everywhere - in words for the mouse)
   // (turning and zooming shown by the hand now, not in words - the user, 24-11-2026; ⓘ shows the hand again)
   if (matchMedia('(hover: hover) and (pointer: fine)').matches) infoPop.innerHTML = T('👕 Klik på navnet på trøjen, så siger figuren det – med din egen indtalte stemme, hvis du har indtalt en', '👕 Click the name on the top and the figure says it – in your own recorded voice, if you have recorded one');
-  let first = false; try { first = !localStorage.getItem(LAST_KEY) && !playerNow().fig && !savedFigs().length; } catch (e) { }
+  let first = false; try { first = !playerNow().fig; } catch (e) { }
   // (the figure's first drawing works out much once - the vest's smoothing, the mouth's parts: a new child got all of it on
   // the tap on Dreng or Pige, seconds of nothing. Done here instead, under the busy star)
   await wearLast(); if (first) try { redrawBody(); } catch (e) {} ghostOff(); busyOff(); lastOn = true;
@@ -10871,7 +10959,7 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; let patY = 0; try { patY = patTick(dt); } catch (e) { console.error(e); } glb && (glb.rotation.y = spinAngle + patY);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } try { patArm(); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { wayTick(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); qualTick(dt); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.27.11 (0a0b05d)</div>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.27.11 (07f8cc8)</div>
 <!-- Kun paa testsiden (Jan 25-12-2026): henter den nyeste udgave uden at slette figurerne. Saettes ind af opdater-bygogspil.ps1 -Test -->
 <style>
 #testNy { position: fixed; bottom: calc(18px + env(safe-area-inset-bottom)); right: calc(4px + env(safe-area-inset-right)); z-index: 999; background: #E8384F; color: #fff; border: 0; border-radius: 12px; min-height: 40px; padding: 8px 14px; font: 700 14px system-ui, sans-serif; opacity: .9; }
