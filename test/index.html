@@ -5385,6 +5385,8 @@ let homes = null;
 const saveHomes = () => putKept(HOME_KEY, homes);
 const homeNow = (id = players.now) => { const h = (homes.kids[id] ??= {}); h.as ??= ''; h.friends ??= []; h.sets ??= []; return h; };
 const friendNow = () => { const h = homeNow(); return h.as && h.friends.find(f => f.id === h.as) || null; };
+// (Dreng or Pige as it was chosen when the figure on the screen was made; one made before 25-12-2026 is told by its swimwear, clothes and hair)
+const kindNow = () => (friendNow() || homeNow()).kind || (swimNow() === 'dragt-badebukser' ? 'dreng' : 'pige');
 // (the figure the child has on now: a friend's, or the child's own MiniMig)
 const wornKept = () => (friendNow() || playerNow()).fig || null;
 const newId = c => c + Date.now().toString(36) + Math.floor(Math.random() * 1e3);
@@ -5419,8 +5421,8 @@ function leaveNew() { if (!choosing) return; const from = cameFrom; choosing = c
 document.getElementById('newChoice').addEventListener('click', async e => { const b = e.target.closest('[data-new]'); if (!b || !hairBase) return;
   document.getElementById('newChoice').hidden = true; if (game.on) { leaveNew(); toast('Stop spillet først'); return; }
   const what = choosing, first = welcomeNow; choosing = cameFrom = ''; welcomeNow = false; const fig = newFig(b.dataset.new);
-  if (what === 'mig') { changing = true; await changeTo(() => { playerNow().fig = fig; playerNow().pic = ''; homeNow().as = ''; gearOf().suit = swimOf(b.dataset.new); }); }
-  else { if (homeNow().friends.length >= MAX_FRIENDS) return; await changeTo(() => { const f = { id: newId('v'), fig, pic: '', swim: swimOf(b.dataset.new) }; homeNow().friends.push(f); homeNow().as = f.id; }); }
+  if (what === 'mig') { changing = true; await changeTo(() => { playerNow().fig = fig; playerNow().pic = ''; homeNow().as = ''; homeNow().kind = b.dataset.new; gearOf().suit = swimOf(b.dataset.new); }); }
+  else { if (homeNow().friends.length >= MAX_FRIENDS) return; await changeTo(() => { const f = { id: newId('v'), fig, pic: '', kind: b.dataset.new, swim: swimOf(b.dataset.new) }; homeNow().friends.push(f); homeNow().as = f.id; }); }
   toast('✨ Ny MiniMig!');
   // (then the Tøj tab bounces until it is tapped, to show that the figure is to be dressed next)
   if (first) { const t = document.querySelector('#mains [data-main="wear"]'); if (t) { t.classList.add('todo'); t.addEventListener('click', () => t.classList.remove('todo'), { once: true }); } } });
@@ -10996,7 +10998,7 @@ const PLACES = [['strand', 'Stranden', ['island', 'sea', 'hide']], ['vinter', 'S
 const PLACE_AT = { 1: [[[78, 52]], [[80, 48]]], 2: [[[21, 52], [79, 52]], [[18, 48], [82, 48]]], 3: [[[20, 36], [80, 36], [22, 76]], [[18, 34], [82, 34], [18, 58]]], 4: [[[26, 28], [74, 28], [20, 70], [80, 70]], [[18, 34], [82, 34], [18, 58], [82, 58]]], 5: [[[30, 20], [70, 20], [16, 51], [84, 51], [30, 82]], [[18, 27], [82, 27], [18, 47], [82, 47], [18, 67]]], 6: [[[30, 20], [70, 20], [16, 51], [84, 51], [30, 82], [70, 82]], [[18, 27], [82, 27], [18, 47], [82, 47], [18, 67], [82, 67]]] };
 const placeGames = p => p[2].filter(g => free('game-' + g));
 function placeShow(id) { const el = document.getElementById('steder'); if (id) stage.dataset.place = id; else delete stage.dataset.place; const bg = document.getElementById('rumBg').style; if (!id) { bg.backgroundImage = ''; el.innerHTML = ''; if (inRoom()) roomPlace(); return; }
-  bg.backgroundImage = `url(baggrund/${id === 'ude' ? 'slot' : id}.jpg)`; const p = PLACES.find(q => q[0] === id);
+  bg.backgroundImage = `url(baggrund/${id !== 'ude' ? id : kindNow() === 'dreng' ? 'ridderborg' : 'slot'}.jpg)`; /* (the path: a knight's castle for a boy, the rose garden for a girl - Jan 25-12-2026) */ const p = PLACES.find(q => q[0] === id);
   const list = p ? placeGames(p).map(g => { const m = document.querySelector(`[data-game="${g}"]`); return [m.getAttribute('aria-label'), m.querySelector('img').getAttribute('src'), () => roomGame(g), g]; })
     : PLACES.filter(q => placeGames(q).some(g => !rumEl.querySelector(`:scope > [data-rum="${g}"]`))).map(q => [tr(q[1]), `ikoner/sted-${q[0]}.jpg`, () => { const g = placeGames(q); if (g.length === 1) roomGame(g[0]); else placeShow(q[0]); }, q[0]]);
   el.innerHTML = ''; const put = (label, src, go, cls) => { const b = document.createElement('button'), i = new Image(); i.src = src; i.alt = ''; i.draggable = false; b.append(i); b.setAttribute('aria-label', label); b.className = cls; b.onclick = go; el.append(b); return b; };
@@ -11057,7 +11059,7 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; let patY = 0; try { patY = patTick(dt); } catch (e) { console.error(e); } glb && (glb.rotation.y = spinAngle + patY);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } try { patArm(); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { wayTick(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } if (!game.on && inRoom()) disc.visible = false; bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); qualTick(dt); if (moment.want) try { momentSnap(); } catch (e) { moment.want = false; console.error(e); } renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.27.12 (3fb49f5)</div>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.27.12 (4ac078c)</div>
 <!-- Kun paa testsiden (Jan 25-12-2026): henter den nyeste udgave uden at slette figurerne. Saettes ind af opdater-bygogspil.ps1 -Test -->
 <style>
 #testNy { position: fixed; bottom: calc(18px + env(safe-area-inset-bottom)); right: calc(4px + env(safe-area-inset-right)); z-index: 999; background: #E8384F; color: #fff; border: 0; border-radius: 12px; min-height: 40px; padding: 8px 14px; font: 700 14px system-ui, sans-serif; opacity: .9; }
