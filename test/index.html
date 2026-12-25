@@ -183,6 +183,32 @@
   .stage.playing .hud { top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); }
   .stage.playing .game-x { width: 58px; height: 58px; font-size: 26px; }
   .hud-right { display: flex; align-items: center; gap: 8px; }
+  /* (Værelset - Jan 25-12-2026: the child's own room in the crown of a tree, the first thing seen when a child has a figure. It
+     fills the window like a game; the things in it open the games, the wardrobe the clothes, the door all the rest. --u is a
+     hundredth of the room's height, set in roomPlace; --x and --y the thing's middle, --s its height) */
+  .rum, .rum-bg { display: none; }
+  .stage.room:not(.playing) { position: fixed; inset: 0; z-index: 20; width: 100%; height: 100%; max-width: none; aspect-ratio: auto; border-radius: 0; background: #C98A45; }
+  .stage.room:not(.playing) .rum-bg { display: block; position: absolute; inset: 0; background: url(baggrund/vaerelse.jpg) 47% 60% / cover no-repeat; }
+  .stage.room:not(.playing) :is(#bgFar, #bgNear, #bgNear2, .info-btn, .info-pop, .to-room) { display: none; }
+  .stage.room:not(.playing) .rum { display: block; position: absolute; inset: 0; pointer-events: none; --u: 1vh; }
+  .rum button { position: absolute; left: var(--x); top: var(--y); padding: 0; border: 0; background: none; transform: translate(-50%, -50%); pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .rum button[hidden] { display: none; }
+  .rum img { display: block; height: calc(var(--u) * var(--s)); width: auto; transition: transform .12s; transform-origin: 50% 90%; -webkit-user-drag: none; }
+  .rum button:active img, .rum button.want img { transform: scale(.9); } .rum button:focus-visible { outline: 4px solid #FFFFFF; outline-offset: 4px; border-radius: 16px; }
+  /* (now and then one of them gives a little hop, so it is seen that they can be tapped) */
+  @media (prefers-reduced-motion: no-preference) { .rum button:not(.want) img { animation: rum-hop 16s ease-in-out infinite; animation-delay: calc(var(--n) * 2s + 3s); } }
+  @keyframes rum-hop { 0%, 7%, 100% { transform: none; } 2% { transform: translateY(-5%) rotate(-3deg); } 4% { transform: none; } 5.5% { transform: translateY(-2%) rotate(2deg); } }
+  .rum .skilt span { position: absolute; left: 6%; right: 6%; bottom: 3%; height: 50%; display: grid; place-items: center; font: 900 calc(var(--u) * var(--s) * .34 * var(--fit, 1))/1 system-ui, sans-serif; color: #6B3A12; white-space: nowrap; text-shadow: 0 1px 0 rgba(255, 255, 255, .55); }
+  .rum .doer { --x: 13.5%; --y: 44%; --s: 42; --n: 5; } .rum .skab { --x: 86.5%; --y: 41%; --s: 50; --n: 6; } .rum .skilt { --x: 64.5%; --y: 20%; --s: 15; --n: 2; } .rum .ur { --x: 64%; --y: 40%; --s: 15; --n: 3; }
+  .rum .skateboard { --x: 31.5%; --y: 55%; --s: 27; --n: 0; } .rum .dans { --x: 67.5%; --y: 64%; --s: 25; --n: 4; } .rum .bold { --x: 13%; --y: 80%; --s: 24; --n: 1; } .rum .klodser { --x: 85%; --y: 83%; --s: 17; --n: 7; } .rum .legetog { --x: 34%; --y: 91%; --s: 12; --n: 3.5; }
+  .stage.room:not(.playing) .who-badge { bottom: auto; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); }
+  .stage.room:not(.playing) .start-fig :is(svg, .fig-ghost) { bottom: 17%; height: 63%; }
+  @media (max-aspect-ratio: 1/1) { .stage.room:not(.playing) .rum-bg { background-image: url(baggrund/vaerelse-hoej.jpg); background-position: 50% 60%; }
+    .rum .skilt { --x: 35%; --y: 9%; --s: 12; } .rum .ur { --x: 50%; --y: 23%; --s: 9; } .rum .doer { --x: 21%; --y: 32%; --s: 20; } .rum .skab { --x: 79%; --y: 31%; --s: 28; }
+    .rum .skateboard { --x: 12%; --y: 57%; --s: 21; } .rum .dans { --x: 87%; --y: 59%; --s: 16; } .rum .bold { --x: 19%; --y: 81%; --s: 13; } .rum .klodser { --x: 70%; --y: 83%; --s: 10.5; } .rum .legetog { --x: 50%; --y: 93%; --s: 8; }
+    .stage.room:not(.playing) .start-fig :is(svg, .fig-ghost) { bottom: 20%; height: 50%; } }
+  .to-room { position: absolute; top: 10px; left: 10px; z-index: 2; width: 62px; height: 62px; padding: 0; border: 4px solid #FFFFFF; border-radius: 50%; overflow: hidden; background: #C98A45; box-shadow: 0 3px 12px rgba(58, 46, 92, .3); cursor: pointer; }
+  .to-room img { display: block; width: 100%; height: 100%; } .to-room:active { transform: scale(.92); } .to-room[hidden], .stage.playing .to-room { display: none; }
   /* (the test site's own buttons and its TEST mark, up in the right corner: in a game they go down under the level button and
      the big red cross - they lay over them, the user 24-11-2026) */
   /* (the test site's buttons now in one TEST button down in the left corner, see testDock) */
@@ -783,13 +809,15 @@
 <body>
 <div class="main">
 <div class="stage" id="stage">
-<div id="bgFar" hidden></div><div id="bgNear" hidden></div><div id="bgNear2" hidden></div>
+<div id="bgFar" hidden></div><div id="bgNear" hidden></div><div id="bgNear2" hidden></div><div class="rum-bg" id="rumBg"></div>
 <canvas id="scene"></canvas>
 <!-- (the figure on its way, from the page's very first picture - Jan 17-12-2026: an older iPad/tablet showed an empty yellow
 stage for seconds, then only a star. Its outline where it will stand, or the picture of the last figure, breathing softly -
 on the GPU, so also while the page is busy - and the star as everywhere else after 2 seconds; gone when the figure is there) -->
 <div class="start-wait" id="startWait" aria-hidden="true"><div class="start-fig"><svg viewBox="0 0 512 768"><path d="M260 82Q270 81 276 82Q281 83 287 87Q293 91 304 96Q315 100 321 110Q327 119 328 134Q330 148 328 170Q327 191 324 196Q320 200 315 202Q310 204 300 216Q289 227 288 233Q286 239 287 242Q288 244 291 246Q294 248 304 250Q314 253 322 257Q331 261 334 264Q338 268 340 273Q343 278 346 300Q348 321 352 343Q357 365 356 396Q354 426 355 456Q356 486 352 492Q349 497 335 508Q321 518 321 526Q321 534 318 539Q315 544 313 556Q311 568 310 598Q310 628 304 660Q299 691 302 700Q306 710 318 722Q331 734 331 736Q331 738 329 740Q327 742 322 744Q316 745 310 744Q305 744 296 738Q288 732 282 730Q275 727 273 724Q271 721 272 698Q273 676 270 658Q266 639 266 628Q266 618 268 611Q269 604 266 593Q264 582 263 564Q262 546 259 539Q256 532 256 519Q255 506 253 506Q251 507 249 520Q247 534 244 540Q240 546 233 574Q226 603 228 616Q229 629 223 656Q217 684 218 704Q219 724 216 727Q212 730 205 732Q198 733 186 740Q173 746 168 746Q163 746 158 744Q153 741 153 738Q153 734 161 728Q169 723 177 714Q185 705 188 698Q190 691 190 683Q190 675 187 649Q184 623 186 589Q187 555 186 544Q185 534 183 530Q181 527 184 505Q187 483 180 480Q174 477 172 478Q170 479 170 483Q170 487 172 494Q175 500 174 502Q172 504 170 504Q169 504 166 500Q162 497 158 490Q154 483 152 479Q151 475 151 469Q151 463 156 448Q160 433 160 395Q160 357 172 314Q185 271 192 263Q199 255 208 252Q218 248 230 246Q241 245 244 242Q247 238 246 236Q246 233 237 225Q228 217 226 212Q223 207 217 202Q211 197 209 193Q207 189 206 182Q206 175 207 172Q208 169 206 154Q204 139 205 132Q206 124 211 114Q216 105 220 102Q224 100 226 96Q229 92 236 91Q242 90 246 86Q251 83 260 82Z"/></svg></div><span class="start-star"><span>⭐</span></span></div>
-<script>try { const p = localStorage.getItem('minimig-test.senestebillede'); if (p) document.querySelector('.start-fig').replaceChildren(Object.assign(new Image(), { className: 'fig-ghost', alt: '', src: p })); } catch (e) {}</script>
+<script>try { const p = localStorage.getItem('minimig-test.senestebillede'); if (p) document.querySelector('.start-fig').replaceChildren(Object.assign(new Image(), { className: 'fig-ghost', alt: '', src: p })); } catch (e) {}
+// (Værelset from the first picture on, when the child already has a figure)
+try { const s = JSON.parse(localStorage.getItem('minimig-test.spillere')); if ((s.list.find(q => q.id === s.now) || s.list[0]).fig) document.getElementById('stage').classList.add('room'); } catch (e) {}</script>
 <div class="top"><span class="tag" id="tag"></span></div>
 <!-- (on an iPad or a phone the hint as a small i in the top right corner, opened with a tap - the user, 03-11-2026) -->
 <button class="info-btn" id="infoBtn" aria-label="Sådan gør du" aria-expanded="false" hidden>i</button>
@@ -820,6 +848,9 @@ on the GPU, so also while the page is busy - and the star as everywhere else aft
 <!-- (Straffespark: which foot kicks, chosen by the child - the user, 12-11-2026: the left button the left foot) -->
 <div class="pk-feet" id="pkFeet" hidden><button data-foot="0" aria-label="Venstre fod"><span>🦶</span></button><button data-foot="1" aria-label="Højre fod"><span>🦶</span></button></div>
 <!-- (who is playing, always in sight: the child's picture and name - tapped: Mine figurer, where the children are) -->
+<!-- (Værelset - Jan 25-12-2026: the things that open the games, see the script; the picture button takes the child back there) -->
+<div class="rum" id="rum"><button class="doer" aria-label="Ud i verden: alle spil"><img src="ikoner/vaerelse-doer.png" alt="" draggable="false"></button><button class="skab" aria-label="Klædeskabet"><img src="ikoner/vaerelse-skab.png" alt="" draggable="false"></button><button class="skilt" data-rum="navn" aria-label="Mit navn"><img src="ikoner/vaerelse-skilt.png" alt="" draggable="false"><span id="rumNavn"></span></button><button class="ur" data-rum="klok" aria-label="Lær klokken"><img src="ikoner/vaerelse-ur.png" alt="" draggable="false"></button><button class="skateboard" data-rum="skate" aria-label="Skateboard"><img src="ikoner/vaerelse-skateboard.png" alt="" draggable="false"></button><button class="dans" data-rum="studio" aria-label="Dansestudie"><img src="ikoner/vaerelse-dans.png" alt="" draggable="false"></button><button class="bold" data-rum="hop" aria-label="Hop over bolden"><img src="ikoner/vaerelse-bold.png" alt="" draggable="false"></button><button class="klodser" data-rum="tal" aria-label="Tæl og hop"><img src="ikoner/vaerelse-klodser.png" alt="" draggable="false"></button><button class="legetog" data-rum="tog" aria-label="Bogstavtoget"><img src="ikoner/vaerelse-tog.png" alt="" draggable="false"></button></div>
+<button class="to-room" id="toRoom" aria-label="Til værelset" hidden><img src="ikoner/knap-vaerelse.jpg" alt=""></button>
 <button class="who-badge" id="whoBadge" aria-label="Hvem spiller? Tryk for at skifte"></button>
 <div class="quest" id="quest" hidden></div>
 <!-- Gemmeleg: on the harder levels the picture is covered while the figure hides -->
@@ -1103,6 +1134,7 @@ const EN = {
   'Stå': 'Stand', 'Vink': 'Wave', 'Hop': 'Jump', 'Dans': 'Dance', 'Løb': 'Run', 'Jubel': 'Cheer', 'Kolbøtte': 'Roll', 'Spark': 'Kick', 'Drej rundt': 'Spin', 'Min dans': 'My dance',
   'Flere farver': 'More colours', 'ABC-toget': 'The ABC train', 'Sig hele alfabetet': 'Say the whole alphabet', 'Digitalt ur': 'Digital clock',
   'Forældrehjørne': "Parents' corner", 'Skriv bogstavet med fingeren': 'Write the letter with your finger', 'Færdig': 'Done', 'Sig det igen': 'Say it again', 'Voksen mandestemme': "Grown-up man's voice", 'Voksen kvindestemme': "Grown-up woman's voice", 'Skriv med fingeren': 'Write with your finger', 'Hør lyden igen': 'Hear the sound again', 'Hør spørgsmålet igen': 'Hear the question again', 'Hør ordet igen': 'Hear the word again',
+  'Ud i verden: alle spil': 'Out into the world: all games', 'Klædeskabet': 'The wardrobe', 'Til værelset': 'To the room',
   'Mit navn': 'My name', 'Lær klokken': 'Tell the time', 'Bogstavtoget': 'The letter train', 'Tæl og hop': 'Count and hop', 'Ordfabrikken': 'The word factory', 'Min dag': 'My day',
   'Hop over bolden': 'Jump the ball', 'Skateboard': 'Skate­board', 'Skattejagt': 'Treasure hunt', 'Svømmeverden': 'Swim world', 'Gemmeleg': 'Hide and seek', 'Straffespark': 'Penalty kick',
   // (hair, face)
@@ -5326,7 +5358,7 @@ async function chooseChild(id, then) { if (id === players.now) { then?.(); retur
 let welcomeNow = false;
 // (the picture of a new MiniMig as the heading, not words - the user, 24-11-2026; the words stay as its alt text)
 function newChoiceWords() { const h = document.getElementById('newChoiceTitle'), t = choosing === 'ven' ? T('Ny i familie og venner', 'New in family and friends') : T('Velkommen! Vælg din MiniMig', 'Welcome! Choose your MiniMig'); h.innerHTML = `<img class="title-pic" src="ikoner/${choosing === 'ven' ? 'knap-figurer' : 'knap-ny'}.png" alt="${t}">`; }
-function askNew(what, from = '') { choosing = what; cameFrom = from; newChoiceWords(); document.getElementById('newChoice').hidden = false; }
+function askNew(what, from = '') { if (what === 'mig' && !playerNow().fig) roomClose(); choosing = what; cameFrom = from; newChoiceWords(); document.getElementById('newChoice').hidden = false; }
 function showWelcome() { welcomeNow = true; askNew('mig'); }
 // (closed without a choice: the child before is back; the very first time the boy in his vest is the child's)
 function leaveNew() { if (!choosing) return; const from = cameFrom; choosing = cameFrom = ''; welcomeNow = false; if (from) setPlayer(from); }
@@ -6781,7 +6813,7 @@ function handsOnHips(dt) { hhW += ((anim === 'staa-hofter' && !game.on ? 1 : 0) 
 // at them, and they pop in one after another. A tab in the second row: the head and the pops only. A tap on a choice ends it at
 // once. Not in a game, nor in the middle of a dance or another movement - then the choices only pop)
 var way = { t: 9, w: 0, arm: false, els: [], side: 'Left' }; const wayD = new THREE.Vector3(), wayT = new THREE.Vector3(), wayS = new THREE.Vector3(), wayQ = new THREE.Quaternion(), WAY = { ease: .25, hold: 2.2 };
-function showWay(els = [document.getElementById('subs'), document.getElementById('optBox')], arm = true) { if (game.on) return; els = els.filter(e => e && e.offsetParent); if (!els.length) return;
+function showWay(els = [document.getElementById('subs'), document.getElementById('optBox')], arm = true) { if (game.on || inRoom()) return; els = els.filter(e => e && e.offsetParent); if (!els.length) return;
   Object.assign(way, { t: 0, arm, els, side: '' }); clearTimeout(handT); handEl.hidden = true; // (not the yellow hands at the same time)
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   let i = 0; for (const el of els) for (const b of el.querySelectorAll('button')) { if (!b.offsetParent) continue; b.style.animation = `wayIn .34s ease-out ${(.12 + Math.min(i++, 16) * .045).toFixed(3)}s both`; b.addEventListener('animationend', () => { b.style.animation = ''; }, { once: true }); } }
@@ -6960,7 +6992,7 @@ document.getElementById('stage').addEventListener('pointerdown', () => { if (gam
 // there and nothing is open, first one finger dragging sideways (turn), then two fingers apart (zoom) - until the child
 // has turned or zoomed it once on this device)
 const TURNED_KEY = 'minimig-test.drejet';
-function figureHand() { try { if (localStorage.getItem(TURNED_KEY)) return; } catch (e) { return; }
+function figureHand() { if (inRoom()) return; try { if (localStorage.getItem(TURNED_KEY)) return; } catch (e) { return; }
   if (game.on || !holder.visible || [...document.querySelectorAll('.sheet')].some(s => !s.hidden)) { setTimeout(figureHand, 3000); return; }
   showHand('rotate', 4200); setTimeout(() => { let t = ''; try { t = localStorage.getItem(TURNED_KEY); } catch (e) {} if (!game.on && !t && handEl.classList.contains('rotate')) showHand('pinch', 4200); }, 4300); }
 controls.addEventListener('start', () => { try { localStorage.setItem(TURNED_KEY, '1'); } catch (e) {} if (!game.on && !handEl.hidden) handEl.hidden = true; });
@@ -6973,7 +7005,7 @@ function stopGame(again) { if (!game.on) return; handEl.hidden = true; game.on =
   if (game.saved.bg !== bgNow) setBg(game.saved.bg); camera.position.copy(game.saved.cam); controls.target.copy(game.saved.target); controls.enabled = true; controls.maxDistance = 10;
   // (back to standing - not to the dance from before the game: its music came straight back, as if the game's sound
   // never stopped, the user found on a computer)
-  if (game.saved.spin) document.getElementById('spin').click(); playMove(isDance(game.saved.anim) ? 'staa' : game.saved.anim); }
+  if (inRoom()) roomCam(); if (game.saved.spin) document.getElementById('spin').click(); playMove(isDance(game.saved.anim) ? 'staa' : game.saved.anim); }
 // (a movement within the game: quicker change, and the jump, the stumble and the cheer once each, not over and over)
 function runAnim(id, once) { const a = glbActions[id]; if (!a) return; anim = id; Object.values(glbActions).forEach(x => x !== a && x.fadeOut(.15));
   a.reset(); a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); a.clampWhenFinished = !!once; a.fadeIn(.15).play(); }
@@ -8389,7 +8421,7 @@ const playerFace = (p, cls = '') => p.pic ? `<img class="${cls}" src="${p.pic}" 
 // (the one playing, small beside the stars in a game)
 // (the user, 04-11-2026: it must show who is using the game - the picture and name in the corner of the figure's picture,
 // in the games too; a child without a MiniMig of their own has the figure on the screen as their picture, kept up to date)
-function showPlayer() { const p = playerNow(), b = document.getElementById('whoBadge'); b.innerHTML = playerFace(p) + (p.name ? `<span class="nm">${esc(p.name)}</span>` : ''); b.classList.toggle('only', !p.name); }
+function showPlayer() { const p = playerNow(), b = document.getElementById('whoBadge'); b.innerHTML = playerFace(p) + (p.name ? `<span class="nm">${esc(p.name)}</span>` : ''); b.classList.toggle('only', !p.name); if (window.minimigKlar) roomShow(); }
 document.getElementById('whoBadge').onclick = () => { document.getElementById('figSheet').hidden = false; renderGallery(); };
 const bestNow = () => score.best[game.mode]?.[game.level] || 0;
 // (a star's worth in kroner: one on the easiest level, five on the hardest - the user, 04-11-2026: harder is worth more)
@@ -10827,11 +10859,29 @@ function glide() { if (!goal) return; if (goal.hand != null && hairBase && perfo
   if (camera.position.distanceTo(goal.camera) < .01) { controls.target.copy(goal.target); camera.position.copy(goal.camera); if (goal.far) controls.minDistance = 2.5; goal = null; } }
 // (the 3D fills the figure's half of the screen - nothing over its feet since the movements went to the right)
 const stage = document.getElementById('stage');
+// ---- Værelset - Jan 25-12-2026: the class 'room' stays on the stage while a game opened from the room runs, so the child is back in
+// the room when it stops; the menu, with all the games one tap away, is behind the door and the wardrobe ----
+const rumEl = document.getElementById('rum'), toRoom = document.getElementById('toRoom'); let rumWant = '';
+function inRoom() { return stage.classList.contains('room'); }
+// (the figure on the rug, the same size whatever the window's shape: H the height in metres the camera sees, its feet .2 of it up)
+function roomCam() { const up = camera.aspect < 1, H = up ? 4.75 : 3.6, y = H * (up ? .27 : .3); goal = null; closeUp = false; controls.maxDistance = 14; controls.enableZoom = false; controls.target.set(0, y, 0); camera.position.set(0, y + .25, H / 2 / Math.tan(camera.fov * Math.PI / 360)); camera.lookAt(controls.target); roomPlace(); }
+function roomPlace() { const W = stage.clientWidth, H = stage.clientHeight, up = W <= H, iw = up ? 1024 : 1536, ih = up ? 1536 : 1024, k = Math.max(W / iw, H / ih), w = iw * k, h = ih * k; if (!W || !H) return; camera.updateMatrixWorld(); const v = new THREE.Vector3(0, 0, 0).project(camera), fx = (v.x + 1) / 2 * W, fy = (1 - v.y) / 2 * H;
+  const b = document.getElementById('rumBg').style; b.backgroundSize = `${w}px ${h}px`; b.backgroundPosition = `${Math.min(0, Math.max(W - w, fx - (up ? .5 : .468) * w))}px ${Math.min(0, Math.max(H - h, fy - .775 * h))}px`;
+  rumEl.style.setProperty('--u', Math.min(H, W < H ? W * 2.05 : W * .76) / 100 + 'px'); }
+function roomShow() { for (const b of rumEl.querySelectorAll('[data-rum]')) b.hidden = !free('game-' + b.dataset.rum); const n = (playerNow().name || nameInput.value || '').trim() || 'ABC', s = document.getElementById('rumNavn'); s.textContent = n; s.style.setProperty('--fit', Math.min(1, 6.5 / n.length)); document.querySelector('.panel').inert = inRoom(); toRoom.hidden = inRoom() || !playerNow().fig && !lastOn; }
+function roomOpen() { if (game.on || inRoom()) return; mainNow = ''; boxOpen = false; foldNow = ''; showFold(); showSwatches(); stage.classList.add('room'); roomShow(); resize(); }
+function roomClose() { if (!inRoom()) return; stage.classList.remove('room'); rumWant = ''; controls.enableZoom = true; controls.maxDistance = 10; controls.minDistance = 2.5; controls.target.set(0, 1.05, 0); disc.visible = bgNow === 'bg-sol'; roomShow(); resize(); camera.position.set(0, 1.25, farZ); }
+function roomGame(g) { if (!glb || !window.minimigKlar) { rumWant = g; for (const b of rumEl.querySelectorAll('button')) b.classList.toggle('want', b.dataset.rum === g); return; } document.querySelector(`[data-game="${g}"]`).click(); }
+addEventListener('minimig-klar', () => { const g = rumWant; rumWant = ''; for (const b of rumEl.querySelectorAll('button')) b.classList.remove('want'); roomShow(); if (g && inRoom()) roomGame(g); });
+for (const b of rumEl.querySelectorAll('[data-rum]')) b.onclick = () => roomGame(b.dataset.rum);
+rumEl.querySelector('.skab').onclick = () => { roomClose(); tapMain('wear'); };
+rumEl.querySelector('.doer').onclick = () => { roomClose(); const g = document.getElementById('games'); g.scrollIntoView({ block: 'nearest', inline: 'start' }); showWay([g], false); };
+toRoom.onclick = roomOpen;
 function resize() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h;
   farZ = w < h * .8 ? 6.6 : 7; camera.updateProjectionMatrix(); bgShown = '';
   // (in a game with its own camera, set again for the new shape - an iPad turned in the middle of a game put the camera back at the
   // figure's own distance - found testing Tæl og hop, 02-12-2026)
-  if (game.on && game.freeCam) freeCamStart(); else if (!closeUp) camera.position.z = farZ; }
+  if (game.on && game.freeCam) freeCamStart(); else if (!game.on && inRoom()) roomCam(); else if (!closeUp) camera.position.z = farZ; }
 // ---- The scroll hand (the user, 24-11-2026): when a menu opens and pushes other icons out of sight - most of all on an
 // iPhone held sideways - a hand sweeps up (more below) or to the left (more to the side) over the part that can be
 // scrolled, until the child has scrolled it once. Every scrolling part: the panel of icons, the row of tabs on a phone,
@@ -10839,7 +10889,7 @@ function resize() { const w = stage.clientWidth, h = stage.clientHeight; rendere
 const scrollHand = Object.assign(document.createElement('div'), { className: 'scroll-hand', hidden: true, textContent: '👆' }); document.body.append(scrollHand);
 var scrollSeen = new WeakSet(), scrollT = 0, scrollOff = 0, userAt = 0; // (var: scrollHint may be called before this line runs)
 for (const ev of ['wheel', 'touchmove', 'keydown']) addEventListener(ev, () => { userAt = Date.now(); }, { passive: true, capture: true });
-function scrollHint() { clearTimeout(scrollT); scrollT = setTimeout(() => { if (typeof game !== 'undefined' && game.on) return; if (way && way.w > .05 && way.t < 5) { scrollHint(); return; } /* (first the figure shows the way, then this hand) */
+function scrollHint() { clearTimeout(scrollT); scrollT = setTimeout(() => { if (typeof game !== 'undefined' && game.on || inRoom()) return; if (way && way.w > .05 && way.t < 5) { scrollHint(); return; } /* (first the figure shows the way, then this hand) */
   // (a window open: only it - not the panel behind it)
   const open = [...document.querySelectorAll('.sheet:not([hidden]) .sheet-card')], list = (open.length ? open : [...document.querySelectorAll('.panel, .parts, .ds-opts')]).filter(el => el.offsetParent && !scrollSeen.has(el));
   if (!open.length && document.querySelector('.sheet:not([hidden])')) { scrollHand.hidden = true; return; }
@@ -10855,7 +10905,7 @@ function scrollHint() { clearTimeout(scrollT); scrollT = setTimeout(() => { if (
 // (a window opened or shut: look again)
 new MutationObserver(m => { if (m.some(r => r.target.classList?.contains('sheet'))) scrollHint(); }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
 addEventListener('resize', () => scrollHint());
-addEventListener('resize', resize); resize(); new ResizeObserver(resize).observe(stage);
+addEventListener('resize', resize); resize(); new ResizeObserver(resize).observe(stage); roomShow();
 // (and the page laid out afresh when the device is turned - an iPhone turned upright again kept the tabs' sideways
 // height until something was tapped, the user 22-11-2026)
 { const relay = () => { const p = document.querySelector('.panel'); if (!p) return; p.style.display = 'none'; void p.offsetHeight; p.style.display = ''; };
@@ -10865,8 +10915,8 @@ addEventListener('resize', resize); resize(); new ResizeObserver(resize).observe
 renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElapsedTime();
   if (spin) spinAngle += dt * 1.2; let patY = 0; try { patY = patTick(dt); } catch (e) { console.error(e); } glb && (glb.rotation.y = spinAngle + patY);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
-  try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } try { patArm(); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { wayTick(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); qualTick(dt); renderer.render(scene, camera); takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.27.11 (967ad64)</div>
+  try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } try { patArm(); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { wayTick(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } if (!game.on && inRoom()) disc.visible = false; bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.update(); qualTick(dt); renderer.render(scene, camera); takeOffOverlays(); });</script>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.27.11 (ea2f916)</div>
 <!-- Kun paa testsiden (Jan 25-12-2026): henter den nyeste udgave uden at slette figurerne. Saettes ind af opdater-bygogspil.ps1 -Test -->
 <style>
 #testNy { position: fixed; bottom: calc(18px + env(safe-area-inset-bottom)); right: calc(4px + env(safe-area-inset-right)); z-index: 999; background: #E8384F; color: #fff; border: 0; border-radius: 12px; min-height: 40px; padding: 8px 14px; font: 700 14px system-ui, sans-serif; opacity: .9; }
