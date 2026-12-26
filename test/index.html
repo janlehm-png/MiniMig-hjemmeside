@@ -2628,7 +2628,7 @@ function measureHead(fbx) {
   const sk = body.skeleton, bone = re => sk.bones.findIndex(b => re.test(b.name));
   const back = i => sk.bones[i].matrixWorld.clone().multiply(sk.boneInverses[i]).multiply(body.bindMatrix).invert();
   const head = bone(/Head$/), chest = bone(/Spine2$/), hips = bone(/Hips$/); if (head < 0 || chest < 0) { console.warn('hår: fandt ikke hoved og bryst'); return; }
-  hairBase = { eyes: eyes.map(e => new THREE.Vector3(e[0], e[1], e[2]).divideScalar(e[3])), body, head, chest, headBack: back(head), chestBack: back(chest), at: sk.bones.map(b => b.getWorldPosition(new THREE.Vector3())),
+  hairBase = { eyes: eyes.map(e => new THREE.Vector3(e[0], e[1], e[2]).divideScalar(e[3])), body, head, chest, headBack: back(head), chestBack: back(chest), backs: sk.bones.map((_, i) => back(i)), at: sk.bones.map(b => b.getWorldPosition(new THREE.Vector3())),
     hips, hipY: sk.bones[Math.max(0, hips)].getWorldPosition(new THREE.Vector3()).y };
   // (the figure's surface from the chin to the chest, its points in a grid of little boxes: long hair is laid on it)
   const [L, R] = hairBase.eyes, apart = L.distanceTo(R), eyeY = (L.y + R.y) / 2, box = .4 * apart, grid = new Map();
@@ -2720,6 +2720,26 @@ function braidsForward(W, n, apart, eyeY, eyeZ) {
     for (const i of idx) { const y = W[i * 3 + 1], u = (y - bottom) / slice - .5, k0 = Math.min(m - 1, Math.max(0, Math.floor(u))), k1 = Math.min(m - 1, k0 + 1), t = Math.min(1, Math.max(0, u - k0));
       W[i * 3 + 2] -= smooth[k0] * (1 - t) + smooth[k1] * t; } }
   return { part, turns }; }
+// (what each braid moves with - Claude, 26-12-2026, F48: it followed the head and the back only, and nearly half the head all
+// the way down, so when the figure sat down or let its arms hang, the chest and the shoulder came out through it. Now it leaves
+// the head over a short bit under the ear, and below that each thin slice of it moves as the body right behind it does - the
+// same bones, evened out over a few slices. follow(i): how much of the head, and up to three bones with their shares)
+function braidFollow(W, n, part, apart, eyeY) { const { pts, cell, grid } = hairBase.whole, geo = hairBase.body.geometry, B = geo.attributes.skinIndex, V = geo.attributes.skinWeight, slice = .1 * apart, near = .35 * apart, sides = [];
+  for (const s of [0, 1]) { let top = -Infinity, low = Infinity; const own = i => part[i] > .01 && (W[i * 3] < 0 ? 0 : 1) === s; for (let i = 0; i < n; i++) if (own(i)) { top = Math.max(top, W[i * 3 + 1]); low = Math.min(low, W[i * 3 + 1]); }
+    if (!(top > low)) continue; const m = Math.ceil((top - low) / slice) + 1, x = new Float32Array(m), z = new Float32Array(m).fill(Infinity), c = new Float32Array(m), at = y => Math.min(m - 1, Math.max(0, Math.floor((y - low) / slice)));
+    for (let i = 0; i < n; i++) if (own(i)) { const k = at(W[i * 3 + 1]); x[k] += W[i * 3]; z[k] = Math.min(z[k], W[i * 3 + 2]); c[k]++; }
+    const rows = []; for (let k = 0; k < m; k++) { const sum = new Map(); let all = 0;
+      if (c[k]) { const cx = x[k] / c[k], cy = low + (k + .5) * slice, cz = z[k], f = v => Math.floor(v / cell);
+        for (let a = f(cx - near); a <= f(cx + near); a++) for (let b = f(cy - near); b <= f(cy + near); b++) for (let d = f(cz - near); d <= f(cz + near); d++) for (const j of grid.get(`${a},${b},${d}`) || []) {
+          const r = Math.hypot(pts[j * 6] - cx, pts[j * 6 + 1] - cy, pts[j * 6 + 2] - cz); if (r > near) continue; const g = (1 - r / near) ** 2;
+          for (let e = 0; e < 4; e++) { const bn = B.getComponent(j, e), v = V.getComponent(j, e) * g; if (!v || bn === hairBase.head) continue; sum.set(bn, (sum.get(bn) || 0) + v); all += v; } } }
+      rows.push(all ? new Map([...sum].map(([bn, v]) => [bn, v / all])) : rows[k - 1] || new Map([[hairBase.chest, 1]])); }
+    sides[s] = { low, rows: rows.map((_, k) => { const o = new Map(); for (let e = -2; e <= 2; e++) for (const [bn, v] of rows[Math.min(m - 1, Math.max(0, k + e))]) o.set(bn, (o.get(bn) || 0) + v / 5); return o; }) }; }
+  const hi = eyeY - .85 * apart, lo = eyeY - 1.15 * apart;
+  return i => { const S = sides[W[i * 3] < 0 ? 0 : 1], y = W[i * 3 + 1], u = Math.max(0, (y - S.low) / slice - .5), k = Math.min(S.rows.length - 1, Math.floor(u)), t = Math.min(1, u - k), o = new Map();
+    for (const [r, f] of [[S.rows[k], 1 - t], [S.rows[Math.min(S.rows.length - 1, k + 1)], t]]) for (const [bn, v] of r) o.set(bn, (o.get(bn) || 0) + v * f);
+    const l = [...o].sort((p, q) => q[1] - p[1]).slice(0, 3), all = l.reduce((q, e) => q + e[1], 0), h = Math.min(1, Math.max(0, (y - lo) / (hi - lo)));
+    return [h * h * (3 - 2 * h), l.map(([bn, v]) => [bn, v / all, hairBase.backs[bn]])]; }; }
 // (the glasses' fit - the owner, 13-12-2026: all of them a little higher on the bridge of the nose, closer to the brows;
 // their arms over the ears, not through them; and the sunglasses without the second pair of brows they had come with.
 // lift: up, in eyes' distances; temples: the arms lifted over the ears now on, see templesOverEars; brow: the line over
@@ -3093,13 +3113,17 @@ async function loadHair(name, list = hairTexs, colourPart = 'hair', extra = {}) 
     const out = i => { const x = W[i * 3], y = W[i * 3 + 1], z = W[i * 3 + 2]; return y < eyeY - low * apart || (z > fz && Math.abs(x - mx) < 1.35 * apart && y < eyeY + brow * apart && y > eyeY - 1.2 * apart) || (y < eyeY - 1.45 * apart && z > fz - .75 * apart); };
     for (let t = 0; t < idx.length; t += 3) if (!(out(idx[t]) && out(idx[t + 1]) && out(idx[t + 2]))) keep.push(idx[t], idx[t + 1], idx[t + 2]); g.setIndex(keep); }
   const bend = opts.braids ? braidsForward(W, n, apart, eyeY, (mine[0].z + mine[1].z) / 2) : null;
+  const follow = bend && braidFollow(W, n, bend.part, apart, eyeY);
   const earLines = opts.snug || opts.ears ? hugHead(W, n, opts, apart, eyeY, mine) : []; hairOverEar(g, W, earLines);
   if (opts.temples) templesOverEars(g, W, apart, eyeY, mine, opts);
   for (let i = 0; i < n; i++) { p.fromArray(W, i * 3); const w = weight[i];
     p.addScaledVector(shift[p.x < 0 ? 0 : 1], Math.min(1, 6 * (1 - w)));
     a.copy(p).applyMatrix4(hairBase.headBack); b.copy(p).applyMatrix4(hairBase.chestBack); a.lerp(b, 1 - w); pos.setXYZ(i, a.x, a.y, a.z);
     p.fromBufferAttribute(nrm, i).applyMatrix3(turn); if (bend && bend.part[i] > .5) p.applyQuaternion(bend.turns[W[i * 3] < 0 ? 0 : 1]); p.normalize(); nrm.setXYZ(i, p.x, p.y, p.z);
-    skinIndex[i * 4] = hairBase.head; skinIndex[i * 4 + 1] = hairBase.chest; skinWeight[i * 4] = w; skinWeight[i * 4 + 1] = 1 - w; }
+    skinIndex[i * 4] = hairBase.head; skinIndex[i * 4 + 1] = hairBase.chest; skinWeight[i * 4] = w; skinWeight[i * 4 + 1] = 1 - w;
+    if (follow && bend.part[i] > .01) { const [h, l] = follow(i); p.fromArray(W, i * 3); a.copy(p).applyMatrix4(hairBase.headBack).multiplyScalar(h);
+      for (let e = 0; e < 4; e++) { skinIndex[i * 4 + e] = 0; skinWeight[i * 4 + e] = 0; } skinIndex[i * 4] = hairBase.head; skinWeight[i * 4] = h;
+      l.forEach(([bn, v, back], e) => { skinIndex[i * 4 + 1 + e] = bn; skinWeight[i * 4 + 1 + e] = v * (1 - h); a.addScaledVector(b.copy(p).applyMatrix4(back), v * (1 - h)); }); pos.setXYZ(i, a.x, a.y, a.z); } }
   g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(skinIndex, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(skinWeight, 4));
   let mat = new THREE.MeshStandardMaterial({ map: setupHairTexture(img, list), roughness: .8, metalness: 0, side: THREE.DoubleSide });
   // (the glass: clear, a little blue - the sunglasses' dark - and not shiny: Meshy's glass is uneven, and shiny it
@@ -3433,7 +3457,9 @@ async function setGarment(part, name) { const G = GARMENTS[part], ask = ++dressi
     g.loading[n] ??= g.items.find(i => i[0] === n)?.[2]?.beanie ? makeBeanie(n) : g.items.find(i => i[0] === n)?.[2]?.scarf ? makeScarf(n) : g.items.find(i => i[0] === n)?.[2]?.nisse ? makeSantaHat(n) : g.items.find(i => i[0] === n)?.[2]?.gevir ? makeAntlers(n) : g.items.find(i => i[0] === n)?.[2]?.pack ? makePack(n) : g.items.find(i => i[0] === n)?.[2]?.skimask ? makeSkiGoggles(n) : g.items.find(i => i[0] === n)?.[2]?.helmet === 'rum' ? makeSpaceHelmet(n) : g.items.find(i => i[0] === n)?.[2]?.helmet ? makeHelmet(n, g.items.find(i => i[0] === n)[2].helmet === 'ski' ? 'udstyr-skihjelm.glb' : 'udstyr-skaterhjelm.glb') : g.items.find(i => i[0] === n)?.[2]?.pad ? Promise.resolve(makePads(n, g.items.find(i => i[0] === n)[2])) : g.items.find(i => i[0] === n)?.[2]?.goggles ? Promise.resolve(makeGoggles(n, p, g.items.find(i => i[0] === n)[2])) : g.head ? loadHair(n, g.texs, p, g.items.find(i => i[0] === n)?.[2] || {})
       : g.items.find(i => i[0] === n)?.[2]?.made ? clothKept(p, n, g.items.find(i => i[0] === n)[2], () => makeCloth(n, p, g.items.find(i => i[0] === n)[2])) : clothKept(p, n, g.items.find(i => i[0] === n)?.[2], () => loadCloth(n, p));
     // (one that cannot come - no internet the first time - holds nothing else up, and is tried again the next time)
-    g.meshes[n] = await g.loading[n].catch(() => null); if (!g.meshes[n]) { delete g.loading[n]; if (p === part && ask === dressing) toast(NO_NET); } }
+    // (new clothes hidden till all of them are there - shown as each came, the ski suit lay over the T-shirt for a moment, and the
+    // goggles of a game left meanwhile stayed on - Claude, 26-12-2026, F49)
+    const fresh = await g.loading[n].catch(() => null); if (fresh && !g.meshes[n]) fresh.visible = false; g.meshes[n] = fresh; if (!g.meshes[n]) { delete g.loading[n]; if (p === part && ask === dressing) toast(NO_NET); } }
   } finally { if (slow) busyOff(); }
   if (ask !== dressing) return;
   for (const g of Object.values(GARMENTS)) g.shown = g.now;
@@ -3456,9 +3482,12 @@ function tuckIn() { const T = GARMENTS.pants.meshes[GARMENTS.pants.shown]; if (!
   // (the boots' top: a made boot's own; a loaded one's measured once - its highest points, the top fiftieth left out)
   let top = -Infinity; if (o.made && o.boot) top = o.top * H;
   else if (B && !o.made) { if (B.userData.top == null) { const P = B.geometry.attributes.position, ys = new Float32Array(P.count); for (let i = 0; i < P.count; i++) ys[i] = v.fromBufferAttribute(P, i).applyMatrix4(M).y; ys.sort(); B.userData.top = ys[Math.floor(ys.length * .98)]; } top = B.userData.top; }
-  const all = geo.userData.allIndex, P = geo.attributes.position, n = all ? all.length : P.count, cut = top - .025 * H;
-  if (top < .15 * H) { if (T.userData.tucked) { geo.setIndex(all ? Array.from(all) : null); T.userData.tucked = 0; } return; }
-  if (T.userData.tucked === cut) return; const low = new Uint8Array(P.count); for (let i = 0; i < P.count; i++) low[i] = v.fromBufferAttribute(P, i).applyMatrix4(M).y < cut;
+  // (the belt loops and the button left out under a top that hangs over them: in some movements their ends came through its
+  // bottom edge as small dark dots - Claude, 26-12-2026, F47)
+  const over = GARMENTS.shirt.items.find(i => i[0] === GARMENTS.shirt.shown)?.[2], off = over?.made && !over.tuck && geo.userData.allIndex ? geo.userData.onBand || 0 : 0;
+  const all = off ? geo.userData.allIndex.subarray(0, geo.userData.allIndex.length - off) : geo.userData.allIndex, P = geo.attributes.position, n = all ? all.length : P.count, cut = top - .025 * H;
+  if (top < .15 * H) { if (T.userData.tucked || (T.userData.bandOff || 0) !== off) { geo.setIndex(all ? Array.from(all) : null); T.userData.tucked = 0; T.userData.bandOff = off; } return; }
+  if (T.userData.tucked === cut && (T.userData.bandOff || 0) === off) return; T.userData.bandOff = off; const low = new Uint8Array(P.count); for (let i = 0; i < P.count; i++) low[i] = v.fromBufferAttribute(P, i).applyMatrix4(M).y < cut;
   const keep = []; for (let t = 0; t < n; t += 3) { const a = all ? all[t] : t, b = all ? all[t + 1] : t + 1, c = all ? all[t + 2] : t + 2; if (!(low[a] && low[b] && low[c])) keep.push(a, b, c); }
   geo.setIndex(keep); T.userData.tucked = cut; }
 // (swim goggles after the user's picture, 11-11-2026: two rounded glasses, each a thin sharp-edged frame in front and a
@@ -3779,7 +3808,7 @@ const dangle = { p: null, v: new THREE.Vector3() }, bells = { last: null, wait: 
 // snowsuit they went into the suit, and through the scarf over it. Moved forward the suit's thickness and a little more,
 // fading in from under the ear as the braid itself does)
 function braidsOverSuit() { const hair = hairNow && hairMeshes[hairNow], B = hair?.userData?.braid; if (!B || !hairBase?.whole || typeof GARMENTS === 'undefined') return;
-  const so = GARMENTS.suit.items.find(i => i[0] === GARMENTS.suit.now)?.[2], amt = (so?.space ? (so.puffy ? .045 : .025) : 0) * hairBase.whole.H; if (B.push === amt) return; B.push = amt;
+  const so = GARMENTS.suit.items.find(i => i[0] === GARMENTS.suit.now)?.[2], amt = (so?.space ? (so.puffy ? .045 : .025) : GARMENTS.shirt.shown || GARMENTS.dress.shown && !isSkirt(GARMENTS.dress.shown) ? .018 : 0) * hairBase.whole.H; /* (and over a top or a dress its own thickness - Claude, 26-12-2026, F48) */ if (B.push === amt) return; B.push = amt;
   const P = hair.geometry.attributes.position, O = hair.userData.orig; // (and in the copy a hat puts back - see hatHair)
   for (let j = 0; j < B.idx.length; j++) { const f = B.w[j] * amt, i = B.idx[j], x = B.base[j * 3] + B.dir.x * f, y = B.base[j * 3 + 1] + B.dir.y * f, z = B.base[j * 3 + 2] + B.dir.z * f; P.setXYZ(i, x, y, z); if (O) O.set([x, y, z], i * 3); }
   P.needsUpdate = true; hair.geometry.computeBoundingSphere(); }
@@ -4916,6 +4945,8 @@ function waistband(g, wp, si, sw, top, H, inv, loops, img, body) {
   if (loops) for (const a of [-.55, .55, -1.2, 1.2, -2.45, 2.45, Math.PI - .001]) box(a, .006 * H, y0 - .005 * H, y1 + .003 * H, .0015 * H, .78);
   // (and a button in front, dark - not on football shorts' elastic)
   if (body.button ?? true) box(0,.006 * H, top - bh / 2 - .006 * H, top - bh / 2 + .006 * H, .004 * H, .35);
+  // (how many of the last corners in the index are the loops and the button: left out under a top hanging over them - tuckIn)
+  g.userData.onBand = ((loops ? 7 : 0) + ((body.button ?? true) ? 1 : 0)) * 30;
   const e = new THREE.BufferGeometry(); e.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); e.setIndex(I); e.computeVertexNormals();
   const m = g.attributes.position.count, add = (k, vals, size) => { const a = g.attributes[k]; g.setAttribute(k, new THREE.Float32BufferAttribute([...a.array, ...vals], size)); };
   add('position', P, 3); add('normal', e.attributes.normal.array, 3); add('uv', U, 2);
@@ -11437,7 +11468,7 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; let patY = 0; try { patY = patTick(dt); } catch (e) { console.error(e); } glb && (glb.rotation.y = spinAngle + patY);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } try { malTick(dt); } catch (e) { console.error(e); } try { roomLife(dt); } catch (e) { console.error(e); } try { patArm(); } catch (e) { console.error(e); } try { legTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { wayTick(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } if (!game.on && inRoom()) disc.visible = false; bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.enableRotate = game.on || !inRoom(); { const flat = !game.on && !closeUp && !goal; controls.minPolarAngle = flat ? 1.2 : .5; controls.maxPolarAngle = flat ? 1.62 : 1.75; } controls.update(); qualTick(dt); if (moment.want) try { momentSnap(); } catch (e) { moment.want = false; console.error(e); } rugShow(dt); renderer.render(scene, camera); rug.g.visible = false; takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.28.0 (e85bc72)</div>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.28.0 (aaad693)</div>
 <!-- Kun paa testsiden (Jan 25-12-2026): henter den nyeste udgave uden at slette figurerne. Saettes ind af opdater-bygogspil.ps1 -Test -->
 <style>
 #testNy { position: fixed; bottom: calc(18px + env(safe-area-inset-bottom)); right: calc(4px + env(safe-area-inset-right)); z-index: 999; background: #E8384F; color: #fff; border: 0; border-radius: 12px; min-height: 40px; padding: 8px 14px; font: 700 14px system-ui, sans-serif; opacity: .9; }
