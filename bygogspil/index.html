@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>MiniMig™ – byg og spil i 3D</title>
-<meta name="minimig-version" content="0.30.0">
+<meta name="minimig-version" content="0.30.1">
 <!-- (the number of this version, shown under the i - see VERSIONER.md - raised for each package and each fix put out) -->
 <!-- (the same icon as version 1 on a home screen, under the name MiniMig 2 - the icons lie in the website's billeder/;
      the user, 03-11-2026, sharing version 2 with testers) -->
@@ -230,6 +230,8 @@
   @media (min-aspect-ratio: 17/10) { .rum .vaeg { --x: 72.5%; --y: 37%; --s: 10; } .rum .skilt { --x: 72.5%; } .rum .skab { --x: 91%; } }
   /* (twelve places; the free ones clearer while a picture is moved) */
   .rum .vaeg .plads { position: relative; border-radius: calc(var(--u) * .8); background: rgba(255, 246, 220, .3); box-shadow: inset 0 0 0 max(1.5px, calc(var(--u) * .22)) rgba(140, 84, 32, .34); } .rum .vaeg .plads::before { content: ''; position: absolute; left: 50%; top: 13%; width: max(4px, calc(var(--u) * .8)); aspect-ratio: 1; border-radius: 50%; transform: translateX(-50%); background: radial-gradient(circle at 35% 30%, #FFF3C9, #C98A2E 60%, #8A5518); box-shadow: 0 1px 2px rgba(70, 34, 8, .5); } .rum .vaeg .plads.fyldt { visibility: hidden; } .rum .vaeg.vaelg .plads { visibility: visible; } .rum .vaeg.vaelg { z-index: 3; } .rum .vaeg.vaelg .plads { background: rgba(255, 255, 255, .3); outline: max(2px, calc(var(--u) * .35)) dashed #FFFFFF; outline-offset: -2px; pointer-events: auto; cursor: pointer; } .rum .vaeg.vaelg .plads.her { background: rgba(255, 255, 255, .85); }
+  /* (a finger that slides on a button pushed the page instead, and the tap was lost - Jan 26-12-2026) */
+  #rum button, .rum-bev button, .ko button, .byg-top button, #toRoom, #gameExit, :is(#rum, .rum-bev, .ko, .byg-top, .hud) button * { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } #rum button img { -webkit-user-drag: none; -webkit-touch-callout: none; }
   .rum .vaeg button { touch-action: none; -webkit-touch-callout: none; } .rum .vaeg .loeft { z-index: 4; pointer-events: auto; transition: none; } .rum .vaeg .haand { z-index: 3; transition: transform .35s cubic-bezier(.3, 1.3, .5, 1); }
   .rum .vaeg .vis { position: absolute; z-index: 5; font-size: calc(var(--u) * 7); line-height: 1; pointer-events: none; animation: vaeg-vis 2.6s ease-in-out infinite; } @keyframes vaeg-vis { 0% { transform: translate(var(--fx), var(--fy)); opacity: 0; } 15%, 30% { transform: translate(var(--fx), var(--fy)); opacity: 1; } 75% { transform: translate(var(--tx), var(--ty)); opacity: 1; } 95%, 100% { transform: translate(var(--tx), var(--ty)); opacity: 0; } }
   /* (what hangs on or stands against the wall is seen from a copy behind the figure, #rumBag, so an arm goes in front of it; the buttons themselves lie on top, clear, and are tapped as before - Jan 26-12-2026) */
@@ -11421,7 +11423,16 @@ const infoBtn = document.getElementById('infoBtn'), infoPop = document.getElemen
 // (two quick taps zoomed the page on an iPad, whatever the page's style says - the second tap is dropped, the user
 // 05-11-2026; on buttons too, as they still zoomed there (the user 08-11-2026) - but the button is pressed by hand
 // instead, so quick taps on coins all count)
-{ let last = -1e9; document.addEventListener('touchend', e => { const t = e.target.closest ? e.target : e.target.parentElement;
+// (in the room, at the places and in the wardrobe a button counts when the finger is lifted from it: a small finger slides a little
+// or rests, and then the device gives no click at all - the wardrobe and the door only moved, and had to be tapped twice quickly
+// (Jan 26-12-2026). On the shelf, which can be pushed sideways, a finger that slides still pushes)
+{ let last = -1e9, held = null; const OWN = '#rum button, .rum-bev button, .ko button, .byg-top button, #toRoom, #gameExit, .panel .box button', not = '#vaeg, .hold-btn, .rum-voksne';
+  document.addEventListener('touchstart', e => { const b = e.touches.length === 1 && e.target.closest?.(OWN), f = e.touches[0]; held = b && !b.closest(not) ? { b, id: f.identifier, x: f.clientX, y: f.clientY, far: 0 } : null; }, { passive: true, capture: true });
+  document.addEventListener('touchmove', e => { const f = held && [...e.touches].find(f => f.identifier === held.id); if (f) held.far = Math.max(held.far, Math.hypot(f.clientX - held.x, f.clientY - held.y)); }, { passive: true, capture: true });
+  document.addEventListener('touchcancel', () => { held = null; }, { capture: true });
+  document.addEventListener('touchend', e => { const t = e.target.closest ? e.target : e.target.parentElement, h = held, f = e.changedTouches[0]; held = null;
+  if (h && (e.cancelable || !h.b.closest('.box')) && f?.identifier === h.id && h.b.isConnected && !h.b.disabled) { const r = h.b.getBoundingClientRect(), on = f.clientX > r.left - 14 && f.clientX < r.right + 14 && f.clientY > r.top - 14 && f.clientY < r.bottom + 14;
+    if (e.cancelable) e.preventDefault(); last = e.timeStamp; if (h.b.closest('.box') ? h.far < 12 : on || h.far < 40) h.b.click(); return; }
   if (e.timeStamp - last < 350 && t && !t.closest('input, select, textarea, canvas')) { e.preventDefault(); const b = t.closest('button, a, label'); if (b && !b.disabled) b.click(); }
   last = e.timeStamp; }, { passive: false });
   document.addEventListener('dblclick', e => e.preventDefault(), { passive: false }); }
@@ -11641,7 +11652,7 @@ function wallGrab(e, id, b) { hang.moved = false; if (hang.d || e.button > 0) re
 // (the copy behind the figure, made again whenever one of them changes; a picture being moved is shown on top meanwhile)
 { const bag = document.getElementById('rumBag'), L = ['.doer', '.skab', '.skilt', '.ur', '#vaeg'].map(q => document.querySelector('#rum > ' + q)).filter(Boolean); let due = 0;
   const lay = () => { due = 0; L.forEach((e, i) => { const up = e === wallEl && !!(e.classList.contains('vaelg') || e.querySelector('.haand, .loeft')); if (e.classList.contains('synlig') !== up) e.classList.toggle('synlig', up); const c = e.cloneNode(true); c.removeAttribute('id'); c.classList.remove('bagved'); for (const x of c.querySelectorAll('[id]')) x.removeAttribute('id'); if (up) c.style.visibility = 'hidden';
-      const old = bag.children[i]; if (!old) bag.append(c); else if (old.outerHTML !== c.outerHTML) old.replaceWith(c); }); };
+      const old = bag.children[i]; if (!old) bag.append(c); else if (old.outerHTML !== c.outerHTML) { if (old.innerHTML === c.innerHTML && e !== wallEl) { old.className = c.className; old.style.cssText = c.style.cssText; old.hidden = c.hidden; } else old.replaceWith(c); } }); };
   for (const e of L) { e.classList.add('bagved'); new MutationObserver(() => { due ||= requestAnimationFrame(lay); }).observe(e, { subtree: true, childList: true, attributes: true, characterData: true }); if (e !== wallEl) { const on = v => () => e.classList.toggle('want', v); e.addEventListener('pointerdown', on(true)); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) e.addEventListener(n, on(false)); } } lay(); }
 // (another thing in the room tapped: the picture goes up on the place it has)
 document.getElementById('stage').addEventListener('pointerdown', e => { if (hang.id && e.target.closest('button') && !e.target.closest('#vaeg')) wallDrop(); }, true);
