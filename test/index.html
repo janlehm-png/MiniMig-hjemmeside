@@ -8654,7 +8654,7 @@ function ilMesh(geo, mat, x, y, z, parent, shadow = true) { const m = new THREE.
 function propInto(g, url, size, turn = 0, hide = [...g.children], by = 'h') { const cache = propInto.cache ??= {};
   (cache[url] ??= (url.startsWith('dyr-') ? ovrStill(url) : readProp(url)).then(({ geo, map }) => { geo.computeBoundingBox(); const b = geo.boundingBox, d = b.getSize(new THREE.Vector3()); geo.translate(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2);
     return { geo, mat: new THREE.MeshStandardMaterial({ map, roughness: .7, metalness: 0 }), d }; }).catch(e => { delete cache[url]; throw e; }))
-    .then(({ geo, mat, d }) => { const m = new THREE.Mesh(geo, mat); m.scale.setScalar(size / (by === 'h' ? d.y : Math.max(d.x, d.z))); m.rotation.y = turn; m.castShadow = true; m.receiveShadow = true; g.add(m); for (const o of hide) o.visible = false; }).catch(() => {}); return g; }
+    .then(({ geo, mat, d }) => { const m = new THREE.Mesh(geo, mat); m.scale.setScalar(size / (by === 'h' ? d.y : Math.max(d.x, d.z))); m.rotation.y = turn; m.castShadow = !g.userData.flad; m.receiveShadow = true; g.add(m); for (const o of hide) o.visible = false; }).catch(() => {}); return g; }
 // ---- Overraskelser: the small surprises shared by the games (Jan 26-12-2026: the games grew dull, the same every time) ----
 // Each one is a group with a little function that moves it, taken away when the function says false. Which one comes is drawn
 // from a bag, so all have been seen before one comes again. A »bøh« is always told first by a shake, nobody is frightened,
@@ -9476,9 +9476,104 @@ function hideTick(dt) { const t = performance.now() / 1000, p = il.rig.position,
 // confetti, a cheer and a star. The level: how quickly the bear moves, how often it guesses right, how far it reaches
 const PK = { goalZ: -7, halfW: 2, top: 1.8, fly: .6, levels: { 'niveau-meget-let': { sway: .5, guess: .15, reach: .7 }, 'niveau-let': { sway: .7, guess: .3, reach: .85 },
   'niveau-mellem': { sway: .9, guess: .45, reach: 1.05 }, 'niveau-svaer': { sway: 1.15, guess: .6, reach: 1.25 }, 'niveau-meget-svaer': { sway: 1.4, guess: .75, reach: 1.45 } } };
-const pk = { world: null, rig: null, ball: null, keeper: null, net: null, phase: '', t: 0, foot: 0, aim: new THREE.Vector3(), from: new THREE.Vector3(), dive: 0, saved: false, kx: 0 };
+const pk = { world: null, rig: null, ball: null, keeper: null, net: null, phase: '', t: 0, foot: 0, aim: new THREE.Vector3(), from: new THREE.Vector3(), dive: 0, saved: false, kx: 0, r0: .1185, fly: .6, bue: .35, slags: '', maal: 0, runde: 0, folk: [], skiver: [], lamper: [], roer: [], stem: { ro: 0, jubel: 0, aah: 0, boelge: -1 } };
 const pkPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -PK.goalZ), pkHit = new THREE.Vector3();
 const pkLevel = () => PK.levels[game.level] || PK.levels['niveau-let'];
+// ---- The stadium (Jan 26-12-2026: the penalty kicks grew dull - spectators round the pitch, better trees and goal, a monkey that
+// teases, surprises, and a real celebration with a cup). Two stands behind the goal with our animals on the benches, who cheer,
+// sigh and do the wave; a board between them with a lamp for each goal, and at five the cup, the animals on the pitch and a
+// dance. Each level its own task: discs to hit in the goal. Taps on the animals, the balloons and the trees answer too ----
+const PK_TRIN = [[.156, .18], [.291, -.01], [.429, -.2]], PK_H = 3.5; // (the stand's three benches: how high and how far forward, of its height)
+const PK_DYR = { kat: ['dyr-kat.glb', .82], hund: ['dyr-hund.glb', .84], kanin: ['dyr-kanin.glb', .92], and: ['dyr-and.glb', .7], pingvin: ['sne-pingvin.glb', .82], raev: ['sne-raev.glb', .8], elg: ['sne-elg.glb', 1.12], egern: ['sne-egern.glb', .74] };
+// (who sits where: animal, stand -1 left 1 right, bench 0-2, across; and the colour of its flag)
+const PK_FOLK = [['kat', -1, 0, .75, '#E8384F'], ['pingvin', -1, 0, -.35], ['and', -1, 1, .15, '#3D8BFF'], ['raev', -1, 1, 1.15], ['elg', -1, 2, -.75], ['egern', -1, 2, .8, '#2FB872'],
+  ['hund', 1, 0, -.75, '#FFC233'], ['and', 1, 0, .4], ['kanin', 1, 1, -.1, '#FF4F8B'], ['pingvin', 1, 1, -1.15], ['elg', 1, 2, .75], ['raev', 1, 2, -.75, '#8A4DFF']];
+// (the discs in the goal, by level: none, two, four in the corners, one going from side to side, a small one going round)
+const PK_SKIVER = { 'niveau-meget-let': [], 'niveau-let': [[-1.45, 1.3, .36], [1.45, 1.3, .36]], 'niveau-mellem': [[-1.52, 1.36, .3], [1.52, 1.36, .3], [-1.52, .42, .3], [1.52, .42, .3]], 'niveau-svaer': [[0, 1.3, .3, 1]], 'niveau-meget-svaer': [[0, .95, .24, 2]] };
+function pkStadion(w) { const flad = (x, y, z, turn = 0) => { const g = new THREE.Group(); g.userData.flad = true; g.position.set(x, y, z); g.rotation.y = turn; w.add(g); return g; }, Z = PK.goalZ;
+  // (soft hills and clouds, trees behind the stands)
+  for (const [x, z, r2, c] of [[-13, -34, 13, '#7CCB63'], [9, -38, 16, '#8BD472'], [24, -32, 11, '#74C45C']]) ilMesh(new THREE.SphereGeometry(r2, 32, 16), ilM(c, .95), x, 0, z, w, false).scale.y = .3;
+  pk.skyer = []; for (const [x, y, z, k] of [[-9, 7.6, -30, 1.5], [3, 9, -34, 1.9], [13, 6.8, -29, 1.3]]) { const g = new THREE.Group(); g.position.set(x, y, z); g.scale.setScalar(k); w.add(g); const m = pk.skyMat ??= new THREE.MeshBasicMaterial({ color: '#FFFFFF', fog: false }); for (const [a, b, r2] of [[0, 0, .75], [-.85, -.12, .52], [.9, -.1, .58], [.35, .35, .55]]) ilMesh(new THREE.SphereGeometry(r2, 18, 12), m, a, b, 0, g, false).scale.set(1.1, .8, .6); pk.skyer.push(g); }
+  for (const [x, z, h, t] of [[-6.6, -13.6, 4.3, .4], [-9.2, -12, 3.7, 2], [6.7, -13.8, 4.5, 1.2], [9.6, -12.2, 3.8, 3], [-1.9, -15, 4.1, .8], [2.3, -15.2, 4.4, 2.4], [-12.4, -13.5, 4.4, 1], [12.8, -13.6, 4.2, 0]]) { const g = flad(x, 0, z, t); propInto(g, 'skate-trae.glb', h, 0, []); pk.roer.push({ g, y: h * .68, r: h * .3, k: 'trae' }); }
+  // (the stands and those who sit there)
+  for (const s of [-1, 1]) { const g = flad(s * 3.45, 0, -11.4, -s * .16); propInto(g, 'pk-tribune.glb', PK_H, 0, []); g.updateMatrixWorld(true);
+    for (const [kind, side, row, x, col] of PK_FOLK) if (side === s) { const [url, h] = PK_DYR[kind], [ty, tz] = PK_TRIN[row], c = flad(0, 0, 0), body = new THREE.Group(); body.userData.flad = true; c.position.copy(new THREE.Vector3(x, ty * PK_H, tz * PK_H).applyMatrix4(g.matrix)); c.rotation.y = -s * .16; c.add(body); propInto(body, url, h, 0, []);
+      const f = { g: c, body, h, kind, hjem: c.position.clone(), vend: -s * .16, ph: Math.random() * 6.3, hop: 0, maal: null }; pk.folk.push(f); pk.roer.push({ g: c, y: h * .5, r: h * .55, k: 'dyr', f });
+      if (col) { const p = f.flag = new THREE.Group(); p.position.set(h * .42, h * .35, .1); c.add(p); ilMesh(new THREE.CylinderGeometry(.012, .012, .55, 6), ilM('#F4F0E6'), 0, .27, 0, p, false); const m = ilM(col, .7); m.side = THREE.DoubleSide; const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(.32, .11); sh.lineTo(0, .22); sh.closePath(); ilMesh(new THREE.ShapeGeometry(sh), m, .01, .32, 0, p, false); } } }
+  // (the board between them: five lamps, and on its top a small cup for each time the cup has been won)
+  { const g = pk.tavle = flad(0, 0, -11.9), blaa = ilM('#2C4FC9', .5); for (const x of [-.95, .95]) ilMesh(new THREE.CylinderGeometry(.07, .07, 2.7, 12), ilM('#FFFFFF', .4), x, 1.35, 0, g, false); ilMesh(rundKasse(2.5, .85, .16, .2), ilM('#FFC233', .4), 0, 2.75, 0, g, false); ilMesh(rundKasse(2.32, .67, .1, .15), blaa, 0, 2.75, .07, g, false);
+    for (let i = 0; i < 5; i++) { const m = ilMesh(new THREE.SphereGeometry(.16, 20, 14), new THREE.MeshStandardMaterial({ color: '#5E78D8', roughness: .35 }), -.86 + i * .43, 2.75, .13, g, false); m.scale.z = .5; pk.lamper.push(m); } pk.kopper = new THREE.Group(); pk.kopper.position.set(0, 3.17, 0); g.add(pk.kopper); }
+  // (coloured boards along the pitch, bunting over it, flags at the corners, the hot dog stand)
+  const F = ['#E8384F', '#FFC233', '#2FB872', '#3D8BFF', '#8A4DFF', '#FF7A2F']; for (let i = 0; i < 12; i++) { const x = (i < 6 ? -1 : 1) * (1.55 + (i % 6) * 1.75 + .8); ilMesh(rundKasse(1.66, .46, .08, .1), ilM(F[(i * 2 + (i > 5)) % 6], .6), x, .25, -9.2, w, false); ilMesh(new THREE.SphereGeometry(.13, 14, 10), ilM('#FFFFFF', .5), x, .25, -9.15, w, false).scale.z = .3; }
+  for (const s of [-1, 1]) for (let i = 1; i < 8; i++) { const u = i / 8, sh = pk.vimpel ??= (() => { const q = new THREE.Shape(); q.moveTo(-.13, 0); q.lineTo(.13, 0); q.lineTo(0, -.28); q.closePath(); return new THREE.ShapeGeometry(q); })(), m = ilM(F[(i + (s > 0 ? 3 : 0)) % 6], .7); m.side = THREE.DoubleSide; ilMesh(sh, m, s * (1.2 + u * 5.2), 3.15 + u * .75 - Math.sin(u * Math.PI) * .5, -9.9, w, false); }
+  for (const s of [-1, 1]) { const g = flad(s * 7.4, 0, Z); ilMesh(new THREE.CylinderGeometry(.03, .03, 1.3, 10), ilM('#FFFFFF', .5), 0, .65, 0, g, false); const m = ilM('#E8384F', .7); m.side = THREE.DoubleSide; ilMesh(new THREE.PlaneGeometry(.5, .32), m, .26, 1.12, 0, g, false); }
+  { const g = flad(8.3, 0, -8.6, -.5); propInto(g, 'by-poelsevogn.glb', 2.1, 0, []); pk.roer.push({ g, y: 1, r: .9, k: 'vogn' }); }
+  pk.pokal = new THREE.Group(); propInto(pk.pokal, 'pk-pokal.glb', .85, 0, []); pk.pokal.visible = false; w.add(pk.pokal); }
+// (a box with round corners, for boards)
+function rundKasse(W, H, D, R) { const s = new THREE.Shape(), x = W / 2 - R, y = H / 2 - R; s.absarc(x, y, R, 0, Math.PI / 2); s.absarc(-x, y, R, Math.PI / 2, Math.PI); s.absarc(-x, -y, R, Math.PI, Math.PI * 1.5); s.absarc(x, -y, R, Math.PI * 1.5, Math.PI * 2); s.closePath(); const g = new THREE.ExtrudeGeometry(s, { depth: D, bevelEnabled: false, curveSegments: 6 }); g.translate(0, 0, -D / 2); return g; }
+// (the crowd's own sounds, made here: a roar for a goal, a falling sigh for one saved)
+function pkLyd(kind) { const ctx = game.audio; if (!sound.sfx || !ctx || ctx.state !== 'running') return; if (!pk.stoej) { const b = pk.stoej = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const t = ctx.currentTime, n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), aah = kind === 'aah', L = aah ? 1 : 1.7; n.buffer = pk.stoej; f.type = 'bandpass'; f.Q.value = aah ? 2.2 : 1.1; f.frequency.setValueAtTime(aah ? 620 : 700, t); f.frequency.linearRampToValueAtTime(aah ? 300 : 1250, t + L * .5); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(aah ? .1 : .16, t + .15); g.gain.linearRampToValueAtTime(0, t + L); n.connect(f); f.connect(g); g.connect(ctx.destination); n.start(t); n.stop(t + L); }
+function pkFolk(what) { const S = pk.stem; if (what === 'jubel') { S.jubel = 2.6; S.aah = 0; } else if (what === 'aah') S.aah = 1.6; else S.boelge = 0; pkLyd(what === 'aah' ? 'aah' : 'jubel'); }
+// (from the start: the board dark, the discs of the level, the cups won before)
+function pkForfra() { pk.maal = 0; pk.runde = 0; pk.laas = false; pk.dril = null; Object.assign(pk.stem, { jubel: 0, aah: 0, boelge: -1 }); pkLamper(); pkSkiver(); pkKopper(); }
+function pkLamper() { pk.lamper.forEach((m, i) => { const on = i < pk.maal; m.material.color.set(on ? '#FFD23F' : '#5E78D8'); m.material.emissive.set(on ? '#FFB300' : '#000000'); m.material.emissiveIntensity = on ? .7 : 0; }); }
+function pkKopper() { const n = Math.min(5, playerNow().pk | 0); while (pk.kopper.children.length > n) pk.kopper.children.at(-1).removeFromParent(); while (pk.kopper.children.length < n) { const g = new THREE.Group(); g.userData.flad = true; propInto(g, 'pk-pokal.glb', .42, 0, []); pk.kopper.add(g); } pk.kopper.children.forEach((g, i) => { g.position.x = (i - (n - 1) / 2) * .46; }); }
+function pkMaal() { pk.maal = Math.min(5, pk.maal + 1); pkLamper(); const m = pk.lamper[pk.maal - 1]; ovrAdd(pk.world, (_, t) => { const k = 1 + Math.sin(Math.min(1, t / .5) * Math.PI) * .7; m.scale.set(k, k, .5 * k); return t < .5; }); if (pk.maal === 4) for (const d of PK_DANS) loadMove(d); }
+// (the discs: red and white rings that turn gold when hit; when all are, two stars more and they are set up again)
+function pkSkiver() { for (const s of pk.skiver) s.g.removeFromParent(); pk.skiver = (PK_SKIVER[game.level] || []).map(([x, y, r2, go]) => { const g = new THREE.Group(); g.position.set(x, y, PK.goalZ - .1); pk.world.add(g); const ring = ['#E8384F', '#FFFFFF', '#E8384F'].map((c, i) => { const m = ilMesh(new THREE.CylinderGeometry(r2 * (1 - i * .33), r2 * (1 - i * .33), .05 + i * .012, 32), ilM(c, .45), 0, 0, 0, g, false); m.rotation.x = Math.PI / 2; return m; }); return { g, x, y, r: r2, go, ring, on: false, drej: 0, tid: 1 }; }); }
+function pkSkiveFarve(s, on) { s.on = on; ['#E8384F', '#FFFFFF', '#E8384F'].forEach((c, i) => s.ring[i].material.color.set(on ? ['#FFB300', '#FFF3C2', '#FFD23F'][i] : c)); }
+function pkRamt() { const s = pk.skiver.find(q => !q.on && Math.hypot(q.g.position.x - pk.aim.x, q.g.position.y - pk.aim.y) < q.r + pk.r0 * .8); if (!s) return; s.drej = 1; addStars(1); sfx('ding', .2); sfx('ding', .32); if (s.go) return; pkSkiveFarve(s, true); if (pk.skiver.every(q => q.on)) { addStars(2); sfx('cheer', .4); pk.nulstil = 2.4; } }
+// ---- What happens between the kicks: every third time something new, drawn from the bag ----
+const PK_OVR = ['hund', 'badebold', 'fugl', 'kaempe', 'balloner', 'boelge'], PK_DANS = ['dans', 'dans-fjollet', 'ds-kylling'];
+function pkNyt() { if (++pk.runde % 3 !== 2) return; pkOvr(ovrPick('pk', PK_OVR)); }
+// (another ball for one kick: a big light beach ball sailing slowly in, or a giant football nobody can catch)
+function pkBold(k) { const G = pk.ball?.group; pk.slags = k; pk.r0 = kick.r * (k === 'kaempe' ? 2.7 : k === 'badebold' ? 1.9 : 1); pk.fly = k === 'badebold' ? 1.25 : k === 'kaempe' ? .85 : PK.fly; pk.bue = k === 'badebold' ? .9 : .35; if (!G) return;
+  if (!pk.bade) { const b = beachBall().group; pk.bade = b.children[0]; b.removeFromParent(); pk.bade.scale.setScalar(.158 / GAME.r); G.add(pk.bade); } for (const c of G.children) c.visible = (c === pk.bade) === (k === 'badebold'); G.scale.setScalar(pk.r0 / .158); }
+function pkOvr(k) { const w = pk.world, b = pk.ball.group;
+  if (k === 'badebold' || k === 'kaempe') { pkBold(k); b.position.copy(pkRest()); const S = pk.r0 / .158; sfx('boing'); ovrAdd(w, (_, t) => { if (pk.slags !== k) return false; if (pk.phase === 'aim') { b.scale.setScalar(S * Math.max(.3, ovrUp(t / .5))); b.position.y = pkRest().y + Math.abs(Math.sin(Math.min(1, t / 1.2) * Math.PI * 2)) * .5 * (1 - Math.min(1, t / 1.2)); } else b.scale.setScalar(S); return t < 1.2 && pk.phase === 'aim'; }, () => { if (pk.slags === k) b.scale.setScalar(S); }); }
+  else if (k === 'boelge') { pkFolk('boelge'); }
+  else if (k === 'balloner') { sfx('swish'); pkFolk('jubel'); const F = ['#E8384F', '#FFC233', '#2FB872', '#3D8BFF', '#8A4DFF', '#FF4F8B']; for (let i = 0; i < 12; i++) { const s = i % 2 ? 1 : -1, x0 = s * (1.9 + Math.random() * 2.6), v = .7 + Math.random() * .5, ph = Math.random() * 6; const o = ovrAdd(w, (g, t) => { g.position.set(x0 + Math.sin(t * 1.3 + ph) * .25, 1.2 + t * v, -9.6); g.scale.setScalar(ovrUp(t / .4)); return !g.userData.pang && t < 8; }); const g = o.g; g.scale.setScalar(.01); ilMesh(new THREE.SphereGeometry(.2, 18, 14), ilM(F[i % 6], .25), 0, 0, 0, g, false).scale.y = 1.2; ilMesh(new THREE.CylinderGeometry(.006, .006, .5, 5), ilM('#FFFFFF'), 0, -.48, 0, g, false); g.userData.col = F[i % 6]; o.ballon = true; } }
+  else if (k === 'fugl') { const x = (Math.random() < .5 ? -1 : 1) * (.5 + Math.random() * .9); let vaek = 0; const sidder = new THREE.Group(), flyver = new THREE.Group(); const o = ovrAdd(w, (g, t, dt) => { if (!vaek && t > 2 && (pk.phase === 'fly' || g.userData.pang)) { vaek = t; sfx('swish'); } const ind = ovrSoft(Math.min(1, t / 2)), ud = vaek ? (t - vaek) : 0, fl = t < 1.95 || vaek; sidder.visible = !fl; flyver.visible = !!fl; g.position.set(x - 7 * (1 - ind) + ud * 4.5, PK.top + .06 + 2.6 * (1 - ind) + ud * 1.8, PK.goalZ - ud); g.rotation.set(0, fl ? 1.2 : Math.sin(t * .9) * .5, fl ? Math.sin(t * 22) * .16 : 0); if (!fl) g.position.y += Math.abs(Math.sin(t * 3)) * (Math.sin(t * .8) > .5 ? .05 : 0); return ud < 3; }); propInto(sidder, 'by-due.glb', .42, 0, []); propInto(flyver, 'by-due-flyv.glb', .42, 0, []); o.g.add(sidder, flyver); o.fugl = true; }
+  // (the dog runs on, takes the ball for a turn round the pitch, brings it back and runs off - the kick waits)
+  else if (k === 'hund') { pk.laas = true; const V = (x, z) => new THREE.Vector3(x, 0, z), vej = new THREE.CatmullRomCurve3([V(-8.5, -4), V(-4, -1.6), V(-.5, -.1), V(1.6, -1.5), V(2.9, -3.6), V(.6, -4.9), V(-2.2, -3.6), V(-1.5, -1.2), V(-.42, -.05), V(1.8, -2.4), V(8.8, -4.6)]), L = vej.getLength(), P = new THREE.Vector3(), Q = new THREE.Vector3(); let taget = false, lagt = false; sfx('swish');
+    const slip = () => { if (lagt) return; lagt = true; pk.laas = false; if (pk.phase === 'aim') b.position.copy(pkRest()); };
+    const o = ovrAdd(w, (g, t, dt) => { const u = Math.min(1, t * 4.6 / L); vej.getPoint(u, P); vej.getPoint(Math.min(1, u + .012), Q); g.position.set(P.x, Math.abs(Math.sin(t * 11)) * .16, P.z); if (u < .985) g.rotation.set(Math.sin(t * 11) * .12, Math.atan2(Q.x - P.x, Q.z - P.z), 0); if (!taget && u > .19) { taget = true; sfx('boing'); pkFolk('jubel'); } if (taget && !lagt && u > .795) { slip(); sfx('ding'); } if (taget && !lagt) { b.position.set(P.x + Math.sin(g.rotation.y) * .42, kick.r + g.position.y * .6, P.z + Math.cos(g.rotation.y) * .42); b.rotation.x += dt * 9; } return u < 1; }, slip); propInto(o.g, 'dyr-hund.glb', .72, 0, []); } }
+// ---- The monkey fooling about while it waits: dances, turns its back, eats a banana, or falls over its own feet. A kick just then always goes in ----
+const PK_DRIL = { dans: 2.8, ryg: 3, banan: 3.6, fald: 2.5 };
+function pkDrilStart(k = ovrPick('pkdril', Object.keys(PK_DRIL))) { const m = pk.abe; if (!m) return; pk.dril = { k, t: 0 }; pk.abe.group.scale.x = 1; if (k === 'dans') pkAbePlay('side', 0, false, .2); else if (k === 'fald') { pkAbePlay('dyk-h', .25, true, .12); sfx('boing'); } else pkAbePlay(k === 'banan' ? 'hold' : 'klar', 0, false, .25);
+  if (k === 'banan') { if (!pk.banan) { pk.banan = new THREE.Group(); const gul = ilM('#FFD83A', .5), b = ilMesh(new THREE.TorusGeometry(.26, .065, 12, 22, 1.7), gul, -.2, -.02, 0, pk.banan, false); b.rotation.z = -.85; for (const a of [-.85, .85]) ilMesh(new THREE.SphereGeometry(.055, 12, 10), ilM('#7A4F2A', .7), -.2 + Math.cos(a) * .26, -.02 + Math.sin(a) * .26, 0, pk.banan, false); } pk.world.add(pk.banan); } }
+function pkDrilStop() { const kp = pk.keeper; if (!pk.dril) return; pk.dril = null; pk.banan?.removeFromParent(); kp.position.y = 0; kp.rotation.z = 0; pk.back = kp.position.x - Math.sin(performance.now() / 1000 * pkLevel().sway * 1.6) * .9; if (pk.abe) { pk.abe.group.scale.x = 1; pkAbeGrip(pk.abe, 1, 0); pkAbePlay('klar', 0, false, .3); } pk.drilT = 6 + Math.random() * 3; }
+function pkDrilTick(dt, t) { const d = pk.dril, kp = pk.keeper, m = pk.abe; d.t += dt; const u = d.t / PK_DRIL[d.k], w = Math.min(1, d.t * 4) * Math.min(1, (1 - u) * 6);
+  if (d.k === 'dans') { m.act.side.timeScale = 1.8; m.group.scale.x = Math.sin(d.t * 5.5) > 0 ? 1 : -1; kp.position.y = Math.abs(Math.sin(d.t * 8)) * .16; kp.rotation.z = Math.sin(d.t * 5.5) * .16 * w; }
+  else if (d.k === 'ryg') { kp.rotation.y = Math.PI * ovrSoft(Math.min(1, d.t * 3)) * (u > .85 ? 1 - ovrSoft((u - .85) / .15) : 1); kp.rotation.z = Math.sin(d.t * 13) * .11 * w; kp.position.y = Math.abs(Math.sin(d.t * 6.5)) * .06 * w; }
+  else if (d.k === 'banan') { const c = abeMid(m, abeB2); pk.banan.visible = w > .3; pk.banan.position.set(c.x, c.y + .2 + Math.sin(d.t * 7) * .02, c.z + .05); pk.banan.scale.setScalar(1.1 - .5 * Math.floor(u * 4) / 4); pkAbeGrip(m, dt, .6 * w); kp.rotation.z = Math.sin(d.t * 3.5) * .05; }
+  if (u >= 1 || pk.phase !== 'aim') pkDrilStop(); }
+const abeB2 = new THREE.Vector3();
+// ---- The cup: after five goals. The figure dances, the cup over its head, and the animals come down from the stands and hop round it ----
+const PK_FEST = 7.5;
+function pkFest() { pk.phase = 'fest'; pk.t = 0; const pl = playerNow(); pl.pk = Math.min(99, (pl.pk | 0) + 1); savePlayers(); sfx('cheer'); addStars(3); celebrate(); pkFolk('jubel'); pk.pokal.visible = true; pk.runaf = Math.random() < .5 ? 1 : -1; const d = ovrPick('pkfest', PK_DANS); loadMove(d).then(a => { if (pk.phase === 'fest' && game.on) runAnim(a ? d : GAME.cheer); }); pk.ball.group.position.copy(pkRest());
+  pk.folk.filter((f, i) => i % 2 === 0 || f.kind === 'hund' || f.kind === 'kanin').slice(0, 8).forEach((f, i, l) => { f.maal = { a: i / l.length * Math.PI * 2 }; }); pk.fyr = 1.2; }
+function pkFestTick(dt) { pk.t += dt; const p = pk.rig.position, q = pk.pokal; q.position.set(p.x, 2.15 + .5 * (1 - ovrUp(pk.t / .6)) + Math.sin(pk.t * 3) * .06, p.z); q.scale.setScalar(Math.max(.01, ovrUp(pk.t / .5) * (1 - ovrSoft((pk.t - PK_FEST + .5) / .5)))); q.rotation.y = pk.t * 1.8; if ((pk.fyr -= dt) < 0 && pk.t < PK_FEST - 2) { pk.fyr = 1.7; celebrate(); pkLyd('jubel'); pk.stem.jubel = 2; }
+  if (pk.t > PK_FEST) { q.visible = false; for (const f of pk.folk) if (f.maal) f.maal = { hjem: true }; pk.maal = 0; pkLamper(); pkKopper(); sfx('boing'); runAnim('staa'); pkReady(); } }
+// (each moment: the crowd, the clouds, the discs, the surprises, and when the monkey begins to fool about)
+const pkP = new THREE.Vector3();
+function pkLiv(dt, t) { ovrTick(dt); if (pk.phase === 'fest') pkFestTick(dt); const S = pk.stem; S.jubel = Math.max(0, S.jubel - dt); S.aah = Math.max(0, S.aah - dt); if (S.boelge >= 0 && (S.boelge += dt) > 4.6) S.boelge = -1; pk.skyer.forEach((g, i) => { g.position.x += dt * (.12 + i * .04); if (g.position.x > 24) g.position.x = -24; });
+  if (pk.phase === 'aim' && !pk.dril && !pk.laas && !pk.walkBack && (pk.drilT -= dt) < 0) pkDrilStart(); if (!pk.dril && pk.keeper.rotation.y) pk.keeper.rotation.y = Math.abs(pk.keeper.rotation.y) < .02 ? 0 : pk.keeper.rotation.y * Math.exp(-dt * 12);
+  for (const s of pk.skiver) { if (s.go && pk.phase === 'aim') { s.tid += dt; /* (it stops when the child has tapped - the ball is a while on its way) */ s.g.position.x = Math.sin(s.tid * (s.go > 1 ? .85 : .6)) * 1.45; s.g.position.y = s.go > 1 ? .92 + Math.sin(s.tid * 1.5) * .48 : s.y; } if (s.drej > 0) s.drej = Math.max(0, s.drej - dt * .8); s.g.rotation.y = s.drej * s.drej * 18; s.g.scale.setScalar(1 + Math.sin(s.drej * Math.PI) * .25); }
+  if (pk.nulstil > 0 && (pk.nulstil -= dt) <= 0) for (const s of pk.skiver) { pkSkiveFarve(s, false); s.drej = .6; }
+  pk.folk.forEach((f, i) => { const g = f.g, hj = f.hjem; let y = Math.abs(Math.sin(t * 1.9 + f.ph)) * .03, rz = Math.sin(t * 1.3 + f.ph) * .04, rx = 0, sq = 1; f.hop = Math.max(0, f.hop - dt);
+    if (S.jubel > 0) { const k = Math.min(1, S.jubel); y += Math.abs(Math.sin(t * 7.5 + f.ph)) * .3 * k; rz += Math.sin(t * 9 + f.ph) * .12 * k; } if (S.aah > 0) { const k = Math.sin(Math.min(1, (1.6 - S.aah) / 1.6) * Math.PI); sq = 1 - .16 * k; rx = -.3 * k; rz += Math.sin(t * 10) * .1 * k; }
+    if (S.boelge >= 0) for (const s of [0, 2.2]) { const q = (S.boelge - s - (hj.x + 6) / 12 * 1.7) / .55; if (q > 0 && q < 1) y += Math.sin(q * Math.PI) * .55; } if (f.hop > 0) y += Math.abs(Math.sin(f.hop * Math.PI * 2.5)) * .4;
+    // (down on the pitch for the cup, hopping round the figure; and home again)
+    if (f.maal) { if (f.maal.hjem) pkP.copy(hj); else { const a = f.maal.a + pk.t * .9 * (pk.runaf || 1); pkP.set(pk.rig.position.x + Math.sin(a) * 1.75, 0, pk.rig.position.z + Math.cos(a) * 1.35); } const dx = pkP.x - g.position.x, dz = pkP.z - g.position.z, d = Math.hypot(dx, dz), step = Math.min(d, 7.5 * dt); if (d > .001) { g.position.x += dx / d * step; g.position.z += dz / d * step; } f.gy = (f.gy ?? hj.y) + (pkP.y - (f.gy ?? hj.y)) * Math.min(1, dt * 5); g.position.y = f.gy + Math.abs(Math.sin(t * 8 + f.ph)) * .28; const want = d > .6 ? Math.atan2(dx, dz) : 0; g.rotation.y += Math.atan2(Math.sin(want - g.rotation.y), Math.cos(want - g.rotation.y)) * Math.min(1, dt * 8); if (f.maal.hjem && d < .05) { f.maal = null; f.gy = undefined; } }
+    else { g.position.y = hj.y + y; g.rotation.y += Math.atan2(Math.sin(f.vend - g.rotation.y), Math.cos(f.vend - g.rotation.y)) * Math.min(1, dt * 6); }
+    f.body.rotation.set(rx, 0, rz); f.body.scale.set(1, sq, 1); if (f.flag) f.flag.rotation.z = -.25 + Math.sin(t * (S.jubel > 0 ? 11 : 3) + f.ph) * (S.jubel > 0 ? .5 : .16); }); }
+// (a tap outside the goal, on something that answers: an animal hops, a balloon pops, the bird flies, a tree rustles. All else is a kick)
+function pkRoer(e) { const r = renderer.domElement.getBoundingClientRect(); ilAt.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ilRay.setFromCamera(ilAt, camera); const ray = ilRay.ray; if (ray.intersectPlane(pkPlane, pkHit) && Math.abs(pkHit.x) < PK.halfW + .1 && pkHit.y < PK.top + .04 && pkHit.y > -.4) return false;
+  for (const o of ovr.list) if ((o.ballon || o.fugl) && ray.distanceToPoint(o.g.getWorldPosition(pkP)) < .42) { if (o.ballon) { sfx('boing'); ovrSpray(pk.world, o.g.position.x, o.g.position.y, o.g.position.z, o.g.userData.col, 10, 1.8); } o.g.userData.pang = true; return true; }
+  let best = null, bd = 1e9; for (const q of pk.roer) { q.g.getWorldPosition(pkP); pkP.y += q.y; const d = ray.distanceToPoint(pkP); if (d < q.r && pkP.distanceTo(ray.origin) < bd) { bd = pkP.distanceTo(ray.origin); best = q; } } if (!best) return false;
+  if (best.k === 'dyr') { best.f.hop = 1.2; sfx('boing'); } else if (best.k === 'trae') { sfx('swish'); ovrSpray(pk.world, best.g.position.x, best.y, best.g.position.z + 1, '#4FAE42', 14, 1.6, true); const g = best.g; ovrAdd(pk.world, (_, t) => { g.rotation.z = Math.sin(t * 22) * .05 * (1 - t / .8); if (t < .8) return true; g.rotation.z = 0; return false; }); } else { sfx('ding'); const g = best.g; ovrAdd(pk.world, (_, t) => { g.position.y = Math.abs(Math.sin(t * 9)) * .15 * (1 - t / .7); if (t < .7) return true; g.position.y = 0; return false; }); } return true; }
 function pkBuild() { if (pk.world) return; const w = pk.world = new THREE.Group(), Z = PK.goalZ, W = PK.halfW, H = PK.top;
   // (the grass in light and dark stripes across, the white lines: the goal line, the box, the spot)
   const cv = document.createElement('canvas'); cv.width = 64; cv.height = 512; const c = cv.getContext('2d'); for (let k = 0; k < 8; k++) { c.fillStyle = k % 2 ? '#5DBE4E' : '#4FAE42'; c.fillRect(0, k * 64, 64, 64); }
@@ -9497,10 +9592,7 @@ function pkBuild() { if (pk.world) return; const w = pk.world = new THREE.Group(
   const back = ilMesh(new THREE.PlaneGeometry(W * 2, H), netTex(10, 9), 0, H / 2, -1, net, false); back.receiveShadow = false; pk.netBack = back;
   for (const s of [-1, 1]) { const side = ilMesh(new THREE.PlaneGeometry(1, H), netTex(5, 9), s * W, H / 2, -.5, net, false); side.rotation.y = Math.PI / 2; side.receiveShadow = false; }
   const roof = ilMesh(new THREE.PlaneGeometry(W * 2, 1), netTex(10, 5), 0, H, -.5, net, false); roof.rotation.x = Math.PI / 2; roof.receiveShadow = false;
-  // (round trees and a low wooden fence far behind)
-  for (let k = -6; k <= 6; k++) { ilMesh(new THREE.BoxGeometry(1.2, .7, .08), ilM(k % 2 ? '#C98A4E' : '#B87A42', .8), k * 1.25, .35, Z - 4, w, false); }
-  for (const [x, z, s] of [[-7, -13, 1.6], [-4.5, -14, 1.2], [5, -13.5, 1.5], [8, -12, 1.1], [1.5, -15, 1.3]]) {
-    ilMesh(new THREE.CylinderGeometry(.18, .22, 1.4, 10), ilM('#8A5A2E'), x, .7, z, w, false); ilMesh(new THREE.SphereGeometry(s, 18, 14), ilM('#3E9A3A', .85), x, 1.4 + s * .7, z, w, false); }
+  pkStadion(w);
   // (the keeper: a teddy bear in an orange shirt with yellow gloves, its arms up and out)
   const k = pk.keeper = new THREE.Group(); k.position.set(0, 0, Z + .35); w.add(k); const fur = ilM('#A8713F', .75), pale = ilM('#E8C79A', .75), dark = ilM('#2A1C17', .3);
   for (const s of [-1, 1]) { ilMesh(new THREE.CylinderGeometry(.1, .11, .36, 12), fur, s * .15, .2, 0, k); ilMesh(new THREE.SphereGeometry(.12, 14, 10), pale, s * .15, .06, .05, k).scale.set(1, .6, 1.3); }
@@ -9552,7 +9644,7 @@ function pkAbeSaved(dt, b) { const m = pk.abe, kp = pk.keeper; pk.t += dt; if (p
     else { const u = Math.min(1, m.act.aflever.time / .3), mid = abeMid(m, new THREE.Vector3()), palm = abePalm(m, 1, new THREE.Vector3()), n = m.gloves[1].userData.front.getWorldPosition(new THREE.Vector3()).sub(palm).normalize(); palm.addScaledVector(n, kick.r * .9); b.position.lerpVectors(mid, palm, u); b.position.y = Math.max(kick.r, b.position.y); pkAbeHands(m, b.position, Math.max(0, 1 - u)); }
     const wait = m.now.startsWith('dyk') ? 2.1 : 1; if (pk.t > wait && !throwing) { const a = pkAbePlay('aflever', 0, true, .3); a.timeScale = 1.2; }
     if (m.now === 'aflever') { kp.position.x *= Math.exp(-dt * 1.6); if (m.act.aflever.time > ABE.release) { pk.phase = 'return'; pk.r = 0; pk.from.copy(b.position); sfx('swish'); } } }
-  else { pkAbeGrip(m, dt, 0); pk.r += dt / 1.1; kp.position.x *= Math.exp(-dt * 1.6); const u = Math.min(1, pk.r), e = 1 - (1 - u) * (1 - u); b.position.lerpVectors(pk.from, pkRest(), e); b.position.y = kick.r + (pk.from.y - kick.r) * Math.max(0, 1 - u * 4); b.rotation.x += dt * 9 * (1 - u); if (u >= 1) { if (m.now === 'aflever' && m.act.aflever.time < m.act.aflever.getClip().duration - .1) return; runAnim('staa'); pkReady(); } } }
+  else { pkAbeGrip(m, dt, 0); pk.r += dt / 1.1; kp.position.x *= Math.exp(-dt * 1.6); const u = Math.min(1, pk.r), e = 1 - (1 - u) * (1 - u); b.position.lerpVectors(pk.from, pkRest(), e); b.position.y = kick.r + (pk.from.y - kick.r) * Math.max(0, 1 - u * 4); b.rotation.x += dt * 9 * (1 - u); if (u >= 1) { if (m.now === 'aflever' && m.act.aflever.time < m.act.aflever.getClip().duration - .1) return; runAnim('staa'); pkReady(); pkNyt(); } } }
 // ---- Skihop (the user, 14-11-2026: a ski jump hill, with skis, poles and the ski gear). Seen from the side. A tap sets
 // the figure off down the in-run, crouched; a second tap at the edge is the take-off - the nearer the edge, the better
 // the jump (no tap: a little hop off the end, so nothing is ever lost). It flies leaning out over its skis, held in a V,
@@ -9858,14 +9950,14 @@ function pkStart() { pkBuild(); pkAbeLoad(); scene.add(pk.world); holder.add(pk.
   pk.world.add(pk.ball.group); pk.ball.group.visible = true;
   for (const id of ['spark', 'spark-hoejre', 'loeb-b', GAME.cheer]) loadMove(id); loadMove('staa').then(() => { if (game.on && game.mode === 'pk') runAnim('staa'); });
   try { pk.foot = playerNow().foot ? 1 : 0; } catch (e) {} pkFeetShow(true); pk.walkBack = false;
-  pkReady(); pkBack(pk.rig.position); }
-function pkStop() { pkFeetShow(false); if (!pk.world?.parent) return; scene.remove(pk.world); holder.add(glb); holder.remove(pk.rig); stage.classList.remove('pitch'); floor.visible = true; pk.phase = ''; setBg(bgNow); }
+  pkForfra(); pkReady(); pkBack(pk.rig.position); }
+function pkStop() { pkFeetShow(false); if (!pk.world?.parent) return; ovrClear(); pkBold(''); pk.laas = false; pk.dril = null; if (pk.pokal) pk.pokal.visible = false; for (const c of pk.folk) { c.maal = null; c.g.position.copy(c.hjem); } scene.remove(pk.world); holder.add(glb); holder.remove(pk.rig); stage.classList.remove('pitch'); floor.visible = true; pk.phase = ''; setBg(bgNow); }
 // (the ball back on the spot - where the next kicking foot meets it - the bear back in the middle of its goal)
-function pkReady() { pk.phase = 'aim'; pk.saved = false; pk.stood = false; if (pk.abe) { pk.back = pk.keeper.position.x - pk.kx; pk.abe.group.scale.x = 1; pk.abe.hold = 0; pkAbeGrip(pk.abe, 1, 0); pkAbePlay('klar', 0, false, .35); } pk.keeper.position.set(0, 0, PK.goalZ + .35); pk.keeper.rotation.set(0, 0, 0); pk.netBack.position.z = -1; pk.ball.group.position.copy(pkRest()); pk.ball.group.rotation.set(0, 0, 0); }
+function pkReady() { pkBold(''); pk.snydt = false; pk.drilT = 3.5 + Math.random() * 3; pk.phase = 'aim'; pk.saved = false; pk.stood = false; if (pk.abe) { pk.back = pk.keeper.position.x - pk.kx; pk.abe.group.scale.x = 1; pk.abe.hold = 0; pkAbeGrip(pk.abe, 1, 0); pkAbePlay('klar', 0, false, .35); } pk.keeper.position.set(0, 0, PK.goalZ + .35); pk.keeper.rotation.set(0, 0, 0); pk.netBack.position.z = -1; pk.ball.group.position.copy(pkRest()); pk.ball.group.rotation.set(0, 0, 0); }
 const pkKick = () => ['spark', 'spark-hoejre'][pk.foot % 2];
 // (the ball always on the white spot, and the figure standing where its kicking foot meets it - the other foot next time,
 // a step to the side - the user, 04-11-2026: the ball lay beside the spot)
-function pkRest() { return new THREE.Vector3(0, kick.r, 0); }
+function pkRest() { return new THREE.Vector3(0, pk.r0, kick.r - pk.r0); }
 const pkStand = v => { const k = kicks[pkKick()]; return v.set(k ? k.rest.x : 0, 0, k ? k.rest.z : .35); }, pkWant = new THREE.Vector3();
 // (a run-up - the user, 12-11-2026: it waits some steps behind the ball, runs up to it and kicks; then jogs back there.
 // And the foot is the child's own choice, by the two foot buttons - it was the other foot every time - kept for each player)
@@ -9877,9 +9969,9 @@ pkFeet.onclick = e => { const b = e.target.closest('button'); if (!b || (pk.phas
 // the user, 12-11-2026: it stopped at the ball and then kicked)
 function pkKickNow(glide) { const id = pkKick(), a = glbActions[id]; if (!glide) pkStand(pk.rig.position); runAnim(id, true); a.time = Math.max(0, kicks[id].contact - (glide ? .3 : .42)); if (glide) { a.fadeIn(.22); glbActions['loeb-b']?.fadeOut(.22); } pk.glide = !!glide; pk.phase = 'kick'; }
 // (a tap anywhere: aimed at the goal where the finger is, kept inside the posts and under the bar)
-function pkTap(e) { if (pk.phase !== 'aim' || !kicks.spark || !kicks['spark-hoejre']) return; const r = renderer.domElement.getBoundingClientRect();
+function pkTap(e) { if (pkRoer(e)) return; if (pk.phase !== 'aim' || pk.laas || !kicks.spark || !kicks['spark-hoejre']) return; const r = renderer.domElement.getBoundingClientRect();
   ilAt.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ilRay.setFromCamera(ilAt, camera); if (!ilRay.ray.intersectPlane(pkPlane, pkHit)) return;
-  game.hint = 0; pk.aim.set(Math.max(-PK.halfW + .3, Math.min(PK.halfW - .3, pkHit.x)), Math.max(.18, Math.min(PK.top - .22, pkHit.y)), PK.goalZ - .15);
+  game.hint = 0; pk.aim.set(Math.max(-PK.halfW + .3, Math.min(PK.halfW - .3, pkHit.x)), Math.max(pk.r0 + .04, Math.min(PK.top - .1 - pk.r0, pkHit.y)), PK.goalZ - .15); if (pk.dril) { pk.snydt = true; pkDrilStop(); }
   pk.ball.group.position.copy(pkRest()); pk.walkBack = false;
   if (glbActions['loeb-b'] && pk.rig.position.distanceTo(pkStand(pkWant)) > .3) { pk.phase = 'run'; runAnim('loeb-b'); glbActions['loeb-b'].timeScale = 1.15; } else pkKickNow(); }
 function pkTick(dt) { const t = performance.now() / 1000, L = pkLevel(), kp = pk.keeper, b = pk.ball.group;
@@ -9892,21 +9984,22 @@ function pkTick(dt) { const t = performance.now() / 1000, L = pkLevel(), kp = pk
   if (pk.phase === 'kick' && pk.glide) { const a = glbActions[pkKick()], left = kicks[pkKick()].contact - a.time, d = pk.rig.position.distanceTo(pkStand(pkWant)); if (left <= dt || d < .005) { pk.rig.position.copy(pkWant); pk.glide = false; } else pk.rig.position.addScaledVector(pkWant.sub(pk.rig.position).normalize(), Math.min(d, Math.min(PK_RUN.speed, 1.6 * d / left) * dt)); }
   // (the camera far enough back that the whole goal is in the picture, however narrow it is)
   // (never nearer than 13 m from the goal: on a wide picture it came so close the figure hid the goal again)
-  const tanH = Math.tan(camera.fov * Math.PI / 360), D = Math.max(camera.aspect > 1.25 ? 16.5 : 13, (PK.halfW + 1) / (tanH * camera.aspect)); // (in game mode on a wide screen as far back as on the tall picture: nearer, the figure's legs and the ball were cut off below)
+  const tanH = Math.tan(camera.fov * Math.PI / 360), D = Math.max(camera.aspect > 1.25 ? 16.5 : 15.6, (PK.halfW + 1) / (tanH * camera.aspect)); // (in game mode on a wide screen as far back as on the tall picture: nearer, the figure's legs and the ball were cut off below)
   // (from above and a little to the side, the goal seen over the figure's head)
   camera.position.set(.9, 3.2, D + PK.goalZ); controls.target.set(0, .7, PK.goalZ + 1.8); camera.lookAt(controls.target);
   // (facing the goal - turned round to the one playing while it cheers a goal)
-  const faceTo = (pk.phase === 'after' && !pk.saved) || (pk.phase === 'aim' && pk.walkBack) ? 2 * Math.PI : Math.PI; game.rotY = (game.rotY ?? Math.PI) + (faceTo - (game.rotY ?? Math.PI)) * Math.min(1, dt * 6); glb.rotation.y = game.rotY;
+  const faceTo = pk.phase === 'fest' || (pk.phase === 'after' && !pk.saved) || (pk.phase === 'aim' && pk.walkBack) ? 2 * Math.PI : Math.PI; game.rotY = (game.rotY ?? Math.PI) + (faceTo - (game.rotY ?? Math.PI)) * Math.min(1, dt * 6); glb.rotation.y = game.rotY;
   // (the bear stepping from side to side, bobbing, until the ball is kicked)
-  pk.abe?.mixer.update(dt);
-  if (pk.phase === 'aim' || pk.phase === 'run' || pk.phase === 'kick') { pk.kx = Math.sin(t * L.sway * 1.6) * .9;
+  pk.abe?.mixer.update(dt); pkLiv(dt, t);
+  if (pk.dril) pkDrilTick(dt, t);
+  else if (pk.phase === 'aim' || pk.phase === 'run' || pk.phase === 'kick') { pk.kx = Math.sin(t * L.sway * 1.6) * .9;
     if (pk.abe) { pk.back = (pk.back || 0) * Math.exp(-dt * 4); kp.position.x = pk.kx + pk.back; const v = Math.cos(t * L.sway * 1.6) * .9 * L.sway * 1.6; // (it side-steps while it moves quickly - the other way in the mirror - and is ready, knees bent, as it turns)
       if (Math.abs(v) > .62 && pk.abe.now !== 'side') { pk.abe.group.scale.x = Math.sign(v); pkAbePlay('side'); } else if (Math.abs(v) < .42 && pk.abe.now !== 'klar') pkAbePlay('klar', 0, false, .3); if (pk.abe.now === 'side') pk.abe.act.side.timeScale = Math.min(1.3, Math.abs(v) / .9); }
     else { kp.position.x = pk.kx; kp.position.y = Math.abs(Math.sin(t * L.sway * 3.2)) * .05; pk.kHead.rotation.z = Math.sin(t * 2) * .1; } }
   if (pk.phase === 'kick') { const a = glbActions[pkKick()], k = kicks[pkKick()];
     if (a.time >= k.contact) { pk.phase = 'fly'; pk.t = 0; pk.from.copy(b.position); sfx('swish');
       // (the bear's guess: the right way, as far as it reaches - or the wrong way)
-      const right = Math.random() < L.guess; pk.dive = right ? Math.max(pk.kx - L.reach, Math.min(pk.kx + L.reach, pk.aim.x)) : pk.kx + (pk.aim.x > pk.kx ? -1 : 1) * L.reach * .8;
+      const right = !pk.slags && !pk.snydt && Math.random() < L.guess; pk.dive = right ? Math.max(pk.kx - L.reach, Math.min(pk.kx + L.reach, pk.aim.x)) : pk.kx + (pk.aim.x > pk.kx ? -1 : 1) * L.reach * .8;
       pk.dive = Math.max(-PK.halfW + .4, Math.min(PK.halfW - .4, pk.dive)); pk.saved = Math.abs(pk.aim.x - pk.dive) < .5 && pk.aim.y < 1.5; pk.diveFrom = kp.position.x;
       // (the monkey: a ball near it caught high, low or at the chest - it jumps for a high one - further off it dives)
       // (a wrong guess only sends it the wrong way when the ball is far off - the user, 04-11-2026: it jumped away from balls
@@ -9915,24 +10008,25 @@ function pkTick(dt) { const t = performance.now() / 1000, L = pkLevel(), kp = pk
       if (pk.abe) { pk.abe.group.scale.x = 1; const dx = pk.aim.x - pk.diveFrom, toBall = Math.sign(dx) || 1, near = Math.abs(dx) <= L.reach + .3; const dive = (dir, at) => { pkAbePlay(dir > 0 ? 'dyk-h' : 'dyk-v', at, true); };
         if (!right && near) { pk.saved = false; if (Math.abs(dx) < .45) { pk.dive = pk.diveFrom; if (pk.aim.y < 1) pkAbePlay('grib-hoej', .28, true); else pkAbePlay('grib-lav', .22, true); } else { const short = pk.aim.x - toBall * 1.35; pk.dive = toBall > 0 ? Math.max(pk.diveFrom, short) : Math.min(pk.diveFrom, short); dive(toBall, .22); } }
         else if (Math.abs(pk.dive - pk.diveFrom) < .35) { if (right) pk.saved = true; const [id, at] = pk.aim.y > 1.15 ? ['grib-hoej', .28] : pk.aim.y < .55 ? ['grib-lav', .22] : ['grib-midt', .05]; pkAbePlay(id, at, true); }
-        else { const dir = Math.sign(pk.dive - pk.diveFrom), to = pk.dive - dir * .8; dive(dir, .42); pk.dive = dir > 0 ? Math.max(pk.diveFrom, to) : Math.min(pk.diveFrom, to); } } } }
-  if (pk.phase === 'fly') { pk.t += dt; const s = Math.min(1, pk.t / PK.fly), end = pk.saved ? .82 : 1;
+        else { const dir = Math.sign(pk.dive - pk.diveFrom), to = pk.dive - dir * .8; dive(dir, .42); pk.dive = dir > 0 ? Math.max(pk.diveFrom, to) : Math.min(pk.diveFrom, to); } }
+      if (pk.slags || pk.snydt) pk.saved = false; } } // (the beach ball, the giant ball, and a monkey busy fooling about: always a goal)
+  if (pk.phase === 'fly') { pk.t += dt; const s = Math.min(1, pk.t / pk.fly), end = pk.saved ? .82 : 1;
     // (the ball on its way - a little arc, spinning; the bear diving to its side, tipping over)
-    const u = Math.min(s, end); b.position.lerpVectors(pk.from, pk.aim, u); b.position.y += Math.sin(Math.PI * u) * .35; b.rotation.x -= dt * 16;
+    const u = Math.min(s, end); b.position.lerpVectors(pk.from, pk.aim, u); b.position.y += Math.sin(Math.PI * u) * pk.bue; b.rotation.x -= dt * 16;
     const d = Math.min(1, s * 1.4); kp.position.x = pk.diveFrom + (pk.dive - pk.diveFrom) * d; if (!pk.abe) { kp.position.y = Math.sin(Math.PI * Math.min(1, d)) * .25; kp.rotation.z = -Math.sign(pk.dive - pk.diveFrom || 1) * 1.1 * d; }
     // (a ball it saves goes into the gloves - it stopped in the air beside them - which come to it and close)
     if (pk.abe && pk.saved) { const k = Math.max(0, Math.min(1, (u - .4) / (end - .4))); b.position.lerp(abeMid(pk.abe, abeC), k * k * (3 - 2 * k)); pk.abe.hold = k * k; pkAbeHands(pk.abe, b.position, pk.abe.hold); pkAbeGrip(pk.abe, dt, k > .7 ? 1 : 0); }
     if (s >= end) { pk.phase = 'after'; pk.t = 0;
-      if (pk.saved) sfx('bonk');
-      else { sfx('boing'); sfx('ding', .1); addStars(1); celebrate(); runAnim(GAME.cheer); } } }
+      if (pk.saved) { sfx('bonk'); pkFolk('aah'); }
+      else { sfx('boing'); sfx('ding', .1); addStars(1); pkRamt(); celebrate(); runAnim(GAME.cheer); pkFolk('jubel'); pkMaal(); } } }
   if (pk.abe && pk.saved && (pk.phase === 'after' || pk.phase === 'return')) pkAbeSaved(dt, b);
   else if (pk.phase === 'after') { pk.t += dt;
     // (a goal: when it has landed, the monkey stands bent over with its hands on its knees and is sorry - the user, 04-11-2026)
     if (pk.abe && !pk.saved && pk.abe.now !== 'aergre' && pk.t > .75) pkAbePlay('aergre', .95, true, .45);
     // (saved: the ball drops in front of the bear and rolls a little; goal: the net bulges back and settles)
     if (pk.saved) { b.position.y = Math.max(kick.r, b.position.y - dt * 2.5); b.position.z = Math.min(PK.goalZ + 1.2, b.position.z + dt * 1.2); b.rotation.x += dt * 5; }
-    else { pk.netBack.position.z = -1 - .35 * Math.exp(-pk.t * 3) * Math.abs(Math.cos(pk.t * 8)); b.position.z = Math.max(PK.goalZ - .85, b.position.z - dt * 1.5); b.position.y = Math.max(kick.r, b.position.y - dt * 2); }
-    if (pk.t > (pk.abe ? 2.9 : 2.4)) { runAnim('staa'); pkReady(); } }
+    else { pk.netBack.position.z = -1 - .35 * Math.exp(-pk.t * 3) * Math.abs(Math.cos(pk.t * 8)); b.position.z = Math.max(PK.goalZ - .85, b.position.z - dt * 1.5); b.position.y = Math.max(pk.r0, b.position.y - dt * 2); }
+    if (pk.t > (pk.abe ? 2.9 : 2.4)) { if (!pk.saved && pk.maal >= 5) pkFest(); else { runAnim('staa'); pkReady(); pkNyt(); } } }
   // (the arms go with the kick and the eyes follow the ball up to the goal - the user, 04-11-2026)
   if (pk.phase === 'kick' || pk.phase === 'fly' || (pk.phase === 'after' && pk.saved && pk.t < 1)) { const a = glbActions[pkKick()], k = kicks[pkKick()]; if (a?.isRunning() && k) { const after = a.time - k.contact; kickArms(a.time + .4, k.contact + .4, k.side); const w = Math.max(0, Math.min(1, 1 - (after - 1) / .4)); lookAtBall(b, .85 * w);
     // (head up once it has kicked, to follow the ball - it is seen from behind, so it takes a clear lift - the user, 04-11-2026)
@@ -11843,7 +11937,7 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; let patY = 0; try { patY = patTick(dt); } catch (e) { console.error(e); } glb && (glb.rotation.y = spinAngle + patY);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } try { malTick(dt); } catch (e) { console.error(e); } try { roomLife(dt); } catch (e) { console.error(e); } try { patArm(); } catch (e) { console.error(e); } try { legTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { wayTick(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } if (!game.on && inRoom()) disc.visible = false; bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.enableRotate = game.on || !inRoom(); { const flat = !game.on && !closeUp && !goal; controls.minPolarAngle = flat ? 1.2 : .5; controls.maxPolarAngle = flat ? 1.62 : 1.75; } controls.update(); qualTick(dt); if (moment.want) try { momentSnap(); } catch (e) { moment.want = false; console.error(e); } if (pose.want.length) poseTick(); rugShow(dt); renderer.render(scene, camera); rug.g.visible = false; takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.29.0 (c7c7fac)</div>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.29.0 (11ad72c)</div>
 <!-- Kun paa testsiden (Jan 25-12-2026): henter den nyeste udgave uden at slette figurerne. Saettes ind af opdater-bygogspil.ps1 -Test -->
 <style>
 #testNy { position: fixed; bottom: calc(18px + env(safe-area-inset-bottom)); right: calc(4px + env(safe-area-inset-right)); z-index: 999; background: #E8384F; color: #fff; border: 0; border-radius: 12px; min-height: 40px; padding: 8px 14px; font: 700 14px system-ui, sans-serif; opacity: .9; }
