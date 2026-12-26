@@ -777,6 +777,11 @@
   .quest[hidden] { display: none; }
   .quest .q-shell { opacity: .3; filter: grayscale(1); transition: opacity .3s, transform .3s; }
   .quest .q-shell.got { opacity: 1; filter: none; transform: scale(1.15); }
+  .quest .q-sted { position: relative; width: 44px; height: 44px; border-radius: 12px; border: 3px solid transparent; opacity: .45; }
+  .quest .q-sted img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .quest .q-sted.nu { opacity: 1; border-color: #FFC233; background: #FFF4D6; }
+  .quest .q-sted.got { opacity: 1; }
+  .quest .q-sted.got::after { content: '🐚'; position: absolute; right: -6px; bottom: -8px; font-size: 20px; }
   .quest .q-chest, .quest .q-arrow { animation: questPulse 1s ease-in-out infinite alternate; }
   @keyframes questPulse { to { transform: scale(1.2); } }
   .game-x { pointer-events: auto; width: 46px; height: 46px; border-radius: 50%; border: 3px solid #FFFFFF; background: #F0465A; color: #FFFFFF; font: 900 22px/1 system-ui, sans-serif; cursor: pointer; box-shadow: 0 2px 10px rgba(58, 46, 92, .2); }
@@ -8625,8 +8630,14 @@ function scoreGain(n) { try { jarGain(n); } catch (e) {} score.total += n; if (!
 // to six, by the level. Each one found: a ding and a star. All found: the chest's lock falls off; walk to it, it opens,
 // gold flies out with the confetti - five stars - and new shells lie about. All made by the page; the walk is the calm
 // run until a walking movement from Mixamo is there (figur-gaa.json)
-const ISLAND = { r: 6.5, grass: 4.4, speed: 1.7, shells: { 'niveau-meget-let': 2, 'niveau-let': 3, 'niveau-mellem': 4, 'niveau-svaer': 5, 'niveau-meget-svaer': 6 } };
+const ISLAND = { r: 6.5, grass: 4.4, speed: 1.7, run: 3,
+  // (each level its own kind of hunt, not only more shells - Jan 26-12-2026: the levels were the same but for the number.
+  // vis: the shells lie there and the parrot flies to the next one; spor: follow the footprints; grav: dig where the sand
+  // bubbles; krabbe: two of the shells run about on crabs; kort: a map in pictures, from place to place. hjaelp: the
+  // seconds without a find before the parrot comes and shows the way)
+  jagt: { 'niveau-meget-let': { slags: 'vis', antal: 3, hjaelp: 0 }, 'niveau-let': { slags: 'spor', antal: 3, hjaelp: 12 }, 'niveau-mellem': { slags: 'grav', antal: 3, hjaelp: 14 }, 'niveau-svaer': { slags: 'krabbe', antal: 4, hjaelp: 18 }, 'niveau-meget-svaer': { slags: 'kort', antal: 4, hjaelp: 22 } } };
 const il = { world: null, rig: null, target: null, walking: false, shells: [], chest: null, open: 0, parrot: null, found: 0, need: 3, blocks: [], cam: new THREE.Vector3(), look: new THREE.Vector3(), camNow: new THREE.Vector3(), lookNow: new THREE.Vector3(), walk: null };
+const ilKind = k => { il.blocks.at(-1).kind = k; };
 const ilM = (c, r = .8, e) => new THREE.MeshStandardMaterial({ color: c, roughness: r, ...(e ? { emissive: new THREE.Color(e), emissiveIntensity: .4 } : {}) });
 function ilMesh(geo, mat, x, y, z, parent, shadow = true) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = shadow; m.receiveShadow = true; parent.add(m); return m; }
 // (a model from Meshy put into a group in place of the simple thing built there - the user, 14-11-2026: the island's
@@ -8634,9 +8645,45 @@ function ilMesh(geo, mat, x, y, z, parent, shadow = true) { const m = new THREE.
 // picture, standing on the group's floor, so tall (by 'h') or so wide (by 'w'); what stood in the group is put away once
 // it is there, and stays if it cannot be fetched)
 function propInto(g, url, size, turn = 0, hide = [...g.children], by = 'h') { const cache = propInto.cache ??= {};
-  (cache[url] ??= readProp(url).then(({ geo, map }) => { geo.computeBoundingBox(); const b = geo.boundingBox, d = b.getSize(new THREE.Vector3()); geo.translate(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2);
+  (cache[url] ??= (url.startsWith('dyr-') ? ovrStill(url) : readProp(url)).then(({ geo, map }) => { geo.computeBoundingBox(); const b = geo.boundingBox, d = b.getSize(new THREE.Vector3()); geo.translate(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2);
     return { geo, mat: new THREE.MeshStandardMaterial({ map, roughness: .7, metalness: 0 }), d }; }).catch(e => { delete cache[url]; throw e; }))
     .then(({ geo, mat, d }) => { const m = new THREE.Mesh(geo, mat); m.scale.setScalar(size / (by === 'h' ? d.y : Math.max(d.x, d.z))); m.rotation.y = turn; m.castShadow = true; m.receiveShadow = true; g.add(m); for (const o of hide) o.visible = false; }).catch(() => {}); return g; }
+// ---- Overraskelser: the small surprises shared by the games (Jan 26-12-2026: the games grew dull, the same every time) ----
+// Each one is a group with a little function that moves it, taken away when the function says false. Which one comes is drawn
+// from a bag, so all have been seen before one comes again. A »bøh« is always told first by a shake, nobody is frightened,
+// and nothing is ever lost by not seeing one
+const ovr = { list: [], bag: {} };
+// (an animal of ours as a figure standing still: its skinned mesh without the bones - for popping up out of a barrel)
+async function ovrStill(url) { const { mesh } = await readGlb(url, url.replace('.glb', '.jpg')); return { geo: mesh.geometry, map: mesh.material.map }; }
+function ovrAdd(parent, tick, end) { const g = new THREE.Group(), o = { g, t: 0, tick, end }; parent.add(g); ovr.list.push(o); return o; }
+function ovrEnd(o) { const i = ovr.list.indexOf(o); if (i < 0) return; ovr.list.splice(i, 1); o.g.removeFromParent(); o.end?.(); }
+function ovrTick(dt) { for (const o of ovr.list.slice()) { o.t += dt; if (o.tick(o.g, o.t, dt, o) === false) ovrEnd(o); } }
+function ovrClear() { while (ovr.list.length) ovrEnd(ovr.list[0]); }
+function ovrPick(name, all) { const b = ovr.bag[name] ??= { left: [], last: null }; b.left = b.left.filter(x => all.includes(x));
+  if (!b.left.length) { b.left = all.slice(); for (let i = b.left.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [b.left[i], b.left[k]] = [b.left[k], b.left[i]]; } if (b.left.length > 1 && b.left.at(-1) === b.last) b.left.unshift(b.left.pop()); }
+  return b.last = b.left.pop(); }
+const ovrUp = k => { k = Math.min(1, Math.max(0, k)); return 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2; }, ovrSoft = k => { k = Math.min(1, Math.max(0, k)); return k * k * (3 - 2 * k); };
+// (the animals: model, how tall)
+const OVR_DYR = { kanin: ['dyr-kanin.glb', .62], and: ['dyr-and.glb', .5], kat: ['dyr-kat.glb', .56], hund: ['dyr-hund.glb', .6], krabbe: ['strand-krabbe.glb', .32], egern: ['sne-egern.glb', .5], abe: ['oe-abe.glb', .62] };
+function ovrDyr(g, kind) { const [url, h] = OVR_DYR[kind]; propInto(g, url, h, 0, []); return h; }
+// (popping up: a shake of the place first, then up with a spring, two small hops and a wave from side to side, down again.
+// front: out through the front instead - the house's door)
+function ovrPop(parent, kind, x, y, z, { say = true, front = 0, wait = .4, hold = 1.7, big = 1, end } = {}) { let up = false;
+  const o = ovrAdd(parent, (g, t) => { t -= wait; g.visible = t > 0; if (t <= 0) return; if (!up) { up = true; sfx('boing'); if (say) ovrBoeh(); }
+    const a = ovrUp(t / .3), out = ovrSoft((t - hold) / .35), k = a * (1 - out), hop = t > .35 && t < 1.35 ? Math.abs(Math.sin((t - .35) * Math.PI * 2)) * .14 : 0;
+    g.position.set(x, y - (front ? 0 : h * 1.05 * (1 - k)) + hop, z + front * k); g.scale.set(Math.max(.01, .6 + .4 * k), Math.max(.01, .6 + .4 * k), Math.max(.01, .6 + .4 * k)); g.scale.multiplyScalar(big * (front ? Math.max(.01, k) : 1)); g.rotation.z = Math.sin(t * 9) * .1 * (1 - out); return t < hold + .35; }, end);
+  const h = ovrDyr(o.g, kind) * big; o.g.visible = false; return o; }
+function ovrBoeh() { kidSay(T('Bøh!', 'Boo!'), ['boeh']); }
+// (droplets, sand or leaves thrown up: a handful of small balls or leaves falling down again)
+const ovrGeo = {}, ovrMat = {};
+function ovrSpray(parent, x, y, z, col, n = 12, power = 2.4, leaf = false) { const geo = ovrGeo[leaf] ??= leaf ? new THREE.CircleGeometry(.075, 5) : new THREE.SphereGeometry(.05, 8, 6), mat = ovrMat[col + leaf] ??= new THREE.MeshStandardMaterial({ color: col, roughness: .6, side: THREE.DoubleSide });
+  const o = ovrAdd(parent, (g, t, dt) => { for (const m of g.children) { const v = m.userData.v; v.y -= (leaf ? 4 : 9) * dt; if (leaf) v.multiplyScalar(1 - dt * 1.6); m.position.addScaledVector(v, dt); m.rotation.x += dt * m.userData.w; m.rotation.y += dt * m.userData.w; if (m.position.y < .03) { m.position.y = .03; v.set(0, 0, 0); m.userData.w = 0; } m.scale.setScalar(Math.max(.01, Math.min(1, (1.7 - t) * 2))); } return t < 1.7; });
+  o.g.position.set(x, 0, z); for (let k = 0; k < n; k++) { const m = new THREE.Mesh(geo, mat), a = Math.random() * 6.3; m.position.set(Math.cos(a) * .12, y, Math.sin(a) * .12); m.userData = { v: new THREE.Vector3(Math.cos(a) * power * .4 * Math.random(), power * (.6 + Math.random() * .6), Math.sin(a) * power * .4 * Math.random()), w: leaf ? 5 : 0 }; o.g.add(m); } return o; }
+// (footprints along a way, coming one after the other; they stay until taken away)
+function ovrPrints(parent, pts, speed = 9) { const geo = ovrGeo.fod ??= new THREE.CircleGeometry(.075, 12), mat = ovrMat.fod ??= new THREE.MeshBasicMaterial({ color: '#7A4F2A', transparent: true, opacity: .62, depthWrite: false }), all = []; let side = 1, rest = .2;
+  const o = ovrAdd(parent, (g, t) => { all.forEach((m, i) => { m.visible = t * speed > i; }); });
+  for (let i = 1; i < pts.length; i++) { const [ax, az] = pts[i - 1], [bx, bz] = pts[i], L = Math.hypot(bx - ax, bz - az), a = Math.atan2(bx - ax, bz - az); let d = rest; for (; d < L; d += .36) { const m = new THREE.Mesh(geo, mat); m.rotation.order = 'YXZ'; m.rotation.set(-Math.PI / 2, a, 0); m.scale.set(.75, 1.5, 1); side = -side; m.position.set(ax + (bx - ax) * d / L + Math.cos(a) * .1 * side, .035, az + (bz - az) * d / L - Math.sin(a) * .1 * side); m.visible = false; o.g.add(m); all.push(m); } rest = d - L; }
+  return o; }
 function islandBuild() { if (il.world) return; const w = il.world = new THREE.Group(); il.bushes = [];
   // (the sea round about, the sandy island with a pale rim where the waves are, the grass on top)
   const sea = ilMesh(new THREE.CircleGeometry(60, 64), ilM('#3BB7E8', .3), 0, -.12, 0, w, false); sea.rotation.x = -Math.PI / 2; il.sea = sea;
@@ -8649,16 +8696,16 @@ function islandBuild() { if (il.world) return; const w = il.world = new THREE.Gr
     const top = new THREE.Group(); top.position.set(.43, h, 0); p.add(top);
     for (let k = 0; k < 7; k++) { const g = new THREE.Group(); g.rotation.y = k / 7 * Math.PI * 2; top.add(g); const leaf = ilMesh(new THREE.ConeGeometry(.22, 1.6, 6), ilM('#3E9A3A', .7), .7, -.1, 0, g); leaf.scale.set(1, 1, .25); leaf.rotation.z = -1.9; }
     for (let k = 0; k < 3; k++) ilMesh(new THREE.SphereGeometry(.11, 12, 10), ilM('#7A4A22', .6), Math.cos(k * 2.1) * .12, -.12, Math.sin(k * 2.1) * .12, top);
-    propInto(p, 'oe-palme.glb', h * .9); il.blocks.push([x, z, .4, p]); };
+    propInto(p, 'oe-palme.glb', h * .9); il.blocks.push([x, z, .4, p]); ilKind('palme'); };
   palm(-2.8, -2.4, 3.4, .3); palm(3, -3.2, 3.8, 2); palm(-4.4, 2, 3, 4); palm(3.8, 2.6, 3.2, 1); palm(.4, -5, 3.6, 5);
-  for (const [x, z, s] of [[-5.2, -2, .5], [5.4, -.5, .4], [1.8, 5.2, .55], [-2.2, 5, .35], [-4.6, 3.4, .3]]) { const rg = new THREE.Group(); rg.position.set(x, 0, z); rg.rotation.y = x * 2; w.add(rg); const r = ilMesh(new THREE.DodecahedronGeometry(s, 0), ilM('#9A97A8', .9), 0, s * .5, 0, rg); r.scale.y = .7; r.rotation.set(x, z, 0); propInto(rg, 'oe-sten.glb', s * 2.6, 0, undefined, 'w'); il.blocks.push([x, z, s + .25, rg]); }
+  for (const [x, z, s] of [[-5.2, -2, .5], [5.4, -.5, .4], [1.8, 5.2, .55], [-2.2, 5, .35], [-4.6, 3.4, .3]]) { const rg = new THREE.Group(); rg.position.set(x, 0, z); rg.rotation.y = x * 2; w.add(rg); const r = ilMesh(new THREE.DodecahedronGeometry(s, 0), ilM('#9A97A8', .9), 0, s * .5, 0, rg); r.scale.y = .7; r.rotation.set(x, z, 0); propInto(rg, 'oe-sten.glb', s * 2.6, 0, undefined, 'w'); il.blocks.push([x, z, s + .25, rg]); ilKind('sten'); }
   // (shells and a starfish here and there on the sand, only to look at - and gone round like a rock: the figure walked
   // through the pink snail shells on the beach, Jan 13-12-2026; measured by ilFit as the palms are)
-  for (const [x, z, t] of [[-5.6, .6, 1], [4.9, 3.4, 3], [-.4, 5.8, 5], [5.7, -2.6, 2]]) { const mg = new THREE.Group(); mg.position.set(x, 0, z); mg.rotation.y = t; w.add(mg); propInto(mg, 'oe-musling.glb', .8, 0, [], 'w'); il.blocks.push([x, z, .5, mg]); }
-  for (const [x, z] of [[-1.6, -3.6], [4.2, .6], [-3.6, -.3], [1.5, 3.2]]) { const bg = new THREE.Group(); bg.position.set(x, 0, z); bg.rotation.y = x; w.add(bg); il.bushes.push(bg); ilMesh(new THREE.SphereGeometry(.55, 16, 12), ilM('#4FAE45', .85), 0, .35, 0, bg).scale.y = .75; il.blocks.push([x, z, .7, bg]);
+  for (const [x, z, t] of [[-5.6, .6, 1], [4.9, 3.4, 3], [-.4, 5.8, 5], [5.7, -2.6, 2]]) { const mg = new THREE.Group(); mg.position.set(x, 0, z); mg.rotation.y = t; w.add(mg); propInto(mg, 'oe-musling.glb', .8, 0, [], 'w'); il.blocks.push([x, z, .5, mg]); ilKind('snegl'); }
+  for (const [x, z] of [[-1.6, -3.6], [4.2, .6], [-3.6, -.3], [1.5, 3.2]]) { const bg = new THREE.Group(); bg.position.set(x, 0, z); bg.rotation.y = x; w.add(bg); il.bushes.push(bg); ilMesh(new THREE.SphereGeometry(.55, 16, 12), ilM('#4FAE45', .85), 0, .35, 0, bg).scale.y = .75; il.blocks.push([x, z, .7, bg]); ilKind('busk');
     for (let k = 0; k < 4; k++) ilMesh(new THREE.SphereGeometry(.07, 8, 6), ilM('#E8384F', .4), Math.cos(k * 1.7) * .45, .5 + (k % 2) * .12, Math.sin(k * 1.7) * .45, bg, false); propInto(bg, 'oe-busk.glb', 1.45, 0, undefined, 'w'); }
   // (the parrot on a stump by the middle: red, wings blue and yellow, a bobbing head)
-  { const sg = new THREE.Group(); sg.position.set(-1.4, 0, -1.2); w.add(sg); ilMesh(new THREE.CylinderGeometry(.28, .34, .55, 14), ilM('#8A5A2E'), 0, .27, 0, sg); propInto(sg, 'oe-stub.glb', .58); il.blocks.push([-1.4, -1.2, .6, sg]); } il.blocks.push([2.4, -1.6, .75]); const pr = il.parrot = new THREE.Group(); pr.position.set(-1.4, .55, -1.2); w.add(pr);
+  { const sg = new THREE.Group(); sg.position.set(-1.4, 0, -1.2); w.add(sg); ilMesh(new THREE.CylinderGeometry(.28, .34, .55, 14), ilM('#8A5A2E'), 0, .27, 0, sg); propInto(sg, 'oe-stub.glb', .58); il.blocks.push([-1.4, -1.2, .6, sg]); ilKind('stub'); } il.blocks.push([2.4, -1.6, .75]); const pr = il.parrot = new THREE.Group(); pr.position.set(-1.4, .55, -1.2); w.add(pr);
   ilMesh(new THREE.SphereGeometry(.17, 16, 12), ilM('#E8384F', .5), 0, .2, 0, pr).scale.set(1, 1.35, 1);
   il.parrotHead = ilMesh(new THREE.SphereGeometry(.12, 16, 12), ilM('#E8384F', .5), 0, .47, .03, pr);
   ilMesh(new THREE.ConeGeometry(.04, .11, 10), ilM('#FFC233', .4), 0, -.02, .13, il.parrotHead).rotation.x = Math.PI / 2 + .5;
@@ -8695,15 +8742,40 @@ function shell() { const g = new THREE.Group();
   for (const a of shellRibs) { const rib = ilMesh(new THREE.BoxGeometry(.012, .19, .01), ilM('#FFC9DD', .4, '#80506A'), Math.sin(a) * .1, -.1 + Math.cos(a) * .1, .045, body, false); rib.rotation.z = -a; }
   for (const s of [-1, 1]) ilMesh(new THREE.BoxGeometry(.06, .04, .03), ilM('#FF8FB8', .4, '#A0304F'), s * .04, -.1, .015, body, false);
   const ring = ilMesh(new THREE.RingGeometry(.22, .3, 24), new THREE.MeshBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: .75 }), 0, .02, 0, g, false); ring.rotation.x = -Math.PI / 2; g.userData.ring = ring; g.scale.setScalar(1.6); il.world.add(g); return g; }
-// (shells laid out where the figure can walk: on the island, not too near the middle nor each other)
-function islandShells() { ilFit(); for (const s of il.shells) il.world.remove(s); il.shells = []; il.found = 0; il.need = ISLAND.shells[game.level] || 3;
-  for (let k = 0; k < il.need; k++) { let x, z, tries = 0; do { const a = Math.random() * Math.PI * 2, d = 2 + Math.random() * (ISLAND.r - 2.8); x = Math.cos(a) * d; z = Math.sin(a) * d; tries++; }
-    while (tries < 60 && (il.shells.some(s => Math.hypot(s.position.x - x, s.position.z - z) < 1.8) || il.blocks.some(([bx, bz, br]) => Math.hypot(x - bx, z - bz) < br + .5) || Math.hypot(x - il.rig.position.x, z - il.rig.position.z) < 1.5));
-    const s = shell(); s.position.set(x, 0, z); s.userData.t = Math.random() * 6; il.shells.push(s); }
-  il.open = 0; il.lid.rotation.x = 0; il.lock.visible = true; il.glow.visible = false; for (const c of il.gold) c.visible = false; showQuest(); }
+// (a free place on the island: not in anything, not too near the middle nor what is there already)
+function ilSpot(far = 1.8, taken = []) { let x, z, tries = 0; do { const a = Math.random() * Math.PI * 2, d = 1.6 + Math.random() * (ISLAND.r - 2.5); x = Math.cos(a) * d; z = Math.sin(a) * d; tries++; }
+  while (tries < 90 && (taken.some(q => Math.hypot(q[0] - x, q[1] - z) < far) || il.blocks.some(([bx, bz, br]) => Math.hypot(x - bx, z - bz) < br + .5) || Math.hypot(x - il.rig.position.x, z - il.rig.position.z) < 1.5));
+  return [x, z]; }
+const ilJagt = () => ISLAND.jagt[game.level] || ISLAND.jagt['niveau-let'];
+// (a heap of wet sand with bubbles coming up: dig here)
+function ilHeap() { const g = new THREE.Group(); ilMesh(new THREE.SphereGeometry(.34, 18, 10), ilM('#D9B06B', 1), 0, 0, 0, g).scale.y = .4; const b = g.userData.bob = []; for (let k = 0; k < 4; k++) b.push(ilMesh(new THREE.SphereGeometry(.06, 10, 8), ilM('#FFF3D6', .3), 0, .1, 0, g, false)); il.world.add(g); return g; }
+// (what is to be found laid out, by the level's kind of hunt)
+function islandShells() { ilFit(); for (const s of il.shells) il.world.remove(s); il.shells = []; ilSporVaek(); il.found = 0; const J = ilJagt(); il.need = J.antal; il.jagt = J.slags; il.quiet = 0; il.sur = 5; il.help = false; const taken = [];
+  const put = (g, x, z, d = {}) => { g.position.set(x, 0, z); Object.assign(g.userData, { t: Math.random() * 6, up: 1 }, d); taken.push([x, z]); il.shells.push(g); return g; };
+  if (J.slags === 'kort') { let last = '', kinds = ['palme', 'sten', 'busk', 'snegl', 'stub'].sort(() => Math.random() - .5); for (let k = 0; k < J.antal; k++) { last = kinds[k]; const g = new THREE.Group(); il.world.add(g); put(g, 0, 0, { sted: last }); } }
+  else if (J.slags === 'grav') { const ting = ['skal', 'skal', 'skal', 'krabbe', 'and'].sort(() => Math.random() - .5); for (const i of ting) put(ilHeap(), ...ilSpot(1.8, taken), { hul: i }); }
+  else for (let k = 0; k < J.antal; k++) { const s = put(shell(), ...ilSpot(J.slags === 'spor' ? 2.6 : 1.8, taken)); if (J.slags === 'spor') { s.visible = false; s.userData.gemt = true; } if (J.slags === 'krabbe' && k > 1) ilKrabbe(s); }
+  il.open = 0; il.lid.rotation.x = 0; il.lock.visible = true; il.glow.visible = false; for (const c of il.gold) c.visible = false; ilNext(); showQuest(); }
+// (the next thing to find: the nearest, or the next on the map)
+const ilLeft = () => il.shells.filter(s => !s.userData.taget && (!s.userData.hul || s.userData.hul === 'skal'));
+function ilNaer(s) { const p = il.rig.position; return Math.hypot(s.position.x - p.x, s.position.z - p.z); }
+function ilNext() { const p = il.rig.position, left = ilLeft(); il.quiet = 0; il.help = false; il.maal = null; if (!left.length || il.found >= il.need) return;
+  il.maal = il.jagt === 'kort' ? left[0] : left.slice().sort((a, b) => ilNaer(a) - ilNaer(b))[0];
+  if (il.jagt === 'kort') { const b = il.blocks.filter(b => b.kind === il.maal.userData.sted).sort((a, c) => Math.hypot(a[0] - p.x, a[1] - p.z) - Math.hypot(c[0] - p.x, c[1] - p.z))[0]; il.maal.position.set(b[0], 0, b[1]); }
+  if (il.jagt === 'spor') { ilSporVaek(); const s = il.maal.position, way = [[p.x, p.z], ...ilPath(p.x, p.z, s.x, s.z)]; il.spor = ovrPrints(il.world, way); } }
+function ilSporVaek() { if (il.spor) ovrEnd(il.spor); il.spor = null; }
+// (a crab running off with a shell on its back: it keeps away from the figure, but stops for breath now and then and is
+// slower the longer it is chased, so everyone catches it)
+function ilKrabbe(s) { const c = new THREE.Group(); propInto(c, 'strand-krabbe.glb', .34, 0, []); s.add(c); c.scale.setScalar(1 / 1.6); s.userData.krabbe = { v: Math.random() * 6, træt: 0, puste: 0 }; for (const m of s.children) if (m !== c && m !== s.userData.ring) m.position.y += .2; }
+function ilKrabbeTick(s, dt, t) { const k = s.userData.krabbe, p = il.rig.position, dx = s.position.x - p.x, dz = s.position.z - p.z, d = Math.hypot(dx, dz) || 1, jaget = d < 2.6 && il.walking;
+  if (k.puste > 0) { k.puste -= dt; s.rotation.z = Math.sin(t * 7) * .1; return; } s.rotation.z = 0; if (jaget) { k.træt += dt; if (Math.random() < dt * .45) { k.puste = 1.6; return; } } else k.v += (Math.random() - .5) * dt * 6;
+  const fart = jaget ? Math.max(.5, 2.3 - k.træt * .25) : .5, vx = jaget ? dx / d - dz / d * .7 : Math.cos(k.v), vz = jaget ? dz / d + dx / d * .7 : Math.sin(k.v), l = Math.hypot(vx, vz) || 1; let x = s.position.x + vx / l * fart * dt, z = s.position.z + vz / l * fart * dt;
+  for (const [ox, oz, rr] of il.blocks) { const ex = x - ox, ez = z - oz, e = Math.hypot(ex, ez), r = rr + .15; if (e < r && e > 1e-6) { x = ox + ex / e * r; z = oz + ez / e * r; k.v += dt * 3; } }
+  const e = Math.hypot(x, z), max = ISLAND.r - .7; if (e > max) { x *= max / e; z *= max / e; k.v += dt * 4; } s.position.x = x; s.position.z = z; s.children.at(-1).rotation.y = Math.sin(t * 18) * .12; }
 // (the task in pictures: a shell for each to find, faded until found; then the chest, glowing)
 function showQuest() { const q = document.getElementById('quest'); q.hidden = !game.on || game.mode !== 'island'; if (q.hidden) return;
-  q.innerHTML = il.found < il.need ? '<span class="q-bird">🦜</span>' + Array.from({ length: il.need }, (_, k) => `<span class="q-shell${k < il.found ? ' got' : ''}">🐚</span>`).join('') : '<span class="q-bird">🦜</span><span class="q-chest">🔓</span><span class="q-arrow">✨</span>'; }
+  q.innerHTML = il.jagt === 'kort' && il.found < il.need ? '<span class="q-bird">🗺️</span>' + il.shells.map((s, k) => `<span class="q-sted${k < il.found ? ' got' : k === il.found ? ' nu' : ''}"><img src="ikoner/oe-${s.userData.sted}.png" alt=""></span>`).join('')
+    : il.found < il.need ? '<span class="q-bird">🦜</span>' + Array.from({ length: il.need }, (_, k) => `<span class="q-shell${k < il.found ? ' got' : ''}">🐚</span>`).join('') : '<span class="q-bird">🦜</span><span class="q-chest">🔓</span><span class="q-arrow">✨</span>'; }
 function islandStart() { islandBuild(); scene.add(il.world); holder.add(il.rig); il.rig.position.set(0, 0, 1.5); il.rig.rotation.set(0, 0, 0); il.rig.add(glb);
   Object.assign(il, { face: 0, target: null, walking: false }); game.rotY = 0; il.snap = true; floor.visible = false;
   disc.visible = false; for (const el of [bgNear, bgFar, bgNear2]) el.hidden = true; stage.classList.add('island'); ilShadow(true);
@@ -8711,19 +8783,22 @@ function islandStart() { islandBuild(); scene.add(il.world); holder.add(il.rig);
   { const ss = game.session; loadMove('staa').then(() => { if (game.on && game.session === ss) runAnim('staa'); }); } loadMove('gaa').then(a => { il.walk = a ? 'gaa' : 'loeb-b'; if (!a) loadMove('loeb-b'); });
   // (Mixamo's own, fetched by the user 03-11-2026: bending down for a shell, lifting the lid, looking about when it
   // stands a while - each one left out if it is not there)
-  for (const id of [GAME.cheer, ...Object.values(IL_MOVES)]) loadMove(id); Object.assign(il, { phase: '', idle: 0, burst: false });
+  for (const id of [GAME.cheer, 'loeb-b', ...IL_DANS, ...Object.values(IL_MOVES)]) loadMove(id); Object.assign(il, { phase: '', idle: 0, burst: false, skat: null }); ilPynt(true);
   islandShells(); }
 // (the parts of Mixamo's clips used: Picking Up is down at the ground at about 2 s and stood up with it by about 5.6 s;
 // Opening A Lid reaches down from 1 s, lifts the lid from 3.6 s to 6.6 s, stands by 7.2 s - played a little quicker)
 const IL_MOVES = { pick: 'saml-op', lift: 'aabn-laag', look: 'kig-rundt' };
-const IL_PICK = { from: .3, take: 2.1, done: 5.4, speed: 1.9 }, IL_LIFT = { from: 1, up: [3.6, 6.4], gold: 6, done: 7.2, speed: 1.7 };
+const IL_PICK = { from: .3, take: 2.1, done: 5, speed: 2.6 }, IL_LIFT = { from: 1, up: [3.6, 6.4], gold: 6, done: 7.2, speed: 1.7 };
 function ilPlay(id, from, speed) { const a = glbActions[id]; if (!a) return null; runAnim(id, true); a.time = from; a.timeScale = speed; return a; }
 function ilStand() { il.phase = ''; il.idle = 0; runAnim('staa'); }
 // (where the figure stands to open the chest: just in front of its lock)
 const ilFront = () => new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), il.chest.rotation.y).multiplyScalar(.9).add(il.chest.position);
-function ilFound() { il.found++; addStars(1); sfx('ding'); showQuest(); if (il.found >= il.need) { il.lock.visible = false; il.glow.visible = true; sfx('boing'); } }
-function islandStop() { if (!il.world?.parent) return; scene.remove(il.world); holder.add(glb); holder.remove(il.rig); stage.classList.remove('island'); document.getElementById('quest').hidden = true;
-  const a = glbActions[il.walk]; if (a) a.timeScale = 1; il.target = null; il.walking = false; floor.visible = true; ilShadow(false); setBg(bgNow); }
+function ilFound() { il.found++; addStars(1); sfx('ding'); ilNext(); showQuest(); if (il.found >= il.need) { ilSporVaek(); il.lock.visible = false; il.glow.visible = true; sfx('boing'); } }
+// (something found: the shell - or what lay in the sand - taken up)
+function ilTag(s) { const u = s.userData; if (u.taget) return; u.taget = true; const { x, z } = s.position; if (u.sted) { ovrSpray(il.world, x, .8, z, '#FF8FB8', 10, 2.6); ilFound(); return; }
+  s.visible = false; if (u.hul) { ovrSpray(il.world, x, .1, z, '#E3BE7C', 16, 2.8); if (u.hul !== 'skal') { ovrPop(il.world, u.hul, x, .02, z, { wait: .05, say: false }); if (u.hul === 'and') sfx('rap', .2); addStars(1); return; } } ilFound(); }
+function islandStop() { if (!il.world?.parent) return; ovrClear(); il.spor = il.ven = null; for (const b of il.blocks) if (b.mesh) b.mesh.material.opacity = 1; il.parrot.position.copy(IL_HJEM); if (il.pynt) il.pynt.visible = false; kidHush(); ilBaer('', ''); scene.remove(il.world); holder.add(glb); holder.remove(il.rig); stage.classList.remove('island'); document.getElementById('quest').hidden = true;
+  for (const k of [il.walk, 'loeb-b']) if (glbActions[k]) glbActions[k].timeScale = 1; il.target = null; il.walking = false; floor.visible = true; ilShadow(false); setBg(bgNow); }
 // (on the island the shadows reach wider - palms and the chest beside the figure - back to the figure alone after)
 function ilShadow(on) { const c = key.shadow.camera; if (on) { il.sh0 ??= { left: c.left, right: c.right, top: c.top, bottom: c.bottom, far: c.far }; Object.assign(c, { left: -5, right: 5, top: 5, bottom: -5, far: 20 }); }
   else if (il.sh0) Object.assign(c, il.sh0); c.updateProjectionMatrix(); if (!on) { key.position.set(2.5, 5, 4); key.target.position.set(0, 0, 0); key.target.updateMatrixWorld(); } }
@@ -8731,7 +8806,7 @@ const ilRay = new THREE.Raycaster(), ilAt = new THREE.Vector2(), ilPlane = new T
 function islandTap(e) { const r = renderer.domElement.getBoundingClientRect(); ilAt.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ilRay.setFromCamera(ilAt, camera);
   if (!ilRay.ray.intersectPlane(ilPlane, ilHit)) return; const d = Math.hypot(ilHit.x, ilHit.z), max = ISLAND.r - .5; if (d > max + 1.5) return; // (the sea: nothing)
   // (not while it bends for a shell or opens the chest - that is over in a moment)
-  if (il.phase && il.phase !== 'look') return; if (d > max) ilHit.multiplyScalar(max / d); game.hint = 0; il.idle = 0;
+  if (e.type === 'pointerdown') ilSvar(); if (il.phase && il.phase !== 'look') return; if (d > max) ilHit.multiplyScalar(max / d); game.hint = 0; il.idle = 0;
   // (a finger moved: the way worked out again only when it has gone a bit further)
   if (il.goal && il.target && il.goal.distanceTo(ilHit) < .25) return; ilGo(ilHit);
   if (il.phase) il.phase = ''; ilWalk(); }
@@ -8770,32 +8845,110 @@ function ilPath(sx, sz, gx, gz) { if (ilClear(sx, sz, gx, gz)) return [[gx, gz]]
   const way = []; for (let i = G; i > 0; i = from[i]) way.unshift(pts[i]); return way; }
 function ilGo(to) { ilFit(); const p = il.rig.position, [gx, gz] = ilOut(to.x, to.z); il.goal = to.clone();
   il.path = ilPath(p.x, p.z, gx, gz).map(([x, z]) => new THREE.Vector3(x, 0, z)); il.target = il.path.shift(); }
-function ilWalk() { if (il.walking) return; il.walking = true; const w = il.walk || 'loeb-b'; runAnim(w); if (glbActions[w]) glbActions[w].timeScale = w === 'gaa' ? 1 : .75; }
+// (far to go: it runs; the last bit and short ways it walks - Jan 26-12-2026: it was slow)
+function ilWalk() { const p = il.rig.position; let far = 0, a = p; for (const q of [il.target, ...(il.path || [])]) if (q) { far += a.distanceTo(q); a = q; } const run = far > 1.6 && !!glbActions['loeb-b'], w0 = run ? 'loeb-b' : il.walk || 'loeb-b'; if (il.walking && il.gait === w0) return; il.gait = w0; il.running = run;
+  il.walking = true; const w = w0; runAnim(w); if (glbActions[w]) glbActions[w].timeScale = w === 'gaa' ? 1.15 : run ? 1.05 : .75; }
+// (what is in the chest: something new each time - Jan 26-12-2026: the reward did not match the work and flew past. The first
+// two are the crown and the little monkey, then drawn from the bag. hat, briller: put on until the next treasure, taken off
+// again when the game ends, as a game's gear is (game.wore); ven: comes along on the next hunt)
+const IL_SKATTE = { krone: { part: 'hat', on: 'hat-krone' }, abe: { ven: ['oe-abe.glb', .62] }, oerer: { part: 'hat', on: 'hat-kanin' }, briller: { part: 'glasses', on: 'briller-stjerne' }, dino: { ven: ['ting-dino.glb', .6] }, bamse: { ven: ['ting-bamse.glb', .55] }, enhjoerning: { ven: ['ting-enhjoerning.glb', .7] } };
+const IL_DANS = ['dans-hiphop', 'dans-fjollet', 'ds-kylling', 'ds-twist'];
+// (a treasure to wear on, and off again: the crown in gold - the wardrobe's own colour is back when it comes off)
+function ilBaer(part, name) { const W = game.wore?.now || {}; if (il.baaret && il.baaret !== part) setGarment(il.baaret, W[il.baaret] || ''); if (il.guld) { il.guld = false; recolour('hat', picked.hat || START.hat); } il.baaret = name ? part : '';
+  if (name) { const f = setGarment(part, name); if (part === 'hat') { il.guld = true; Promise.resolve(f).then(() => { if (il.guld) recolour('hat', name === 'hat-krone' ? '#FFC233' : '#FFB3CB'); }).catch(() => {}); } } }
+function ilSkat(dt) { if (!il.burst || il.phase === 'lift' || il.phase === 'goChest') return; const p = il.rig.position, ch = il.chest.position;
+  if (!il.skat) { const pl = playerNow(), n = pl.oe | 0, k = n === 0 ? 'krone' : n === 1 ? 'abe' : ovrPick('skat', Object.keys(IL_SKATTE)), S = IL_SKATTE[k]; il.skat = { k, on: false }; pl.oe = Math.min(99, n + 1); savePlayers(); sfx('cheer');
+    if (il.ven && (S.ven || S.part)) { ovrEnd(il.ven); il.ven = null; }
+    if (S.ven) { const o = il.ven = ovrAdd(il.world, (g, t, d) => ilVenTick(g, t, d)); propInto(o.g, S.ven[0], S.ven[1], 0, []); o.g.position.set(ch.x, .5, ch.z); }
+    // (the hat and the glasses: shown as a shining star out of the chest, and on the figure when it lands)
+    else { const o = ovrAdd(il.world, (g, t) => { const q = Math.min(1, t / 1.1), e = ovrSoft(q); g.position.set(ch.x + (p.x - ch.x) * e, .5 + Math.sin(q * Math.PI) * 1.5 + e * .75, ch.z + (p.z - ch.z) * e); g.rotation.y = t * 6; g.scale.setScalar(.6 + .6 * Math.sin(q * Math.PI)); if (q >= 1) { ilBaer(S.part, S.on); sfx('ding'); ovrSpray(il.world, p.x, 1.25, p.z, '#FFD95A', 14, 2.2); return false; } }); ilMesh(new THREE.OctahedronGeometry(.2), ilM('#FFC233', .2, '#C08A00'), 0, 0, 0, o.g); } }
+  if (il.phase === 'cheer' && il.open > 2.6) { il.phase = 'dans'; const d = ovrPick('dans', IL_DANS); if (glbActions[d]) runAnim(d); ilPynt(false); } }
+// (the friend from the chest: hopping along behind, and up and down beside the figure when it stands)
+function ilVenTick(g, t, dt) { const p = il.rig.position, a = game.rotY ?? 0, side = il.phase === 'dans' || il.phase === 'cheer', tx = p.x + (side ? .85 : -Math.sin(a) * .8 + .25), tz = p.z + (side ? .15 : -Math.cos(a) * .8), dx = tx - g.position.x, dz = tz - g.position.z, d = Math.hypot(dx, dz);
+  if (t < .9) { const k = t / .9; g.position.x = il.chest.position.x + (tx - il.chest.position.x) * k; g.position.z = il.chest.position.z + (tz - il.chest.position.z) * k; g.position.y = .5 * (1 - k) + Math.sin(k * Math.PI) * 1.3; g.rotation.y = k * Math.PI * 2; return; }
+  if (d > .12) { const s = Math.min(d, 3.1 * dt * Math.min(1, d * 1.6)); g.position.x += dx / d * s; g.position.z += dz / d * s; }
+  const moving = d > .25, turn = moving ? Math.atan2(dx, dz) : 0; let w = turn - g.rotation.y; w = Math.atan2(Math.sin(w), Math.cos(w)); g.rotation.y += w * Math.min(1, dt * 8);
+  g.position.y = moving || side ? Math.abs(Math.sin(t * (moving ? 9 : 6))) * (moving ? .16 : .2) : 0; g.rotation.z = side ? Math.sin(t * 6) * .14 : 0; }
+// (each treasure leaves something on the island, in this order; how many is kept with the child. now: only put there)
+const IL_PYNT = [['flag', 1.3, -3.8], ['baal', .2, -3.1], ['strand-parasol.glb', -2.9, 3.6, 1.9], ['strand-sejlbaad.glb', -6.6, -4.6, 2.2], ['strand-liggestol.glb', -1.7, 3.6, .75], ['strand-sandslot.glb', 3.2, 4.2, .8]];
+function ilPynt(now) { if (!il.pynt) { il.pynt = new THREE.Group(); il.world.add(il.pynt); } il.pynt.visible = true; const n = Math.min(IL_PYNT.length, playerNow().oe | 0);
+  // (another child, another island)
+  while (il.pynt.children.length > n) { il.pynt.children.at(-1).removeFromParent(); } il.blocks = il.blocks.filter(b => !(b.pynt >= n)); il.nodes = null;
+  for (let i = il.pynt.children.length; i < n; i++) { const [k, x, z, h] = IL_PYNT[i], g = new THREE.Group(); g.position.set(x, 0, z); il.pynt.add(g);
+    if (k === 'flag') { ilMesh(new THREE.CylinderGeometry(.035, .045, 2.2, 10), ilM('#F4F0E6', .6), 0, 1.1, 0, g); ilMesh(new THREE.SphereGeometry(.07, 12, 10), ilM('#FFC233', .3), 0, 2.22, 0, g); const f = il.flag = ilMesh(new THREE.PlaneGeometry(.9, .55, 10, 1), ilM('#8A4DFF', .8), .48, 1.88, 0, g); f.material.side = THREE.DoubleSide; const st = new THREE.Shape(); for (let q = 0; q < 10; q++) { const a = q / 10 * Math.PI * 2 + Math.PI / 2, rr = q % 2 ? .08 : .18; st[q ? 'lineTo' : 'moveTo'](Math.cos(a) * rr, Math.sin(a) * rr); } for (const sd of [.03, -.03]) ilMesh(new THREE.ShapeGeometry(st), new THREE.MeshBasicMaterial({ color: '#FFD95A', side: THREE.DoubleSide }), 0, 0, sd, f, false); }
+    else if (k === 'baal') { for (let q = 0; q < 7; q++) { const a = q / 7 * Math.PI * 2; ilMesh(new THREE.DodecahedronGeometry(.1, 0), ilM('#9A97A8', .9), Math.cos(a) * .32, .05, Math.sin(a) * .32, g); } for (const a of [.3, 1.4, 2.5]) { const l = ilMesh(new THREE.CylinderGeometry(.05, .05, .5, 8), ilM('#8A5A2E', .9), 0, .09, 0, g); l.rotation.set(Math.PI / 2, 0, a); } il.ild = [['#FF7A2F', .17, .5], ['#FFC233', .11, .34]].map(([c, r2, h2]) => ilMesh(new THREE.ConeGeometry(r2, h2, 10), new THREE.MeshBasicMaterial({ color: c }), 0, .1 + h2 / 2, 0, g, false)); }
+    else propInto(g, k, h, k.includes('sejl') ? .6 : 0, []);
+    if (Math.hypot(x, z) < ISLAND.r) { const b = [x, z, k === 'flag' ? .3 : k === 'strand-sandslot.glb' ? .75 : .5]; b.pynt = i; b.kind = 'pynt'; il.blocks.push(b); }
+    if (!now) { let klang = false; ovrAdd(il.world, (_, t) => { const q = t / .5; g.scale.setScalar(Math.max(.01, ovrUp(q))); if (!klang) { klang = true; sfx('boing'); } return q < 1; }); } } }
+// (what lives there: the parrot showing the way or sitting on its stump, the flag, the fire, and the surprises)
+const IL_HJEM = new THREE.Vector3(-1.4, .55, -1.2), ilTil = new THREE.Vector3(), ilP3 = new THREE.Vector3();
+const ilSeen = (x, y, z, m = .8) => { ilP3.set(x, y, z).project(camera); return Math.abs(ilP3.x) < m && Math.abs(ilP3.y) < m; };
+function ilLiv(dt, t) { const pr = il.parrot, p = il.rig.position, fest = il.phase === 'cheer' || il.phase === 'dans'; ovrTick(dt); il.quiet += dt; const J = ilJagt(); if (!il.phase && il.maal && il.quiet > J.hjaelp) il.help = true;
+  // (the parrot: over the thing to find - at once on the easiest level, else when nothing was found for a while; at the chest
+  // when it may be opened; dancing in the air with the figure; else home)
+  const over = il.runde > 0 ? null : fest ? ilTil.set(p.x - .95, .9, p.z) : il.found >= il.need ? ilTil.set(il.chest.position.x, 1.15, il.chest.position.z) : il.help && il.maal ? ilTil.set(il.maal.position.x, il.maal.userData.sted ? 1.9 : .75, il.maal.position.z) : null;
+  if (il.runde > 0) { il.runde -= dt; const a = t * 3.2; ilTil.set(IL_HJEM.x + Math.cos(a) * 1.3, 1.9, IL_HJEM.z + Math.sin(a) * 1.3); } const to = il.runde > 0 || over ? ilTil : IL_HJEM, d = pr.position.distanceTo(to), away = to !== IL_HJEM || d > .05;
+  if (d > .001) { const flat = Math.hypot(to.x - pr.position.x, to.z - pr.position.z); ilP3.copy(to); if (flat > .5) ilP3.y = Math.max(to.y, 1.5); ilP3.sub(pr.position); const L = ilP3.length(); pr.position.addScaledVector(ilP3, Math.min(1, 4.2 * dt * Math.min(1, .25 + L) / Math.max(L, 1e-6))); }
+  const flap = away ? Math.sin(t * 22) : 0; pr.scale.set(1 + flap * .16, 1 - flap * .06, 1); pr.rotation.z = away ? Math.sin(t * 5) * .16 : 0; pr.rotation.y = away ? 0 : Math.sin(t * .7) * .4; if (away && d < .3) pr.position.y += Math.sin(t * 6) * .006; il.parrotHead.position.y = .47 + Math.abs(Math.sin(t * 2.5)) * .03;
+  if (il.flag?.parent) { const f = il.flag.geometry.attributes.position; for (let i = 0; i < f.count; i++) { const x = f.getX(i) + .45; f.setZ(i, Math.sin(x * 6 - t * 5) * .07 * x); } f.needsUpdate = true; }
+  il.ild?.forEach((m, i) => m.scale.set(1, .85 + .25 * Math.sin(t * (9 + i * 4)), 1));
+  for (const b of il.blocks) if (b.wig > 0) { b.wig = Math.max(0, b.wig - dt); b[3].rotation.z = Math.sin(b.wig * 34) * .06 * Math.min(1, b.wig * 2); } else if (b.cool > 0) b.cool -= dt;
+  // (a palm between the camera and the figure seen through)
+  for (const b of il.blocks) if (b.kind === 'palme') { b.mesh ??= (() => { const m = b[3].children.find(o => o.isMesh && o.material.map); if (m) { m.material = m.material.clone(); m.material.transparent = true; } return m; })(); if (!b.mesh) continue; const dz = b[1] - p.z, foran = Math.abs(b[0] - p.x) < 1.8 && dz > .3 && dz < 5.5, m = b.mesh.material; m.opacity += ((foran ? .3 : 1) - m.opacity) * Math.min(1, dt * 5); }
+  // (a surprise now and then while hunting)
+  if ((!il.phase || il.phase === 'look') && !il.open && (il.sur -= dt) <= 0) { il.sur = ilOvr(ovrPick('oe', ['kokos', 'maage', 'delfin', 'skildpadde', 'flaske', 'boeh'])) ? 8 + Math.random() * 5 : 1.5; } }
+const ilNaermest = (kind, max) => { const p = il.rig.position; return il.blocks.filter(b => b.kind === kind && !(b.cool > 0) && Math.hypot(b[0] - p.x, b[1] - p.z) < max).sort((a, b) => Math.hypot(a[0] - p.x, a[1] - p.z) - Math.hypot(b[0] - p.x, b[1] - p.z))[0]; };
+const ilBox = new THREE.Box3(), ilTop = b => { ilBox.setFromObject(b[3]); return ilBox.max.y; };
+function ilKokos(b) { b.wig = .7; b.cool = 2.5; const y0 = ilTop(b) * .78, a = Math.atan2(il.rig.position.x - b[0], il.rig.position.z - b[1]) + (Math.random() - .5), x = b[0] + Math.sin(a) * .5, z = b[1] + Math.cos(a) * .5; let v = 0, y = y0, ude = 0, slag = 0; sfx('swish');
+  const o = ovrAdd(il.world, (g, t, dt) => { if (t < .35) return; v -= 9.8 * dt; y += v * dt; if (y < .12) { y = .12; if (slag++ < 3) { sfx(slag === 1 ? 'bonk' : 'rap'); } v = Math.abs(v) > 1 ? -v * .45 : 0; } if (slag) ude = Math.min(1.1, ude + dt * .8 * (1.2 - ude)); g.position.set(x + Math.sin(a) * ude, y, z + Math.cos(a) * ude); g.rotation.x = ude * 7; if (t > 5) g.scale.setScalar(Math.max(.01, 1 - (t - 5) * 2)); return t < 5.5; });
+  ilMesh(ovrGeo.kokos ??= new THREE.SphereGeometry(.13, 16, 12), ovrMat.kokos ??= ilM('#7A4A22', .9), 0, 0, 0, o.g); o.g.position.set(x, y0, z); return true; }
+function ilBoeh(b, kind = ovrPick('busk', ['kanin', 'egern', 'kat', 'and'])) { b.wig = .5; b.cool = 4; sfx('swish'); ovrSpray(il.world, b[0], .9, b[1], '#4FAE45', 8, 2.2, true); ovrPop(il.world, kind, b[0], ilTop(b) - .16, b[1]); return true; }
+// (is it hidden behind something standing on the island)
+const ilBagRay = new THREE.Ray(); function ilBag(x, y, z) { ilBagRay.origin.copy(camera.position); ilP3.set(x, y, z); const L = ilP3.distanceTo(camera.position); ilBagRay.direction.copy(ilP3).sub(camera.position).normalize();
+  return il.blocks.some(b => b[3] && b.kind !== 'snegl' && (ilBox.setFromObject(b[3]).expandByScalar(-.45), !ilBox.isEmpty() && ilBagRay.intersectBox(ilBox, ilP3)) && ilP3.distanceTo(camera.position) < L); }
+// (true if it could come: something in the sea is only made where it can be seen)
+function ilOvr(kind) { const p = il.rig.position, sea = (r, y) => { const l = []; for (let k = 0; k < 28; k++) { const a = k / 28 * Math.PI * 2, x = Math.sin(a) * r, z = Math.cos(a) * r; if (ilSeen(x, y, z, .8) && (ilP3.y < .55 || (ilP3.y < .78 && Math.abs(ilP3.x) > .25)) && !ilBag(x, y, z)) l.push([x, z]); } return l[Math.floor(Math.random() * l.length)]; };
+  if (kind === 'kokos') { const b = ilNaermest('palme', 5); return !!b && ilKokos(b); }
+  if (kind === 'boeh') { const b = ilNaermest('busk', 4); return !!b && ilBoeh(b); }
+  if (kind === 'delfin') { const s = sea(8.6, .4); if (!s) return false; const dir = s[0] > 0 ? -1 : 1; let ud = false, ind = false; const o = ovrAdd(il.world, (g, t) => { const k = t / 1.5; if (!ud) { ud = true; sfx('plask'); ovrSpray(il.world, s[0] - dir * 1.5, 0, s[1], '#DFF6FF', 14, 3); } if (k > .88 && !ind) { ind = true; sfx('plask'); ovrSpray(il.world, s[0] + dir * 1.5, 0, s[1], '#DFF6FF', 18, 3.4); } g.position.set(s[0] + dir * (-1.5 + 3 * k), -.9 + 1.8 * Math.sin(k * Math.PI), s[1]); g.rotation.z = Math.atan2(1.8 * Math.PI * Math.cos(k * Math.PI), dir * 3) - Math.PI / 2; return k < 1; }); const i = new THREE.Group(); i.position.y = -.75; o.g.add(i); propInto(i, 'oe-delfin.glb', 1.5, 0, []); return true; }
+  if (kind === 'skildpadde') { const s = sea(ISLAND.r + .1, .1); if (!s) return false; const [x, z] = s, L = Math.hypot(x, z), a = Math.atan2(-x, -z); const o = ovrAdd(il.world, (g, t) => { const k = t < 3 ? ovrSoft(t / 3) : t < 5.2 ? 1 : 1 - ovrSoft((t - 5.2) / 3), r = L + .5 - 1.4 * k; g.position.set(x / L * r, .02, z / L * r); g.rotation.y = a + (t > 3 && t < 5.2 ? Math.sin((t - 3) * 3) * .35 : t >= 5.2 ? Math.PI * Math.min(1, (t - 5.2) * 2) : 0); g.rotation.z = Math.sin(t * 6) * .05; return t < 8.2; }); propInto(o.g, 'hav-skildpadde.glb', .85, 0, [], 'w'); return true; }
+  if (kind === 'flaske') { if (il.flaske) return false; const s = sea(ISLAND.r + .2, .1); if (!s) return false; const [x, z] = s, L = Math.hypot(x, z); il.flaske = ovrAdd(il.world, (g, t, dt, o) => { const k = ovrSoft(t / 3.5), r = L + 2.4 - 3.2 * k; g.position.set(x / L * r, .04 + (1 - k) * Math.sin(t * 4) * .05, z / L * r); g.rotation.z = (1 - k) * Math.sin(t * 3) * .25; g.rotation.y = .5;
+      if (k >= 1 && !il.phase && Math.hypot(g.position.x - p.x, g.position.z - p.z) < .8) { sfx('ding'); sfx('ding', .15); addStars(2); ovrSpray(il.world, g.position.x, .3, g.position.z, '#FFD95A', 18, 3.2); return false; } return t < 40; }, () => { il.flaske = null; }); propInto(il.flaske.g, 'oe-flaskepost.glb', .62, 0, [], 'w'); return true; }
+  if (kind === 'maage') { const fra = Math.random() < .5 ? -1 : 1, h = bone('Head'); if (!h) return false; const hv2 = new THREE.Vector3(); let sad = false; const o = ovrAdd(il.world, (g, t) => { h.getWorldPosition(hv2); const y = hv2.y + .24; if (t < 1.8) { const k = ovrSoft(t / 1.8); g.position.set(hv2.x - fra * 6 * (1 - k), y + 2.6 * (1 - k), hv2.z - 1.5 * (1 - k)); g.rotation.set(0, fra * 1.2 * (1 - k), Math.sin(t * 14) * .12); } else if (t < 4.6) { if (!sad) { sad = true; sfx('rap'); o.std.visible = true; o.fly.visible = false; } g.position.set(hv2.x, y, hv2.z); g.rotation.set(0, Math.sin(t * 2.5) * .5, Math.sin(t * 9) * .04); } else { o.std.visible = false; o.fly.visible = true; const k = (t - 4.6) / 1.6; g.position.set(hv2.x + fra * 7 * k * k, y + 3 * k, hv2.z - 2 * k); g.rotation.set(0, fra * 1.2, Math.sin(t * 14) * .12); } return t < 6.2; }); o.std = new THREE.Group(); o.fly = new THREE.Group(); o.g.add(o.std, o.fly); o.std.visible = false; propInto(o.std, 'strand-maage.glb', .3, 0, []); propInto(o.fly, 'strand-maage-flyv.glb', .34, 0, []); return true; }
+  return false; }
+// (what is tapped answers: a palm drops a coconut, somebody pops up from a bush, the parrot flies a round)
+function ilSvar() { let best = null, bd = 1e9; for (const b of il.blocks) { if (!b[3] || b.cool > 0) continue; ilBox.setFromObject(b[3]); if (!ilRay.ray.intersectsBox(ilBox)) continue; const d = ilRay.ray.origin.distanceTo(ilP3.set(b[0], .5, b[1])); if (d < bd) { bd = d; best = b; } } if (!best) return;
+  if (best.kind === 'palme') ilKokos(best); else if (best.kind === 'busk') ilBoeh(best); else if (best.kind === 'stub') { il.runde = 2.6; sfx('rap'); best.cool = 3; } else if (best.kind === 'snegl' || best.kind === 'sten') { best.wig = .5; best.cool = 1; sfx('swish'); } }
 function islandTick(dt) { const t = performance.now() / 1000, p = il.rig.position;
   // (walking: turned towards where it goes, on to it, standing when there; kept off the parrot's stump and the chest)
   if (il.target) { const dx = il.target.x - p.x, dz = il.target.z - p.z, d = Math.hypot(dx, dz);
     if (il.path?.length && d < .3) il.target = il.path.shift();
-    else if (d < .08) { il.target = null; il.walking = false; const a = glbActions[il.walk || 'loeb-b']; if (a) a.timeScale = 1; if (il.phase !== 'goChest') ilStand(); }
-    else { il.face = Math.atan2(dx, dz); const step = Math.min(d, (il.walk === 'gaa' ? 1.3 : ISLAND.speed) * dt); p.x += dx / d * step; p.z += dz / d * step;
+    else if (d < .08) { il.target = null; il.walking = false; for (const k of [il.walk, 'loeb-b']) if (glbActions[k]) glbActions[k].timeScale = 1; if (il.phase !== 'goChest') ilStand(); }
+    else { il.face = Math.atan2(dx, dz); const step = Math.min(d, (il.running ? ISLAND.run : il.walk === 'gaa' ? 1.5 : ISLAND.speed) * dt); p.x += dx / d * step; p.z += dz / d * step;
       for (const [ox, oz, rr] of il.blocks) { const ex = p.x - ox, ez = p.z - oz, e = Math.hypot(ex, ez); if (e < rr && e > 1e-6) { p.x = ox + ex / e * rr; p.z = oz + ez / e * rr; } } } }
   let dy = il.face - (game.rotY ?? 0); dy = Math.atan2(Math.sin(dy), Math.cos(dy)); game.rotY = (game.rotY ?? 0) + dy * Math.min(1, dt * 10); glb.rotation.y = game.rotY;
   // (the camera behind and above, following smoothly)
-  const wide = wideCam(); il.cam.set(p.x, wide ? 5.5 : 7.5, p.z + (wide ? 7.5 : 9.5)); il.look.set(p.x, .3, p.z - 1.2);
+  const wide = wideCam(), near = il.phase === 'cheer' || il.phase === 'dans' ? .68 : 1; il.cam.set(p.x, (wide ? 5.5 : 7.5) * near, p.z + (wide ? 7.5 : 9.5) * near); il.look.set(p.x, .3, p.z - 1.2);
   if (il.snap) { il.snap = false; il.camNow.copy(il.cam); il.lookNow.copy(il.look); } else { il.camNow.lerp(il.cam, Math.min(1, dt * 3)); il.lookNow.lerp(il.look, Math.min(1, dt * 3)); }
   camera.position.copy(il.camNow); controls.target.copy(il.lookNow); camera.lookAt(controls.target);
   // (the sun's shadows made round the figure wherever it walks - they were cut off away from the middle, the user said)
   key.position.set(p.x + 2.5, 5, p.z + 4); key.target.position.set(p.x, 0, p.z); key.target.updateMatrixWorld();
   // (the sea's gentle rise and fall; the parrot bobbing its head; the shells' rings pulsing)
-  il.sea.position.y = -.12 + Math.sin(t * 1.3) * .015; il.parrotHead.position.y = .47 + Math.abs(Math.sin(t * 2.5)) * .03; il.parrot.rotation.y = Math.sin(t * .7) * .4;
+  il.sea.position.y = -.12 + Math.sin(t * 1.3) * .015; ilLiv(dt, t);
   // (the shells face the camera, rocking a little - turning round they were seen edge on)
-  for (const s of il.shells) { s.rotation.y = Math.sin(t * 1.5 + s.userData.t) * .35; const k = (Math.sin(t * 3 + s.userData.t) + 1) / 2; s.userData.ring.scale.setScalar(.9 + .25 * k); s.userData.ring.material.opacity = .4 + .4 * k;
+  for (const s of il.shells) { const u = s.userData; if (u.taget) continue; const k = (Math.sin(t * 3 + u.t) + 1) / 2; if (u.ring) { s.rotation.y = Math.sin(t * 1.5 + u.t) * .35; u.ring.scale.setScalar(.9 + .25 * k); u.ring.material.opacity = .4 + .4 * k; }
+    if (u.bob) u.bob.forEach((b, i) => { const q = (t * .8 + i * .27 + u.t) % 1; b.position.set(Math.cos(i * 2.2) * .13, .1 + q * .38, Math.sin(i * 2.2) * .13); b.scale.setScalar(Math.sin(q * Math.PI) + .01); });
+    if (u.krabbe && il.phase !== 'pick') ilKrabbeTick(s, dt, t);
+    // (at the end of the footprints: up out of the sand when the figure is near)
+    if (u.gemt && s === il.maal && ilNaer(s) < 1.5) { u.gemt = false; u.up = 0; s.visible = true; sfx('boing'); ovrSpray(il.world, s.position.x, .05, s.position.z, '#E3BE7C', 10, 2); } if (u.up < 1) { u.up = Math.min(1, u.up + dt * 3); s.scale.setScalar(1.6 * Math.max(.01, ovrUp(u.up))); }
+    if (u.sted) { if (!il.phase && s === il.maal && il.blocks.some(b => b.kind === u.sted && Math.hypot(b[0] - p.x, b[1] - p.z) < b[2] + .55 && (s.position.set(b[0], 0, b[1]), true))) ilTag(s); continue; }
     // (a shell reached: the figure stops, turns to it and bends down for it - it is gone, with the ding and the star,
     // when the hand is at the ground; without the bending clip it is taken at once, walking on)
-    if (s.visible && !il.phase && Math.hypot(s.position.x - p.x, s.position.z - p.z) < .7) {
+    if (s.visible && !il.phase && !(u.hul && !u.taget && il.found >= il.need) && Math.hypot(s.position.x - p.x, s.position.z - p.z) < (u.krabbe ? .85 : .7)) {
       if (glbActions[IL_MOVES.pick]) { il.target = null; il.walking = false; il.face = Math.atan2(s.position.x - p.x, s.position.z - p.z); il.phase = 'pick'; il.pick = s; ilPlay(IL_MOVES.pick, IL_PICK.from, IL_PICK.speed); }
-      else { s.visible = false; ilFound(); } } }
+      else ilTag(s); } }
   const pa = glbActions[IL_MOVES.pick];
-  if (il.phase === 'pick') { if (il.pick?.visible && pa.time >= IL_PICK.take) { il.pick.visible = false; ilFound(); } if (pa.time >= IL_PICK.done || !pa.isRunning()) ilStand(); }
+  if (il.phase === 'pick') { if (il.pick?.visible && pa.time >= IL_PICK.take) ilTag(il.pick); if (pa.time >= IL_PICK.done || !pa.isRunning()) ilStand(); }
   // (the chest: open to the figure once every shell is found - it goes to the front of it, bends and lifts the lid;
   // the gold flies, five stars, a cheer - then new shells, the chest shut and locked again)
   const ch = il.chest, la = glbActions[IL_MOVES.lift]; il.glow.material.opacity = .4 + .3 * Math.sin(t * 4);
@@ -8804,10 +8957,10 @@ function islandTick(dt) { const t = performance.now() / 1000, p = il.rig.positio
     il.open = .001; il.glow.visible = false; }
   if (il.phase === 'goChest' && !il.target) { il.face = Math.atan2(ch.position.x - p.x, ch.position.z - p.z); il.phase = 'lift'; ilPlay(IL_MOVES.lift, IL_LIFT.from, IL_LIFT.speed); }
   if (il.phase === 'lift') { const [u0, u1] = IL_LIFT.up; il.lid.rotation.x = -1.9 * Math.min(1, Math.max(0, (la.time - u0) / (u1 - u0)));
-    if (!il.burst && la.time >= IL_LIFT.gold) ilBurst(); if (la.time >= IL_LIFT.done || !la.isRunning()) { il.phase = 'cheer'; il.open = 1; runAnim(GAME.cheer); } }
+    if (!il.burst && la.time >= IL_LIFT.gold) ilBurst(); if (la.time >= IL_LIFT.done || !la.isRunning()) { il.phase = 'cheer'; il.open = 1; il.face = 0; runAnim(GAME.cheer); } }
   if (il.open) { if (il.phase !== 'lift' && il.phase !== 'goChest') il.open += dt; if (!la) il.lid.rotation.x = -Math.min(1.9, il.open * 4);
     for (const c of il.gold) { if (!c.visible) continue; c.userData.v.y -= 9.8 * dt; c.position.addScaledVector(c.userData.v, dt); c.rotation.x += dt * 8; if (c.position.y < .02) { c.position.y = .02; c.userData.v.set(0, 0, 0); } }
-    if (il.open > 3.2) { il.burst = false; ilStand(); islandShells(); } }
+    ilSkat(dt); if (il.open > 8.2) { il.burst = false; il.skat = null; ilStand(); islandShells(); } }
   // (standing still a while: it looks about - a tap walks it off again)
   if (!il.phase && !il.walking && glbActions[IL_MOVES.look] && (il.idle += dt) > 6) { il.phase = 'look'; ilPlay(IL_MOVES.look, 0, 1); }
   if (il.phase === 'look' && !glbActions[IL_MOVES.look].isRunning()) ilStand(); }
@@ -9203,8 +9356,11 @@ function seaLookTick(t, dt) { if (!sea.looks || !sea.look || sea.look === 'hav')
 // hides (🙈 3 2 1). A wrong place only rustles; after a while - soon on the easy levels - the right place rustles by
 // itself, and so it does after two wrong taps. Found at the first tap: three stars, the second: two, later: one - it
 // jumps out and cheers, and hides again. spots: how many of the places it may choose, the nearest first
-const HIDE = { levels: { 'niveau-meget-let': { watch: true, spots: 3, hint: 2 }, 'niveau-let': { watch: true, spots: 5, hint: 4 }, 'niveau-mellem': { watch: false, spots: 6, hint: 6 },
-  'niveau-svaer': { watch: false, spots: 8, hint: 9 }, 'niveau-meget-svaer': { watch: false, spots: 99, hint: 14 } },
+const HIDE = { levels: { 'niveau-meget-let': { watch: true, spots: 3, hint: 2, kig: true }, 'niveau-let': { watch: true, spots: 5, hint: 4, kig: true }, 'niveau-mellem': { watch: false, spots: 6, hint: 6, spor: true, kig: true },
+  'niveau-svaer': { watch: false, spots: 8, hint: 9, kig: true }, 'niveau-meget-svaer': { watch: false, spots: 99, hint: 14 } },
+  // (kig: the hint is the figure peeping up for a moment; spor: footprints the first bit of the way. bor: who pops up from a
+  // wrong place and says »bøh« - Jan 26-12-2026: it only rustled; ud: how the figure comes out when found, a new way each time)
+  bor: { hut: ['kat', 'hund'], barrel: ['and', 'abe'], castle: ['krabbe'], rock: ['krabbe', 'egern'], kiste: ['krabbe', 'and', 'abe'], busk: ['kanin', 'egern', 'hund', 'kat'] }, ud: ['blade', 'baglaens', 'hoejt', 'rul'],
   bushes: [[-3, 1.8], [0, -2.6], [3, -.2], [-1, 1.1], [2.6, 1.6], [-2.6, -1.4]], start: [0, 0, 3.4], half: 4.6,
   // (more things to hide behind - Trine, 23-11-2026: Ebba wanted more places to hide in): the models from Strandpromenaden and
   // the sea - [model, x, z, height, a simple shape seen until the model is there, its colour]
@@ -9216,42 +9372,50 @@ function hideBuild() { if (hd.group) return; const g = hd.group = new THREE.Grou
   for (const [x, z] of HIDE.bushes) { const b = new THREE.Group(); b.position.set(x, 0, z); g.add(b);
     for (const [dx, dz, r, y] of [[0, 0, .72, .55], [-.5, .18, .5, .36], [.5, .12, .55, .4]]) ilMesh(new THREE.SphereGeometry(r, 18, 14), ilM('#3FA03A', .85), dx, y, dz, b).scale.y = .85;
     for (let k = 0; k < 7; k++) ilMesh(new THREE.SphereGeometry(.07, 8, 6), ilM(['#FF6FB1', '#FFC233', '#FFFFFF'][k % 3], .4), Math.cos(k * 1.9) * .6, .45 + (k % 3) * .2, Math.sin(k * 1.9) * .25 + .4, b, false);
-    propInto(b, 'oe-busk.glb', 2.1, 0, undefined, 'w'); hd.spots.push({ obj: b, x, z }); }
+    propInto(b, 'oe-busk.glb', 2.1, 0, undefined, 'w'); hd.spots.push({ obj: b, x, z, kind: 'busk' }); }
   for (const [url, x, z, h, kind, col] of HIDE.things) { const t = new THREE.Group(); t.position.set(x, 0, z); g.add(t);
     const geo = kind === 'barrel' ? new THREE.CylinderGeometry(.42, .42, h, 16) : kind === 'rock' ? new THREE.DodecahedronGeometry(h * .6, 0) : new THREE.BoxGeometry(kind === 'hut' ? 1.4 : 1.2, h, kind === 'hut' ? 1.2 : .9);
-    ilMesh(geo, ilM(col, .85), 0, kind === 'rock' ? h * .45 : h / 2, 0, t); propInto(t, url, h); hd.spots.push({ obj: t, x, z }); }
+    ilMesh(geo, ilM(col, .85), 0, kind === 'rock' ? h * .45 : h / 2, 0, t); propInto(t, url, h); hd.spots.push({ obj: t, x, z, kind }); }
   // (and the island's own round bushes in the middle part - the picture shows that part - and the treasure chest)
-  for (const m of il.bushes) if (Math.abs(m.position.x) < 3.3 && Math.abs(m.position.z) < 3.4) hd.spots.push({ obj: m, x: m.position.x, z: m.position.z });
-  hd.spots.push({ obj: il.chest, x: il.chest.position.x, z: il.chest.position.z }); }
+  for (const m of il.bushes) if (Math.abs(m.position.x) < 3.3 && Math.abs(m.position.z) < 3.4) hd.spots.push({ obj: m, x: m.position.x, z: m.position.z, kind: 'busk' });
+  hd.spots.push({ obj: il.chest, x: il.chest.position.x, z: il.chest.position.z, kind: 'kiste' }); }
 function hideStart() { islandBuild(); hideBuild(); scene.add(il.world); il.world.add(hd.group); holder.add(il.rig); il.rig.add(glb); il.rig.position.set(...HIDE.start); il.rig.visible = true; il.rig.scale.setScalar(1);
-  for (const s of il.shells) s.visible = false; il.lock.visible = true; il.glow.visible = false; il.lid.rotation.x = 0; for (const c of il.gold) c.visible = false;
+  for (const s of il.shells) s.visible = false; if (il.pynt) il.pynt.visible = false; ovrClear(); il.parrot.position.copy(IL_HJEM); il.parrot.scale.setScalar(1); il.parrot.rotation.z = 0; il.lock.visible = true; il.glow.visible = false; il.lid.rotation.x = 0; for (const c of il.gold) c.visible = false;
   game.rotY = 0; hd.face = 0; floor.visible = false; disc.visible = false; for (const el of [bgNear, bgFar, bgNear2]) el.hidden = true; stage.classList.add('island');
   // (the sun's shadows over the whole island)
   ilShadow(true); Object.assign(key.shadow.camera, { left: -7.5, right: 7.5, top: 7.5, bottom: -7.5, far: 24 }); key.shadow.camera.updateProjectionMatrix(); key.position.set(3, 9, 6); key.target.position.set(0, 0, 0); key.target.updateMatrixWorld();
   // (the camera further off than the other games let it - the controls held it at 14 m, the island cut off at the sides)
   controls.maxDistance = 40;
-  for (const id of ['loeb-b', GAME.cheer]) loadMove(id); loadMove('staa').then(() => { if (game.on && game.mode === 'hide') runAnim('staa'); });
-  Object.assign(hd, { phase: 'ready', t: 1.4, at: null, pop: 1 }); hideQuest(); }
-function hideStop() { if (!hd.group?.parent) return; il.world.remove(hd.group); il.rig.visible = true; il.rig.scale.setScalar(1); hd.phase = ''; document.getElementById('hideCover').hidden = true;
+  for (const id of ['loeb-b', 'kolboette', GAME.cheer]) loadMove(id); loadMove('staa').then(() => { if (game.on && game.mode === 'hide') runAnim('staa'); });
+  Object.assign(hd, { phase: 'ready', t: 1.4, at: null, pop: 1, runde: 0, dyr: null }); hideQuest(); }
+function hideStop() { if (!hd.group?.parent) return; il.world.remove(hd.group); il.rig.visible = true; il.rig.scale.setScalar(1); hd.phase = ''; document.getElementById('hideCover').hidden = true; ovrClear(); kidHush(); hd.dyr = null; il.lid.rotation.x = 0; il.rig.position.y = 0;
   for (const s of hd.spots) s.obj.rotation.z = 0; }
 // (the task in pictures at the top: hiding - 🙈; seeking - 🔍 and the child's own figure, "find me"; found - 🎉 and the
 // figure. The parrot belongs to Skattejagt, where it gives the task - here it meant nothing, the user asked 04-11-2026)
-function hideQuest() { const q = document.getElementById('quest'); q.hidden = false; const p = playerNow(), me = p.pic ? `<img class="q-me" src="${p.pic}" alt="">` : '<span class="q-me">🙂</span>';
+function hideQuest() { const q = document.getElementById('quest'); q.hidden = false; const p = playerNow(), me = hd.dyr ? '<img class="q-me" src="ikoner/oe-abe.png" alt="">' : p.pic ? `<img class="q-me" src="${p.pic}" alt="">` : '<span class="q-me">🙂</span>';
   q.innerHTML = hd.phase === 'seek' ? `<span class="q-arrow">🔍</span>${me}` : hd.phase === 'found' ? `${me}<span class="q-arrow">🎉</span>` : '<span class="q-arrow">🙈</span>'; }
 // (a new round: the figure back in front, a place chosen - not the last one - and it runs there, or hides under the leaves)
 function hideRound() { const L = hideLevel(), [sx, , sz] = HIDE.start, near = hd.spots.slice().sort((a, b) => Math.hypot(a.x - sx, a.z - sz) - Math.hypot(b.x - sx, b.z - sz)).slice(0, Math.min(L.spots, hd.spots.length));
   let s; do s = near[Math.floor(Math.random() * near.length)]; while (s === hd.at && near.length > 1);
-  Object.assign(hd, { at: s, tries: 0, wait: 0, ring: 0 }); il.rig.visible = true; il.rig.scale.setScalar(1); il.rig.position.set(...HIDE.start);
+  Object.assign(hd, { at: s, tries: 0, wait: 0, ring: 0, soeg: null, kig: 0 }); hd.dyr = ++hd.runde % 4 === 0 ? 'abe' : null; if (hd.sporO) { ovrEnd(hd.sporO); hd.sporO = null; } il.rig.position.y = 0; hd.face = 0; il.rig.visible = true; il.rig.scale.setScalar(1); il.rig.position.set(...HIDE.start);
   hd.to.set(s.x, 0, s.z - .95);
-  if (L.watch) { hd.phase = 'run'; runAnim('loeb-b'); }
-  else { hd.phase = 'cover'; hd.t = 3; document.getElementById('hideCover').hidden = false; il.rig.visible = false; }
+  // (every fourth time it is the little monkey that hides, and the figure goes along and looks: it runs to the place tapped)
+  if (hd.dyr) { hd.phase = 'dyrloeb'; const [x0, , z0] = HIDE.start; let væk = false; const o = ovrAdd(il.world, (g, t) => { const k = Math.min(1, t / 1.5); g.position.set(x0 + .8 + (hd.to.x - x0 - .8) * k, Math.abs(Math.sin(t * 9)) * .3, z0 - .3 + (hd.to.z - z0 + .3) * k); g.rotation.y = Math.atan2(hd.to.x - x0, hd.to.z - z0); g.visible = L.watch || t < .55; if (t > 1.5 && !væk) { væk = true; hd.phase = 'seek'; sfx('swish'); hideQuest(); } return t < 1.5 || !væk; }); ovrDyr(o.g, 'abe'); runAnim('staa'); }
+  else if (L.watch) { hd.phase = 'run'; runAnim('loeb-b'); }
+  else { hd.phase = 'cover'; hd.t = 3; document.getElementById('hideCover').hidden = false; il.rig.visible = false;
+    if (L.spor) { const k = .62; hd.sporO = ovrPrints(il.world, [[sx, sz - .4], [sx + (hd.to.x - sx) * k, sz + (hd.to.z - sz) * k]], 99); } }
   hideQuest(); }
 function hideHidden() { il.rig.visible = false; hd.phase = 'seek'; hd.wait = 0; hd.ring = 0; sfx('swish'); hideQuest(); runAnim('staa'); }
 // (a tap: the hiding place nearest to it on the screen, if near enough - right: found; wrong: it rustles)
 function hideTap(e) { if (hd.phase !== 'seek') return; game.hint = 0; const r = renderer.domElement.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
   let best = null, bd = 1e9; for (const s of hd.spots) { hv.set(s.x, .5, s.z).project(camera); const d = Math.hypot((hv.x + 1) / 2 * r.width - x, (1 - hv.y) / 2 * r.height - y); if (d < bd) { bd = d; best = s; } }
-  if (!best || bd > Math.max(55, r.width * .1)) return; hd.tries++;
-  if (best === hd.at) hideFound(); else { best.wig = .7; sfx('swish'); } }
+  if (!best || bd > Math.max(55, r.width * .1) || best.ude) return;
+  if (hd.dyr) { if (hd.soeg) return; hd.soeg = best; hd.soegTil = null; runAnim('loeb-b'); return; } hideSe(best); }
+// (a place looked in: the right one - found; else it shakes, and somebody else pops up from it)
+function hideSe(best) { hd.tries++; if (best === hd.at) { hideFound(); return; } best.wig = .5; best.ude = true; sfx('swish'); hdBox.setFromObject(best.obj); const front = best.kind === 'hut', kiste = best.kind === 'kiste', kind = ovrPick('hide-' + best.kind, HIDE.bor[best.kind].filter(k => k !== hd.dyr)), y = kiste ? .62 : best.kind === 'barrel' ? hdBox.max.y - .1 : hdBox.max.y - .2;
+  if (best.kind === 'busk') ovrSpray(il.world, best.x, hdBox.max.y * .8, best.z, '#4FAE45', 8, 2.2, true);
+  if (kiste) { ovrAdd(il.world, (g, t) => { il.lid.rotation.x = -1.7 * ovrSoft((t - .25) / .2) * (1 - ovrSoft((t - 2.3) / .25)); return t < 2.6; }, () => { il.lid.rotation.x = 0; }); }
+  ovrPop(il.world, kind, best.x, front ? .02 : y, front ? hdBox.max.z - .3 : best.z, { big: 1.35, front: front ? .75 : 0, end: () => { best.ude = false; } }); }
 // (it jumps out clear in front of its hiding place, the whole figure seen - the owner, 29-11-2026: a leg stood hidden in the
 // bush or under the stone; one metre to the side was not enough for the big bushes and the rock)
 // It tries places round the hiding place, the front ones first, and takes the first where nothing stands in the way of the
@@ -9260,23 +9424,35 @@ const hdBox = new THREE.Box3(), hdW = new THREE.Vector3(), hdRay = new THREE.Ray
 function hideClear(x, z) { const objs = hd.spots.map(t => t.obj); for (const o of objs) { hdBox.setFromObject(o).expandByScalar(.25); if (hdBox.containsPoint(hdP.set(x, .4, z))) return false; }
   for (const y of [.15, .55, 1]) { hdP.set(x, y, z); hdD.subVectors(hdP, camera.position); const L = hdD.length(); hdRay.set(camera.position, hdD.normalize()); hdRay.far = L - .05;
     if (hdRay.intersectObjects(objs, true).length) return false; } return true; }
-function hideFound() { const s = hd.at, side = s.x > 0 ? -1 : 1; hdBox.setFromObject(s.obj); s.obj.getWorldPosition(hdW);
+// (a clear place in front of a hiding place; ved: beside it rather, so what pops up there is seen)
+function hideUd(s, ved = false) { const side = s.x > 0 ? -1 : 1; hdBox.setFromObject(s.obj); s.obj.getWorldPosition(hdW);
   const R = hdBox.isEmpty() ? .9 : Math.min(1.6, Math.max(.5, Math.max(hdBox.max.z - hdW.z, (hdBox.max.x - hdBox.min.x) / 2))) + .45;
-  let px = s.x + side * .35, pz = s.z + R; // (the old place, if no other is clear)
-  find: for (const a of [0, side * .5, -side * .5, side * 1, -side * 1, side * 1.5, -side * 1.5, side * 2, -side * 2]) for (const r of [R, R + .6]) {
-    const x = s.x + Math.sin(a) * r, z = s.z + Math.cos(a) * r; if (Math.abs(x) < HIDE.half && Math.abs(z) < HIDE.half && hideClear(x, z)) { px = x; pz = z; break find; } }
-  il.rig.position.set(px, 0, pz); il.rig.visible = true; hd.face = 0; s.wig = .9;
-  Object.assign(hd, { phase: 'found', t: 3, pop: 0 }); runAnim(GAME.cheer); sfx('boing'); addStars(hd.tries <= 1 ? 3 : hd.tries === 2 ? 2 : 1); celebrate(); hideQuest(); }
+  for (const a of ved ? [side, -side, side * 1.5, -side * 1.5, side * .7, -side * .7] : [0, side * .5, -side * .5, side * 1, -side * 1, side * 1.5, -side * 1.5, side * 2, -side * 2]) for (const r of [R, R + .6]) {
+    const x = s.x + Math.sin(a) * r, z = s.z + Math.cos(a) * r; if (Math.abs(x) < HIDE.half && Math.abs(z) < HIDE.half && hideClear(x, z)) return [x, z]; }
+  return [s.x + side * (ved ? 1 : .35), s.z + R]; } // (the old place, if no other is clear)
+function hideFound() { hd.kig = 0; const s = hd.at, [px, pz] = hideUd(s); if (s.kind === 'busk') ovrSpray(il.world, s.x, hdBox.max.y * .8, s.z, '#4FAE45', 14, 2.8, true);
+  if (hd.sporO) { ovrEnd(hd.sporO); hd.sporO = null; } s.wig = .9;
+  // (the monkey found: up it comes, and the figure cheers where it stands)
+  if (hd.dyr) { hdBox.setFromObject(s.obj); ovrPop(il.world, hd.dyr, s.x, s.kind === 'hut' ? .02 : hdBox.max.y - .2, s.kind === 'hut' ? hdBox.max.z - .3 : s.z, { wait: .05, say: false, hold: 2.4, big: 1.35, front: s.kind === 'hut' ? .75 : 0 }); Object.assign(hd, { phase: 'found', t: 3, pop: 1, ud: '' }); hd.face = 0; runAnim(GAME.cheer); sfx('boing'); addStars(hd.tries <= 1 ? 3 : hd.tries === 2 ? 2 : 1); celebrate(); hideQuest(); return; }
+  il.rig.position.set(px, 0, pz); il.rig.visible = true; hd.face = 0; hd.ud = ovrPick('ud', HIDE.ud.filter(u => u !== 'rul' || (glbActions.kolboette && !GARMENTS.dress.now))); hd.fra = [s.x, s.z, px, pz];
+  if (hd.ud === 'baglaens') { hd.face = Math.PI; game.rotY = Math.PI; } else game.rotY = 0; if (hd.ud === 'blade') ovrSpray(il.world, px, 1.3, pz, '#6CC24A', 16, 1.6, true);
+  Object.assign(hd, { phase: 'found', t: hd.ud === 'rul' ? 4.2 : 3.4, pop: 0, jub: false }); runAnim(hd.ud === 'rul' ? 'kolboette' : hd.ud === 'baglaens' ? 'staa' : GAME.cheer, hd.ud === 'rul'); sfx('boing'); setTimeout(() => { if (game.on && game.mode === 'hide' && hd.phase === 'found') kidSay(T('Du fandt mig!', 'You found me!'), ['du-fandt-mig']); }, 350); addStars(hd.tries <= 1 ? 3 : hd.tries === 2 ? 2 : 1); celebrate(); hideQuest(); }
 function hideTick(dt) { const t = performance.now() / 1000, p = il.rig.position, L = hideLevel();
-  if (hd.phase === 'ready' && (hd.t -= dt) <= 0) hideRound();
+  ovrTick(dt); if (hd.phase === 'ready' && (hd.t -= dt) <= 0) hideRound();
+  // (looking for the monkey: the figure runs to the front of the place tapped, and looks)
+  if (hd.phase === 'seek' && hd.dyr && hd.soeg) { const s = hd.soeg, [gx, gz] = hd.soegTil ??= hideUd(s, true), dx = gx - p.x, dz = gz - p.z, d = Math.hypot(dx, dz); if (d < .12) { hd.soeg = null; hd.face = 0; runAnim('staa'); hideSe(s); } else { hd.face = Math.atan2(dx, dz); const step = Math.min(d, 4.2 * dt); p.x += dx / d * step; p.z += dz / d * step; } }
   // (running to its place, turned the way it runs; there - behind it - it is gone)
   if (hd.phase === 'run') { const dx = hd.to.x - p.x, dz = hd.to.z - p.z, d = Math.hypot(dx, dz);
     if (d < .1) hideHidden(); else { hd.face = Math.atan2(dx, dz); const step = Math.min(d, 2.4 * dt); p.x += dx / d * step; p.z += dz / d * step; } }
   if (hd.phase === 'cover') { hd.t -= dt; document.getElementById('hideCount').textContent = Math.max(1, Math.ceil(hd.t)); if (hd.t <= 0) { document.getElementById('hideCover').hidden = true; hideHidden(); } }
   // (seeking: after a while, or two wrong taps, the right place rustles now and then)
-  if (hd.phase === 'seek') { hd.wait += dt; if ((hd.wait > L.hint || hd.tries >= 2) && (hd.ring -= dt) <= 0) { hd.at.wig = .8; sfx('swish'); hd.ring = 2.4; } }
+  if (hd.phase === 'seek') { hd.wait += dt; if ((hd.wait > L.hint || hd.tries >= 2) && (hd.ring -= dt) <= 0) { hd.at.wig = .8; sfx('swish'); hd.ring = 2.4; if (L.kig && !hd.soeg) hd.kig = .9; }
+    // (the hint on all but the hardest: a peep up from behind the place)
+    if (hd.kig > 0) { hd.kig -= dt; const k = Math.sin(Math.PI * Math.min(1, Math.max(0, 1 - hd.kig / .9))); if (hd.dyr) { if (!hd.kigO) { hd.kigO = ovrAdd(il.world, () => hd.kig > 0 && hd.phase === 'seek', () => { hd.kigO = null; }); ovrDyr(hd.kigO.g, hd.dyr); } hdBox.setFromObject(hd.at.obj); hd.kigO.g.position.set(hd.at.x, hdBox.max.y - .75 + .55 * k, hd.at.z - .2); }
+      else { hdBox.setFromObject(hd.at.obj); il.rig.visible = hd.kig > 0; il.rig.position.set(hd.at.x, hdBox.max.y - 2.1 + .5 * k, hd.at.z - .25); if (!il.rig.visible) il.rig.position.y = 0; } } }
   // (found: it pops out, a little small first, and cheers facing out - then hides again)
-  if (hd.phase === 'found') { if (hd.pop < 1) { hd.pop = Math.min(1, hd.pop + dt * 4); const k = hd.pop, b = 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2; il.rig.scale.setScalar(.5 + .5 * b); }
+  if (hd.phase === 'found') { if (!hd.dyr) { const [ax, az, bx, bz] = hd.fra, q = Math.min(1, (hd.uT = hd.pop === 0 ? dt : hd.uT + dt) / .7); if (hd.ud === 'hoejt') p.set(ax + (bx - ax) * q, Math.sin(q * Math.PI) * 1.5 + .7 * (1 - q), az + (bz - az) * q); if (hd.ud === 'baglaens' && hd.uT > 1.1 && !hd.jub) { hd.jub = true; hd.face = 0; sfx('boing'); runAnim(GAME.cheer); } if (hd.ud === 'rul' && !hd.jub && !glbActions.kolboette.isRunning()) { hd.jub = true; runAnim(GAME.cheer); } }
+    if (hd.pop < 1) { hd.pop = Math.min(1, hd.pop + dt * 4); const k = hd.pop, b = 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2; il.rig.scale.setScalar(.5 + .5 * b); }
     if ((hd.t -= dt) <= 0) { hd.phase = 'ready'; hd.t = .2; } }
   let dy = hd.face - (game.rotY ?? 0); dy = Math.atan2(Math.sin(dy), Math.cos(dy)); game.rotY = (game.rotY ?? 0) + dy * Math.min(1, dt * 10); glb.rotation.y = game.rotY;
   // (the camera far enough off that every hiding place is in the picture, however narrow it is - from in front, 40° up)
@@ -11635,7 +11811,7 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; let patY = 0; try { patY = patTick(dt); } catch (e) { console.error(e); } glb && (glb.rotation.y = spinAngle + patY);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } try { malTick(dt); } catch (e) { console.error(e); } try { roomLife(dt); } catch (e) { console.error(e); } try { patArm(); } catch (e) { console.error(e); } try { legTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { wayTick(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } if (!game.on && inRoom()) disc.visible = false; bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.enableRotate = game.on || !inRoom(); { const flat = !game.on && !closeUp && !goal; controls.minPolarAngle = flat ? 1.2 : .5; controls.maxPolarAngle = flat ? 1.62 : 1.75; } controls.update(); qualTick(dt); if (moment.want) try { momentSnap(); } catch (e) { moment.want = false; console.error(e); } rugShow(dt); renderer.render(scene, camera); rug.g.visible = false; takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.29.0 (5ca21c4)</div>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.29.0 (c49e0b5)</div>
 <!-- Kun paa testsiden (Jan 25-12-2026): henter den nyeste udgave uden at slette figurerne. Saettes ind af opdater-bygogspil.ps1 -Test -->
 <style>
 #testNy { position: fixed; bottom: calc(18px + env(safe-area-inset-bottom)); right: calc(4px + env(safe-area-inset-right)); z-index: 999; background: #E8384F; color: #fff; border: 0; border-radius: 12px; min-height: 40px; padding: 8px 14px; font: 700 14px system-ui, sans-serif; opacity: .9; }
