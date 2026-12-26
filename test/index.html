@@ -8983,33 +8983,149 @@ function ilBurst() { il.burst = true; addStars(5); celebrate(); il.gold.forEach(
 const SEA = { speed: 1.8, lie: .85, hips: 1, levels: { 'niveau-meget-let': { jelly: 0, drift: .35, gap: 1.5 }, 'niveau-let': { jelly: 1, drift: .45, gap: 1.35 },
   'niveau-mellem': { jelly: 2, drift: .6, gap: 1.2 }, 'niveau-svaer': { jelly: 3, drift: .75, gap: 1.1 }, 'niveau-meget-svaer': { jelly: 4, drift: .95, gap: 1 } } };
 const sea = { world: null, rig: null, pos: new THREE.Vector3(), target: null, held: false, swim: false, stars: [], jellies: [], fish: [], weeds: [], rays: [], dots: [],
-  next: 0, roll: 0, safe: 0, face: 0, tilt: 0, strokeW: 0, box: { l: -3, r: 3, b: 0, t: 2.5, sand: -.3 } };
+  bjerge: [], smaa: [], rul: 0, dx: 0, vx: 0, next: 0, roll: 0, safe: 0, face: 0, tilt: 0, strokeW: 0, box: { l: -3, r: 3, b: 0, t: 2.5, sand: -.3 } };
 const seaPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), seaHit = new THREE.Vector3(), seaHips = new THREE.Vector3(), seaPivot = new THREE.Vector3();
+// ---- The sea rolls on, and there is life in it (Jan 26-12-2026: the bottom should move as the figure swims towards the edge, so
+// it can go on both ways with new rocks, plants and caves all the time, and bigger animals, natural fish and surprises) ----
+// The figure keeps to the middle of the picture; past sea.zone the whole world moves the other way instead. Everything on the bottom
+// has its own place on a ring SEA_L long and comes round again, a little different each time
+const SEA_L = 26;
+function seaPaa(o, x, vary = false) { (sea.bund ??= []).push({ o, x, n: 0, vary, s: o.scale.x, r: o.rotation.y }); return o; }
+function seaPlads(it) { const u = it.x - sea.rul + SEA_L / 2, n = Math.floor(u / SEA_L); it.o.position.x = u - n * SEA_L - SEA_L / 2;
+  if (n !== it.n) { it.n = n; if (it.vary) { it.o.scale.setScalar(it.s * (.78 + Math.random() * .5)); it.o.rotation.y = it.r + (Math.random() - .5) * 1.6; } } }
+const seaEdge = z => { const [, , cz] = MODES.sea.cam(wideCam()); return sea.box.halfW * (cz - z) / cz; };
+function seaRul(dx) { sea.rul += dx; for (const it of sea.bund) seaPlads(it); sea.sand.material.map.offset.x += dx / 6;
+  for (const h of sea.bjerge) { const u = h.position.x - dx; h.position.x = u > 20 ? u - 40 : u < -20 ? u + 40 : u; }
+  for (const r of sea.rays) { const u = r.position.x - dx * .3; r.position.x = u > 9 ? u - 18 : u < -9 ? u + 18 : u; }
+  const e = sea.box.edge; for (const d of sea.dots) { const u = d.position.x - dx; d.position.x = u > e + .5 ? u - 2 * e - 1 : u < -e - .5 ? u + 2 * e + 1 : u; }
+  for (const s of sea.stars) s.position.x -= dx; for (const f of sea.fish) f.position.x -= dx; for (const j of sea.jellies) j.userData.x -= dx;
+  sea.turtle.userData.x -= dx; sea.skole = (sea.skole || 0) - dx; for (const f of sea.smaa) { f.position.x -= dx; f.userData.til.x -= dx; }
+  if (sea.special) { const u = sea.special.userData, k = e + 2; u.x -= dx; if (u.x > k) u.x -= 2 * k; else if (u.x < -k) u.x += 2 * k; } }
+// (sand with soft ripples in it, fading out into the water far away)
+function seaSandMap() { const W = 512, cv = document.createElement('canvas'); cv.width = cv.height = W; const c = cv.getContext('2d'); c.fillStyle = '#F4F4F4'; c.fillRect(0, 0, W, W);
+  for (let k = 0; k < 26; k++) { const y = 20 + k * 19 + (k * 37 % 11), a = 5 + k * 13 % 6, q = 1 + k % 3; for (const [o, col, w] of [[0, 'rgba(140,110,60,.20)', 4], [5, 'rgba(255,255,255,.75)', 4]]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); for (let x = 0; x <= W; x += 8) { const yy = y + o + Math.sin(x / W * Math.PI * 2 * q + k) * a; x ? c.lineTo(x, yy) : c.moveTo(x, yy); } c.stroke(); } }
+  for (let k = 0; k < 90; k++) { c.fillStyle = k % 2 ? 'rgba(130,100,60,.28)' : 'rgba(255,255,255,.8)'; c.beginPath(); c.arc(8 + k * 173 % (W - 16), 150 + k * 97 % (W - 160), 1.5 + k % 3, 0, 7); c.fill(); }
+  c.globalCompositeOperation = 'destination-in'; const g = c.createLinearGradient(0, 0, 0, W); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.42, 'rgba(0,0,0,1)'); c.fillStyle = g; c.fillRect(0, 0, W, W);
+  const t = new THREE.CanvasTexture(cv); t.wrapS = THREE.RepeatWrapping; t.repeat.set(10, 1); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
+function seaGlow(col, soft = .1) { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const c = cv.getContext('2d'), g = c.createRadialGradient(64, 64, 128 * soft * .2, 64, 64, 64); g.addColorStop(0, col); g.addColorStop(.35, 'rgba(255,190,50,.45)'); g.addColorStop(1, 'rgba(255,160,20,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; }
+function seaSky() { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const c = cv.getContext('2d'), g = c.createRadialGradient(64, 64, 6, 64, 64, 63); g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(.55, 'rgba(255,255,255,.7)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(cv); }
+function seaRayMap() { const cv = document.createElement('canvas'); cv.width = 64; cv.height = 128; const c = cv.getContext('2d'), g = c.createLinearGradient(0, 0, 64, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.5, '#FFF'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 128);
+  c.globalCompositeOperation = 'destination-in'; const h = c.createLinearGradient(0, 0, 0, 128); h.addColorStop(.3, '#000'); h.addColorStop(.72, 'rgba(0,0,0,0)'); c.fillStyle = h; c.fillRect(0, 0, 64, 128); return new THREE.CanvasTexture(cv); }
+// (seaweed: a tuft of long, soft leaves in one shape, bending in the water as it is drawn)
+let seaTangMat = null;
+function seaTang(h, col, n = 6, wd = .085) { const P = [], C = [], I = [], a = new THREE.Color(col), dark = a.clone().multiplyScalar(.5), lite = a.clone().lerp(new THREE.Color('#E8FF9A'), .35), q = new THREE.Color(), S = 9;
+  for (let b = 0; b < n; b++) { const an = b * 2.4, r = .05 + (b % 3) * .06, hh = h * (.6 + (b * 37 % 41) / 100), lean = .12 + (b * 17 % 20) / 100, cx = Math.cos(an), cz = Math.sin(an), o = P.length / 3;
+    for (let k = 0; k <= S; k++) { const u = k / S, w = wd * Math.sin(Math.PI * (.16 + .84 * u)) * (1 + .22 * Math.sin(u * 22 + b)) + .004, x = cx * (r + lean * hh * u * u), z = cz * (r + lean * hh * u * u) * .7; q.copy(dark).lerp(lite, u);
+      for (const s of [-1, 1]) { P.push(x + s * w, u * hh, z + s * w * .35 * (b % 2 ? 1 : -1)); C.push(q.r, q.g, q.b); } if (k < S) { const i = o + k * 2; I.push(i, i + 1, i + 2, i + 1, i + 3, i + 2); } } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals();
+  if (!seaTangMat) { const m = seaTangMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .75, side: THREE.DoubleSide });
+    m.onBeforeCompile = sh => { sh.uniforms.seaT = seaT; sh.vertexShader = 'uniform float seaT;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat sw = transformed.y * transformed.y * .06; transformed.x += sin(seaT * 1.2 + transformed.y * 1.5 + position.z * 3.) * sw; transformed.z += cos(seaT * .9 + transformed.y * 1.3) * sw * .4;'); }; m.customProgramCacheKey = () => 'sea-tang'; }
+  const m = new THREE.Mesh(g, seaTangMat), G = new THREE.Group(); m.receiveShadow = true; G.add(m); return G; }
+// (a cave of rocks with a dark hole in it: a moray eel lives in one of them, in the other two eyes look out)
+function seaHule(x, z, hvem) { const g = new THREE.Group(); g.position.set(x, 0, z); sea.ground.add(g); seaPaa(g, x);
+  for (const [dx, dz, w, h, turn] of [[0, -.75, 2.5, 1.75, .3], [-1.02, .1, 1.15, .75, 1.4], [1.05, .05, 1.2, .8, 2.6]]) { const r = new THREE.Group(); r.position.set(dx, 0, dz); g.add(r); propInto(r, 'oe-sten.glb', w, turn, [], 'w'); r.scale.y = h; }
+  const hul = ilMesh(new THREE.CircleGeometry(.52, 28), new THREE.MeshBasicMaterial({ color: '#0C1C33' }), 0, .5, .74, g, false); hul.scale.y = 1.25; hul.receiveShadow = false; const c = { g, hvem, op: 0, t: hvem === 'muraene' ? 5 : 0 };
+  if (hvem === 'muraene') { c.dyr = seaModelInto(new THREE.Group(), 'hav-muraene'); c.dyr.position.set(0, -1.7, 1); g.add(c.dyr); }
+  else { c.oejne = new THREE.Group(); c.oejne.position.set(0, .56, .77); g.add(c.oejne); for (const s of [-1, 1]) { ilMesh(new THREE.SphereGeometry(.095, 14, 10), new THREE.MeshBasicMaterial({ color: '#FFFFFF' }), s * .13, 0, 0, c.oejne, false).scale.z = .4; ilMesh(new THREE.SphereGeometry(.045, 10, 8), new THREE.MeshBasicMaterial({ color: '#1C1A22' }), s * .13, 0, .04, c.oejne, false); } }
+  (sea.huler ??= []).push(c); return c; }
+function seaLyd(kind) { const ctx = game.audio; if (!sound.sfx || !ctx || ctx.state !== 'running') return; const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(), pop = kind === 'pop', L = pop ? .16 : 2.1; o.type = 'sine';
+  if (pop) { o.frequency.setValueAtTime(320, t); o.frequency.exponentialRampToValueAtTime(900, t + .1); } else { o.frequency.setValueAtTime(170, t); o.frequency.linearRampToValueAtTime(330, t + .9); o.frequency.linearRampToValueAtTime(210, t + 2); }
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(pop ? .16 : .09, t + (pop ? .02 : .5)); g.gain.linearRampToValueAtTime(0, t + L); o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + L); }
+// (a handful of small bubbles rising from a place)
+function seaBobler(x, y, z, n = 10, r = .3) { const geo = seaBobler.geo ??= new THREE.SphereGeometry(.05, 10, 8), mat = seaBobler.mat ??= new THREE.MeshStandardMaterial({ color: '#E8F8FF', transparent: true, opacity: .6, roughness: .1, depthWrite: false });
+  const o = ovrAdd(sea.world, (g, t, dt) => { g.position.x -= sea.dx; for (const m of g.children) { m.position.y += m.userData.v * dt; m.position.x += Math.sin(t * 5 + m.userData.f) * .25 * dt; m.scale.setScalar(m.userData.s * Math.max(.01, Math.min(1, t * 6, (2 - t) * 2))); } return t < 2; });
+  o.g.position.set(x, y, z); for (let k = 0; k < n; k++) { const m = new THREE.Mesh(geo, mat); m.position.set((Math.random() - .5) * 2 * r, (Math.random() - .5) * 2 * r, (Math.random() - .5) * r); m.userData = { v: .7 + Math.random() * .9, f: k * 2, s: .5 + Math.random() * 1.3 }; o.g.add(m); } return o; }
+// (the big ones gliding by behind the figure - they never come after it: half way they slow down, turn and look out, and on they go)
+const SEA_STORE = { hvalhaj: { m: 'hav-hvalhaj', z: -3.6, y: .5, v: .75 }, haj: { m: 'hav-haj', z: -4.2, y: .9, v: 1 }, rokke: { m: 'hav-rokke', z: -2.6, y: .9, v: .85 }, lygtefisk: { m: 'hav-lygtefisk', z: -1.6, y: -.7, v: .5 } };
+const SEA_FORBI = { hav: ['hvalhaj', 'rokke', 'haj'], rev: ['rokke', 'haj', 'hvalhaj'], skib: ['lygtefisk', 'rokke', 'haj', 'lygtefisk2'] };
+function seaForbi(kind) { const K = SEA_STORE[kind.replace('2', '')], S = SEA_ANIMALS[K.m][0], dir = Math.random() < .5 ? -1 : 1, E = seaEdge(K.z) + S * .7, u = { x: -dir * E, hej: 0, set: false, yaw: dir * 1.25 };
+  const o = ovrAdd(sea.world, (g, t, dt) => { u.x += dir * K.v * dt * (u.hej > 0 ? .25 : 1) - sea.dx; if (!u.set && dir * (u.x - seaHips.x) > -2.1 && Math.abs(u.x) < b0() - .3) { u.set = true; o.hej(); } u.hej = Math.max(0, u.hej - dt);
+    const yaw = u.hej > 0 ? dir * .3 : dir * 1.25; u.yaw += (yaw - u.yaw) * Math.min(1, dt * 2.6); g.position.set(u.x, sea.box.cy + K.y + Math.sin(t * .8) * .16, K.z); g.rotation.set(0, u.yaw, Math.sin(t * .8 + 1) * .06 + (u.hej > 0 ? Math.sin(t * 5) * .05 : 0));
+    if (u.glow) u.glow.material.opacity = .75 + .2 * Math.sin(t * 3); return Math.abs(u.x) < E + 3 && dir * u.x < E; });
+  o.hej = () => { u.hej = 2.2; seaBobler(u.x, sea.box.cy + K.y, K.z + S * .3, 9, S * .15); if (kind === 'hvalhaj') seaLyd('hval'); }; o.r = Math.max(.6, S * .4); o.dyr = kind; seaModelInto(o.g, K.m);
+  if (K.m === 'hav-lygtefisk') { const m = new THREE.SpriteMaterial({ map: sea.lysMap ??= seaGlow('rgba(255,236,140,1)'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }); u.glow = new THREE.Sprite(m); u.glow.scale.setScalar(1.5); u.glow.position.set(0, S * .26, S * .2); o.g.add(u.glow); }
+  o.g.position.x = u.x; return o; }
+// (the surprises, one at a time, from the bag)
+const SEA_OVR = ['tur', 'stime', 'blaek', 'boble'];
+function seaOvr(kind) { const b = sea.box, p = sea.pos, side = p.x > 0 ? -1 : 1; let o;
+  if (kind === 'tur') { // (a turtle comes and waits; swum to, it takes the figure for a ride)
+    const u = { x: side * (b.edge + 1), y: Math.max(b.b + 1.1, Math.min(b.t + .6, p.y + 1)), fase: 'ind', t: 0, dir: -side }, st = side * Math.min(b.r * .8, 1.7);
+    o = ovrAdd(sea.world, (g, t, dt) => { u.t += dt;
+      if (u.fase === 'ind') { u.x += (st - u.x) * Math.min(1, dt * 1.6) - sea.dx * .5; if (Math.abs(st - u.x) < .15 && u.t > 1) { u.fase = 'vent'; u.t = 0; } }
+      if (u.fase === 'vent') { u.x -= sea.dx * .4; if (u.t > 9) { u.fase = 'ud'; u.t = 0; } }
+      if ((u.fase === 'vent' || (u.fase === 'ind' && u.t > .8)) && !sea.roll && !sea.boble && sea.target && Math.hypot(seaHips.x - u.x, seaHips.y - u.y) < .95) { u.fase = 'tur'; u.t = 0; sea.tur = u; sea.target = null; sfx('ding'); sfx('boing', .1); seaBobler(u.x, u.y, .2, 14, .5); }
+      if (u.fase === 'tur') { if (u.t > 7.5) { u.fase = 'ud'; u.t = 0; sea.tur = null; sea.safe = 1.5; } }
+      if (u.fase === 'ud') { u.x += u.dir * dt * (1 + u.t * 2) - sea.dx; u.y += dt * .5; }
+      const venter = u.fase === 'vent' ? 1 : 0; g.position.set(u.x, u.y + Math.sin(t * 2) * .05, u.fase === 'tur' ? -.02 : .15); g.rotation.set(0, u.dir * (venter ? .75 : 1.45), 0); g.rotation.z = venter * Math.sin(t * 6) * .07; g.scale.setScalar(1.6 + venter * .06 * Math.sin(t * 6)); return !(u.fase === 'ud' && Math.abs(u.x) > b.edge + 1.6); }, () => { sea.tur = null; });
+    seaModelInto(o.g, 'hav-skildpadde'); }
+  if (kind === 'stime') { const dir = -side, F = [], N = 26; let y0 = seaHips.y; o = ovrAdd(sea.world, (g, t, dt) => { y0 += (seaHips.y - y0) * Math.min(1, dt * 1.5); let ude = true;
+      for (const f of F) { const u = f.userData; u.x += dir * 2.1 * dt - sea.dx; const y = y0 + u.oy + Math.sin(t * 2.2 + u.f) * .06, dx = u.x - seaHips.x, dy = (y - seaHips.y) || .01, d = Math.hypot(dx, dy), k = Math.max(0, 1.25 - d) * Math.sign(u.oy || 1); u.py += (k * 1.1 - u.py) * Math.min(1, dt * 6);
+        const ny = Math.min(b.cy + b.halfH, y + u.py), vy = (ny - f.position.y) / Math.max(dt, .001); f.position.set(u.x, ny, u.oz); f.rotation.set(0, dir > 0 ? 0 : Math.PI, Math.max(-.6, Math.min(.6, vy * .25)) ); if (dir * u.x < b.edge + .6) ude = false; } return !ude && t < 14; });
+    for (let k = 0; k < N; k++) { const f = seaModelInto(new THREE.Group(), k % 2 ? 'hav-blaafisk' : 'hav-kejserfisk', Math.PI / 2); f.scale.setScalar(.75 + (k % 3) * .1); f.userData = { x: -dir * (b.edge + .6 + (k * 7 % 13) * .24), oy: ((k * 5 % 9) - 4) * .2 || .1, oz: -.35 + (k % 4) * .22, f: k, py: 0 }; F.push(f); o.g.add(f); } sfx('ding'); }
+  if (kind === 'blaek') { const x0 = side * Math.min(b.r + .3, 1.6), sky = [], u = { x: x0, y: b.sand - .9, pust: false }; o = ovrAdd(sea.world, (g, t, dt) => { u.x -= sea.dx; const op = ovrSoft(t / 1.3), top = Math.max(b.sand + 1, Math.min(b.cy + .6, seaHips.y - .3));
+      if (t < 2.2) u.y = b.sand - .9 + (top - b.sand + .9) * op; dyr.rotation.z = t > 1.3 && t < 2.2 ? Math.sin(t * 34) * .13 : 0; dyr.scale.setScalar(1.15 * (t > 1.3 && t < 2.2 ? 1 + (t - 1.3) * .3 : 1));
+      if (t > 2.2 && !u.pust) { u.pust = true; sfx('boing'); u.cy = u.y; u.cx = u.x; }
+      if (u.pust) { u.cx -= sea.dx; const v = t - 2.2; u.y += dt * (1.5 + v * 3); for (const m of sky) { const q = m.userData; m.visible = v < 3.4; m.position.set(u.cx + q.x * (1 - Math.exp(-v * 2.6)), u.cy + q.y * (1 - Math.exp(-v * 2.6)) + v * .1, .35 + q.z); m.scale.setScalar(q.r * 2.5 * (.25 + ovrSoft(v / .8))); m.material.opacity = .5 * Math.min(1, (3.4 - v) / 1.8); } }
+      dyr.position.set(u.x, u.y, .1); return t < 5.7; }, () => sky.forEach(m => m.material.dispose()));
+    const dyr = seaModelInto(new THREE.Group(), 'hav-blaeksprutte'); o.g.add(dyr); for (let k = 0; k < 16; k++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: seaOvr.sky ??= seaSky(), color: ['#8A5CD8', '#A982EA', '#7448C4'][k % 3], transparent: true, opacity: 0, depthWrite: false })), a = k * 2.4, r = .2 + (k % 4) * .24; m.userData = { x: Math.cos(a) * r * 1.2 - side * .5, y: Math.sin(a) * r, z: (k % 3) * .12, r: .3 + (k % 3) * .1 }; m.visible = false; sky.push(m); o.g.add(m); } }
+  if (kind === 'boble') { // (the whale shark comes in under the figure and blows a big bubble that lifts it up; a tap and it bursts)
+    const u = { fase: 'ind', t: 0, r: .01, x: 0, y: 0 }, dir = side, hv = seaModelInto(new THREE.Group(), 'hav-hvalhaj'); let hx = -dir * (seaEdge(-1.8) + 2), yaw = dir * 1.25;
+    const mat = new THREE.MeshStandardMaterial({ color: '#D8F6FF', transparent: true, opacity: .3, roughness: .05, metalness: .1, depthWrite: false }), kugle = new THREE.Mesh(new THREE.SphereGeometry(1, 36, 26), mat), glans = ilMesh(new THREE.SphereGeometry(.13, 12, 10), new THREE.MeshBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: .75 }), -.45, .55, .62, kugle, false); glans.scale.set(1.3, .8, .4);
+    o = ovrAdd(sea.world, (g, t, dt) => { u.t += dt; const midt = Math.max(-1, Math.min(1, seaHips.x)), stop = u.fase !== 'ud' && u.fase !== 'op';
+      if (u.fase === 'ind') { hx += (midt - dir * .6 - hx) * Math.min(1, dt * 1.3) - sea.dx * .5; if (u.t > 2.6) { u.fase = 'pust'; u.t = 0; seaLyd('hval'); } }
+      else if (!stop) hx += dir * dt * (1 + Math.min(2, u.t)) - sea.dx;
+      yaw += ((stop && t > 1.6 ? dir * .45 : dir * 1.25) - yaw) * Math.min(1, dt * 2.4); hv.position.set(hx, b.sand + .75 + Math.sin(t) * .06, -1.8); hv.rotation.set(stop && t > 1.6 ? -.22 : 0, yaw, 0); hv.visible = Math.abs(hx) < seaEdge(-1.8) + 2.4;
+      if (u.fase === 'pust') { const k = ovrSoft(u.t / 1.5); u.r = .15 + .85 * k; const ax = hx + dir * .35; u.x = ax + (seaHips.x - ax) * k; u.y = b.sand + 1.2 + (seaHips.y - b.sand - 1.2) * k; if (u.t > 1.5) { if (sea.roll || sea.tur) u.fase = 'ud'; else { u.fase = 'op'; sea.boble = u; sea.target = null; sfx('ding'); } u.t = 0; } }
+      if (u.fase === 'op') { u.x = seaHips.x; u.y = seaHips.y + .05; if (u.t > 5.5 || u.prik) { u.fase = 'ud'; u.t = 0; sea.boble = null; sea.safe = 1.5; kugle.visible = false; seaLyd('pop'); seaBobler(u.x, u.y, .2, 24, .8); addStars(2); sfx('ding', .15); } }
+      kugle.position.set(u.x, u.y, 0); kugle.visible = u.fase === 'pust' || u.fase === 'op'; kugle.scale.set(u.r * (1 + .035 * Math.sin(t * 4)), u.r * (1 - .035 * Math.sin(t * 4)), u.r); return !(u.fase === 'ud' && !hv.visible); }, () => { sea.boble = null; mat.dispose(); });
+    o.g.add(hv, kugle); kugle.visible = false; }
+  if (o) o.ovr = kind; return o; }
+// (little fish going about their own business: they hover, dart a little way and hover again, and slip aside when the figure comes)
+function seaSmaa(dt, t) { const b = sea.box; for (const f of sea.smaa) { const u = f.userData, e = seaEdge(f.position.z) + .8; if (f.position.x > e) { f.position.x -= 2 * e; u.til.x -= 2 * e; } else if (f.position.x < -e) { f.position.x += 2 * e; u.til.x += 2 * e; }
+    const nx = f.position.x - seaHips.x, ny = f.position.y - seaHips.y; if (Math.hypot(nx, ny) < .9 && u.vent < 4) { u.til.set(f.position.x + Math.sign(nx || 1) * 1.6, f.position.y + Math.sign(ny || 1) * .5, f.position.z); u.fart = 3; u.vent = 5; }
+    if ((u.vent -= dt) < 0) { u.vent = 1.2 + Math.random() * 3; u.fart = .8 + Math.random() * 1.4; const d = Math.random() < .25 ? -u.dir : u.dir; u.til.set(f.position.x + d * (.5 + Math.random() * 1.5), f.position.y + (Math.random() - .5) * .8, f.position.z); }
+    u.til.y = Math.max(b.sand + .5, Math.min(b.cy + b.halfH - .5, u.til.y)); const x0 = f.position.x, y0 = f.position.y; f.position.x += (u.til.x - x0) * Math.min(1, dt * u.fart); f.position.y += (u.til.y - y0) * Math.min(1, dt * u.fart) + Math.sin(t * 1.4 + u.f) * .03 * dt;
+    const vx = f.position.x - x0; if (Math.abs(vx) > .002) u.dir = Math.sign(vx); const yaw = u.dir > 0 ? .15 : Math.PI - .15; f.rotation.y += (yaw - f.rotation.y) * Math.min(1, dt * 6); f.rotation.z = Math.max(-.4, Math.min(.4, (f.position.y - y0) / Math.max(dt, .001) * .35)); } }
+function seaLiv(dt, t) { const b = sea.box; seaSmaa(dt, t); ovrTick(dt);
+  for (const c of sea.huler) { c.t -= dt; if (c.dyr) { if (c.t < 0) { c.ude = !c.ude; c.t = c.ude ? 4.5 : 4 + Math.random() * 4; if (c.ude && Math.abs(c.g.position.x) < b.halfW) seaBobler(c.g.position.x, b.sand + .9, c.g.position.z + .7, 6, .2); } c.op += ((c.ude ? 1 : 0) - c.op) * Math.min(1, dt * 3); const naer = Math.max(-.7, Math.min(.7, (seaHips.x - c.g.position.x) * .25)); c.dyr.position.y = -1.75 + 1.42 * c.op; c.dyr.rotation.y += (naer - c.dyr.rotation.y) * Math.min(1, dt * 3); }
+    else { const bl = (t * .37 + .2) % 1; c.oejne.scale.y = bl < .04 ? .08 : 1; c.oejne.position.x = Math.max(-.1, Math.min(.1, (seaHips.x - c.g.position.x) * .06)); c.oejne.visible = !(c.t > 0); } }
+  const ro = !ovr.list.some(o => o.ovr); sea.forbiT -= dt; if (sea.forbiT < 0 && ro && !ovr.list.some(o => o.dyr)) { sea.forbiT = 13 + Math.random() * 8; seaForbi(ovrPick('sea-' + sea.look, SEA_FORBI[sea.look] || SEA_FORBI.hav)); }
+  if (ro && !sea.roll) sea.ovrT -= dt; if (sea.ovrT < 0 && ro && !ovr.list.some(o => o.dyr === 'hvalhaj')) { sea.ovrT = 15 + Math.random() * 9; seaOvr(ovrPick('sea', SEA_OVR)); }
+  // (tapped: each its own little answer)
+  for (const [o, s] of [[sea.crab, 1], [sea.octo, 1], [sea.horse, 1], [sea.turtle, 1]]) { const u = o.userData; u.svar = Math.max(0, (u.svar || 0) - dt); const k = u.svar; o.scale.setScalar(s * (1 + .18 * Math.sin(k * Math.PI) * (k > 0 ? 1 : 0))); u.spin = k > 0 ? ovrSoft(1 - k) * Math.PI * 2 : 0; } }
+// (what a finger hit among the things that answer: the nearest within reach of a small finger)
+function seaRoert(e) { const r = renderer.domElement.getBoundingClientRect(), v = new THREE.Vector3(), b = sea.box, L = [[sea.crab, .2, .5, 'dyr'], [sea.octo, .3, .6, 'blaek'], [sea.horse, 0, .5, 'dyr'], [sea.turtle, 0, .7, 'dyr']]; let best = null;
+  for (const c of sea.huler) L.push([c.g, .7, .9, c]); for (const o of ovr.list) if (o.hej) L.push([o.g, 0, o.r, o]); for (const it of sea.bund) if (it.sten && it.o.parent.visible) L.push([it.o, .25, .5, 'sten']);
+  for (const [o, dy, rad, what] of L) { if (!o.visible) continue; o.getWorldPosition(v); v.y += dy; const z = v.z; v.project(camera); const px = Math.hypot((v.x + 1) / 2 * r.width + r.left - e.clientX, (1 - v.y) / 2 * r.height + r.top - e.clientY), lim = Math.max(34, rad / b.halfH * r.height / 2 * .9); if (px < lim && (!best || px / lim < best.k)) best = { k: px / lim, o, what }; }
+  if (!best) return; const { o, what } = best; o.getWorldPosition(v); if (what === 'sten') { seaBobler(v.x, v.y + .3, v.z + .4, 6, .2); seaLyd('pop'); return; }
+  if (what.hej) { what.hej(); sfx('boing'); return; } if (what.g) { if (what.dyr) { what.ude = true; what.t = 4; sfx('boing'); seaBobler(v.x, v.y + .9, v.z + .7, 7, .2); } else if (!(what.t > 0)) { what.t = 2.4; ovrPop(what.g, 'krabbe', 0, .38, .55, { wait: .1, hold: 1.5, big: 1.5 }); } return; }
+  if (o.userData.svar > 0) return; o.userData.svar = 1; sfx('boing'); seaBobler(v.x, v.y + .3, v.z + .2, 8, .2); }
 function seaBuild() { if (sea.world) return; const w = sea.world = new THREE.Group();
   // (the sand far down, rocks on it, seaweed swaying - its pieces each a little more bent than the one under it)
-  const sand = sea.sand = ilMesh(new THREE.PlaneGeometry(60, 14), ilM('#E9D3A0', .95), 0, 0, -4, w, false); sand.rotation.x = -Math.PI / 2;
+  const sand = sea.sand = ilMesh(new THREE.PlaneGeometry(60, 14), new THREE.MeshStandardMaterial({ map: seaSandMap(), color: '#E9D3A0', roughness: .95, transparent: true }), 0, 0, -4, w, false); sand.rotation.x = -Math.PI / 2; sand.renderOrder = -1;
+  // (soft blue hills far away in the water)
+  { const geo = new THREE.SphereGeometry(1, 26, 14, 0, Math.PI * 2, 0, Math.PI / 2), m = sea.bjergM = new THREE.MeshBasicMaterial({ color: '#1C78BC', transparent: true, opacity: .5, depthWrite: false }); for (let k = 0; k < 11; k++) { const h = new THREE.Mesh(geo, m); h.position.set(-20 + k * 40 / 11, 0, -11.2 - (k % 3) * 1.2); h.scale.set(2.2 + (k * 7 % 5) * .55, 1 + (k * 5 % 4) * .55, 1); h.renderOrder = -2; w.add(h); sea.bjerge.push(h); } }
   sea.ground = new THREE.Group(); w.add(sea.ground);
-  for (const [x, z, s, c] of [[-4.5, -2.5, .7, '#8E8AA0'], [-1.2, -3.2, .5, '#A39EB5'], [2.6, -2.2, .8, '#8E8AA0'], [5.2, -3, .6, '#A39EB5'], [.8, -1.5, .3, '#B5B0C5']]) {
-    const r = ilMesh(new THREE.DodecahedronGeometry(s, 0), ilM(c, .9), x, s * .35, z, sea.ground); r.scale.y = .6; r.rotation.set(x, z, 0); }
-  for (const [x, z, h, c] of [[-5.5, -1.8, 1.6, '#3E9A3A'], [-3.4, -2.6, 2.2, '#4FB04A'], [-.4, -2.4, 1.4, '#2E8A4A'], [1.7, -1.6, 1.8, '#4FB04A'], [3.8, -2.8, 2.4, '#3E9A3A'], [6, -2, 1.5, '#2E8A4A']]) {
-    let parent = sea.ground; const n = 6, segs = [];
-    for (let k = 0; k < n; k++) { const g = new THREE.Group(); g.position.set(k ? 0 : x, k ? h / n : 0, k ? 0 : z); parent.add(g);
-      const leaf = ilMesh(new THREE.CylinderGeometry(.05, .07, h / n + .03, 6), ilM(c, .7), 0, h / n / 2, 0, g, false); leaf.scale.z = .45; segs.push(g); parent = g; }
-    sea.weeds.push({ segs, t: x * 1.7 }); }
+  for (const [x, z, s, t] of [[-4.5, -2.5, 1.5, 0], [-1.2, -3.2, 1.1, 1], [2.6, -2.4, 1.6, 2], [5.4, -3.2, 1.3, 3], [.8, -1.5, .6, 4], [11.2, -2.7, 1.5, 5], [12.6, -1.4, .7, 6], [17.4, -2.9, 1.7, 7], [18.4, -1.5, .6, 8]]) {
+    const g = new THREE.Group(); g.position.set(x, 0, z); sea.ground.add(g); ilMesh(new THREE.DodecahedronGeometry(s * .5, 0), ilM('#9A97A8', .9), 0, s * .2, 0, g).scale.y = .6; propInto(g, 'oe-sten.glb', s, t * 1.7, undefined, 'w'); seaPaa(g, x, true); sea.bund.at(-1).sten = true; }
+  for (const [x, z, h, c, n] of [[-5.5, -1.8, 1.7, '#3E9A3A', 7], [-3.3, -2.7, 2.4, '#4FB04A', 8], [-.4, -2.5, 1.3, '#2E8A4A', 6], [1.6, -1.7, 1, '#5DBB4F', 7], [3.9, -2.9, 2.5, '#3E9A3A', 8], [6.1, -2.1, 1.4, '#2E8A4A', 6], [-2.2, -.95, .45, '#6CC24A', 9], [4.9, -1, .5, '#4FB04A', 9], [9.9, -1.5, .5, '#6CC24A', 9], [10.4, -2.6, 2.3, '#3E9A3A', 8], [12, -3.2, 1.8, '#4FB04A', 7], [16, -2, 2, '#2E8A4A', 7], [16.8, -1, .5, '#5DBB4F', 9], [18.9, -3, 2.5, '#4FB04A', 8]]) {
+    const g = seaTang(h, c, n, h < .7 ? .045 : .085); g.position.set(x, -.02, z); sea.ground.add(g); seaPaa(g, x, true); }
+  seaHule(8.3, -1.9, 'muraene'); seaHule(14.3, -2.1, 'oejne');
   // (starfish and a shell on the sand - only to look at)
   const starShape = new THREE.Shape(); for (let k = 0; k <= 10; k++) { const a = k / 10 * Math.PI * 2 + Math.PI / 2, r = k % 2 ? .1 : .25; k ? starShape.lineTo(Math.cos(a) * r, Math.sin(a) * r) : starShape.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
-  const sf = ilMesh(new THREE.ExtrudeGeometry(starShape, { depth: .05, bevelEnabled: true, bevelSize: .03, bevelThickness: .03, bevelSegments: 2 }), ilM('#FF7A2F', .6), -2.2, .03, -1.2, sea.ground, false); sf.rotation.x = -Math.PI / 2 + .3;
+  const sf = ilMesh(new THREE.ExtrudeGeometry(starShape, { depth: .05, bevelEnabled: true, bevelSize: .03, bevelThickness: .03, bevelSegments: 2 }), ilM('#FF7A2F', .6), -2.2, .03, -1.2, sea.ground, false); sf.rotation.x = -Math.PI / 2 + .3; seaPaa(sf, -2.2);
   // (sunlight from above: tall pale beams, softly brightening and fading)
-  for (const [x, wd, tilt] of [[-4, 1.2, .25], [-1, .8, .2], [2.2, 1.4, .3], [5, .9, .22]]) { const m = new THREE.MeshBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: .1, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
-    const ray = ilMesh(new THREE.PlaneGeometry(wd, 12), m, x, 4, -3.5, w, false); ray.rotation.z = tilt; ray.receiveShadow = false; sea.rays.push(ray); }
+  const rayMap = seaRayMap(); for (const [x, wd, tilt] of [[-4, 1.2, .25], [-1, .8, .2], [2.2, 1.4, .3], [5, .9, .22], [7.6, 1.2, .26]]) { const m = new THREE.MeshBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: .1, map: rayMap, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+    const ray = ilMesh(new THREE.PlaneGeometry(wd * 1.7, 12), m, x, 4, -3.5, w, false); ray.rotation.z = tilt; ray.receiveShadow = false; sea.rays.push(ray); }
   // (little air bubbles rising all the time, only to look at)
   const dotM = new THREE.MeshStandardMaterial({ color: '#E8F8FF', transparent: true, opacity: .55, roughness: .1, depthWrite: false });
   for (let k = 0; k < 26; k++) { const d = ilMesh(new THREE.SphereGeometry(.03 + (k % 4) * .015, 10, 8), dotM, 0, 0, -.5 - (k % 5) * .6, w, false); d.receiveShadow = false; d.userData.v = .3 + (k % 5) * .12; sea.dots.push(d); }
   // (more sea animals, only to look at - the user, 12-11-2026: a crab going sideways along the sand, an octopus sitting by
   // a rock waving its arms, a seahorse bobbing by the seaweed, and a turtle swimming slowly by far behind)
-  sea.crab = seaModelInto(new THREE.Group(), 'hav-krabbe'); sea.crab.position.set(-1.2, 0, -.9); sea.octo = seaModelInto(new THREE.Group(), 'hav-blaeksprutte'); sea.octo.position.set(3.7, 0, -1.5); sea.octo.rotation.y = -.35;
-  sea.horse = seaModelInto(new THREE.Group(), 'hav-soehest', Math.PI / 2); sea.horse.position.set(-3.2, 1.2, -1.3); sea.ground.add(sea.crab, sea.octo, sea.horse);
+  sea.crab = seaModelInto(new THREE.Group(), 'hav-krabbe'); sea.crab.position.set(0, 0, 0); sea.octo = seaModelInto(new THREE.Group(), 'hav-blaeksprutte'); 
+  sea.horse = seaModelInto(new THREE.Group(), 'hav-soehest', Math.PI / 2); for (const [o, x, z] of [[sea.crab, -1.2, -.9], [sea.octo, 3.7, -1.5], [sea.horse, -3.2, -1.3]]) { const h = new THREE.Group(); h.position.set(x, 0, z); h.add(o); sea.ground.add(h); seaPaa(h, x); }
   sea.turtle = seaModelInto(new THREE.Group(), 'hav-skildpadde', -Math.PI / 2); w.add(sea.turtle);
+  for (let k = 0; k < 9; k++) { const f = seaModelInto(new THREE.Group(), ['hav-kejserfisk', 'hav-papegoejefisk', 'hav-blaafisk', 'hav-klovnfisk'][k % 4], Math.PI / 2); f.position.set(-5 + k * 1.3, 1 + (k * 7 % 5) * .5, -1.1 - (k % 4) * .7); f.userData = { ...f.userData, til: f.position.clone(), vent: k * .4, fart: 1, dir: k % 2 ? 1 : -1, f: k }; w.add(f); sea.smaa.push(f); }
   sea.rig = new THREE.Group(); }
 // (crawl strokes over Mixamo's Swimming - the user, 03-11-2026: it looked as if the figure only floated about. Its
 // breaststroke sweeps the arms out flat to the sides, which from the side hardly shows. Here the arms go round in big
@@ -9049,9 +9165,13 @@ function seaStar(gold) { const g = new THREE.Group();
 // cannot be fetched - the simple one from before stands in.
 const seaT = { value: 0 };
 const SEA_ANIMALS = { 'hav-klovnfisk': [.36, 'fisk'], 'hav-blaafisk': [.36, 'fisk'], 'hav-kuglefisk': [.32, 'fisk'], 'hav-vandmand': [.62, 'haeng'], 'hav-skildpadde': [1.1, 'luffer'], 'hav-soehest': [.55, 'vip'],
+  'hav-kejserfisk': [.46, 'fisk'], 'hav-papegoejefisk': [.5, 'fisk'], 'hav-hvalhaj': [4.3, 'stor'], 'hav-haj': [2.7, 'stor'], 'hav-rokke': [2.8, 'vinge'], 'hav-muraene': [1.75, 'aal', true], 'hav-lygtefisk': [1.35, 'fisk'],
   'hav-krabbe': [.5, 'ben', true], 'hav-blaeksprutte': [.8, 'arme', true] };
 function seaMat(map, mode, S) { const m = new THREE.MeshStandardMaterial({ map, roughness: .6, metalness: 0 }), f = v => v.toFixed(4);
   const code = { fisk: `float sw = 1. - smoothstep(${f(-S * .5)}, ${f(S * .2)}, transformed.z); transformed.x += sin(seaT * 9. + transformed.z * ${f(7 / S)}) * ${f(S * .1)} * sw;`,
+    stor: `float sw = 1. - smoothstep(${f(-S * .5)}, ${f(S * .15)}, transformed.z); transformed.x += sin(seaT * 2.6 + transformed.z * ${f(3 / S)}) * ${f(S * .09)} * sw;`,
+    vinge: `float sw = smoothstep(${f(S * .1)}, ${f(S * .5)}, abs(transformed.x)); transformed.y += sin(seaT * 2.1 - sw * 1.2) * ${f(S * .17)} * sw;`,
+    aal: `float sw = smoothstep(0., ${f(S)}, transformed.y); transformed.x += sin(seaT * 1.7 + transformed.y * 2.2) * ${f(S * .05)} * sw;`,
     haeng: `float sw = 1. - smoothstep(${f(-S * .4)}, ${f(-S * .02)}, transformed.y); transformed.xz *= 1. + sin(seaT * 3.) * .06 * (1. - sw); transformed.y *= 1. - sin(seaT * 3.) * .05 * (1. - sw);
       transformed.x += sin(seaT * 3. + transformed.y * ${f(9 / S)} + transformed.z * 4.) * ${f(S * .07)} * sw; transformed.z += cos(seaT * 2.6 + transformed.y * ${f(8 / S)} + transformed.x * 4.) * ${f(S * .05)} * sw;`,
     luffer: `float sw = smoothstep(${f(S * .2)}, ${f(S * .48)}, abs(transformed.x)); transformed.y += sin(seaT * 3.2 + transformed.z * 2.) * ${f(S * .14)} * sw;`,
@@ -9083,14 +9203,15 @@ function seaFish(k) { const g = new THREE.Group(), c = FISH_COLS[k % FISH_COLS.l
   const tail = ilMesh(new THREE.ConeGeometry(.08, .13, 4), ilM(c, .45, c), -.19, 0, 0, g, false); tail.rotation.z = Math.PI / 2; tail.scale.z = .3; g.userData.tail = tail;
   for (const s of [-1, 1]) ilMesh(new THREE.SphereGeometry(.022, 8, 6), ilM('#1C1A22', .3), .09, .03, s * .055, g, false);
   // (three kinds of real fish, one after the other, made facing the way they swim)
-  seaModelInto(g, ['hav-klovnfisk', 'hav-blaafisk', 'hav-kuglefisk'][k % 3], Math.PI / 2); g.userData.at = new THREE.Vector3(); sea.world.add(g); return g; }
+  seaModelInto(g, ['hav-klovnfisk', 'hav-kejserfisk', 'hav-blaafisk', 'hav-papegoejefisk', 'hav-kuglefisk'][k % 5], Math.PI / 2); g.userData.at = new THREE.Vector3(); sea.world.add(g); return g; }
 // (where the figure may swim: inside the picture as the camera sees it, over the sand - worked out as it starts)
 function seaBox() { const [cx, cy, cz] = MODES.sea.cam(wideCam()), halfH = Math.tan(camera.fov * Math.PI / 360) * cz, halfW = halfH * camera.aspect, b = sea.box;
   // (the hips kept a body's length from the sides: lying in the water the head reaches far ahead of them)
-  b.sand = cy - halfH * .92; b.l = -halfW + 1.05; b.r = halfW - 1.05; b.b = b.sand - .2; b.t = cy + halfH - 1.65; b.edge = halfW + .6; b.cy = cy; b.halfH = halfH;
+  b.sand = cy - halfH * .92; b.l = -halfW + 1.05; b.r = halfW - 1.05; b.b = b.sand - .2; b.t = cy + halfH - 1.65; b.edge = halfW + .6; b.cy = cy; b.halfH = halfH; b.halfW = halfW; b.zone = Math.max(.35, b.r * .45);
   sea.sand.position.y = b.sand; sea.ground.position.y = b.sand; }
+const b0 = () => sea.box.edge;
 function seaStart() { seaBuild(); scene.add(sea.world); holder.add(sea.rig); sea.rig.add(glb); seaBox(); sea.pos.set(0, (sea.box.b + sea.box.t) / 2, 0); seaLook(WORLDS.sea[worldNow('sea')][0]);
-  Object.assign(sea, { target: null, held: false, swim: false, up: false, roll: 0, safe: 1.5, face: 0, tilt: 0, next: .6 }); game.rotY = 0;
+  Object.assign(sea, { target: null, held: false, swim: false, up: false, roll: 0, safe: 1.5, face: 0, tilt: 0, next: .6, rul: 0, dx: 0, vx: 0, tur: null, boble: null, forbiT: 6, ovrT: 13 }); for (const it of sea.bund) { it.n = Math.floor((it.x + SEA_L / 2) / SEA_L); seaPlads(it); } sea.turtle.userData.x = b0() + 1.5; sea.skole = 0; game.rotY = 0;
   sea.rig.rotation.set(0, 0, 0); floor.visible = false; disc.visible = false; for (const el of [bgNear, bgFar, bgNear2]) el.hidden = true; stage.classList.add('sea');
   for (const s of sea.stars) s.visible = false; for (const f of sea.fish) f.visible = false;
   // (the jellyfish for the level, spread over the picture, none on top of the figure)
@@ -9098,7 +9219,7 @@ function seaStart() { seaBuild(); scene.add(sea.world); holder.add(sea.rig); sea
   sea.jellies.forEach((j, k) => { j.visible = k < L.jelly; j.userData.x = sea.box.r - k * (sea.box.r - sea.box.l) / Math.max(1, L.jelly) * .9 + (k ? 0 : -.4); j.userData.y = sea.box.cy - .2 + (k % 2 ? .7 : -.5); j.userData.t = k * 1.3; });
   for (const d of sea.dots) d.position.set((Math.random() - .5) * 2 * sea.box.edge, sea.box.sand + Math.random() * sea.box.halfH * 2, d.position.z);
   loadMove('traed-vande').then(() => { if (game.on && game.mode === 'sea' && !sea.swim) runAnim('traed-vande'); }); loadMove('svoem'); }
-function seaStop() { if (!sea.world?.parent) return; scene.remove(sea.world); holder.add(glb); holder.remove(sea.rig); stage.classList.remove('sea', 'rev', 'skib'); sea.target = null; sea.held = false; floor.visible = true; setBg(bgNow); }
+function seaStop() { if (!sea.world?.parent) return; ovrClear(); scene.remove(sea.world); holder.add(glb); holder.remove(sea.rig); stage.classList.remove('sea', 'rev', 'skib'); sea.target = null; sea.held = false; floor.visible = true; setBg(bgNow); }
 // ---- Rumrejse, the space game (the user, 12-11-2026: flying about out in space in a space suit with a jetpack, on the
 // same lines as the swim world; no spaceship). A tap or a finger moved: the jetpack flies the figure there, floating -
 // it speeds up and slows down softly. Two quick taps: a boost, a burst of speed with long flames. Stars drift in to be
@@ -9205,17 +9326,22 @@ function spaceTick(dt) { spaceBox(); const t = performance.now() / 1000, p = sp.
   sp.alien.position.y = b.cy - b.halfH + .85 + Math.sin(t * 1.1) * .1; sp.alien.position.z = -1; sp.alien.rotation.set(0, .35 + Math.sin(t * .8) * .25, Math.sin(t * 2.2) * .14); }
 // (a tap or a finger moved: swim so the middle of the body comes there - kept inside the picture)
 function seaTap(e) { const r = renderer.domElement.getBoundingClientRect(); ilAt.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ilRay.setFromCamera(ilAt, camera);
-  if (!ilRay.ray.intersectPlane(seaPlane, seaHit) || sea.roll) return; const b = sea.box; game.hint = 0;
+  if (!ilRay.ray.intersectPlane(seaPlane, seaHit) || sea.roll || sea.boble) return; const b = sea.box; game.hint = 0;
   sea.target = new THREE.Vector3(Math.min(b.r, Math.max(b.l, seaHit.x)), Math.min(b.t, Math.max(b.b, seaHit.y - SEA.hips)), 0); }
 function seaTick(dt) { seaBox(); // (the picture's own edges, as it is now - measured only at the start, before the game filled the screen, it was too narrow: the figure stopped after two strokes, far from where the finger was, the user 12-11-2026)
-  const t = performance.now() / 1000, p = sea.pos, b = sea.box, L = SEA.levels[game.level] || SEA.levels['niveau-let']; seaLookTick(t, dt);
+  const t = performance.now() / 1000, p = sea.pos, b = sea.box, L = SEA.levels[game.level] || SEA.levels['niveau-let']; 
   // (swimming: on towards the finger, turned the way it goes and tipped up or down; there - or rolling - treading water)
-  if (sea.target && !sea.roll) { const dx = sea.target.x - p.x, dy = sea.target.y - p.y, d = Math.hypot(dx, dy);
+  sea.dx = 0; if (sea.tur) { const u = sea.tur, y = sea.held && sea.target ? sea.target.y : p.y, x = -u.dir * b.zone * .5; p.x += (x - p.x) * Math.min(1, dt * 2); p.y += Math.max(-1.2 * dt, Math.min(1.2 * dt, y - p.y)); u.x = p.x + u.dir * .12; u.y = p.y + SEA.hips - .4; sea.face = u.dir * Math.PI / 2; sea.tilt = 0; sea.up = false; sea.dx = u.dir * 3.2 * Math.min(1, u.t, (7.6 - u.t) * 1.5) * dt; }
+  else if (sea.boble) { p.x += (0 - p.x) * dt * .4; p.y += (b.t - .6 - p.y) * Math.min(1, dt * .5); sea.target = null; }
+  else if (sea.target && !sea.roll) { const dx = sea.target.x - p.x, dy = sea.target.y - p.y, d = Math.hypot(dx, dy);
     if (d < .08 && !sea.held) sea.target = null;
     // (straight up - from the bottom - it rises upright, treading water, facing out - the user, 12-11-2026)
     else if (d >= .08) { sea.up = dy > 0 && Math.abs(dx) < (sea.up ? .6 : .35) * dy; const step = Math.min(d, SEA.speed * (sea.up ? .8 : 1) * dt); p.x += dx / d * step; p.y += dy / d * step; if (Math.abs(dx) > .05) sea.face = dx > 0 ? Math.PI / 2 : -Math.PI / 2; sea.tilt = Math.max(-.6, Math.min(.6, Math.atan2(dy, Math.abs(dx) + .3))); } }
+  // (past the zone the world rolls instead: the figure is held back towards the middle, everything else moved as much)
+  if (!sea.tur && !sea.roll) { const ud = Math.abs(p.x) - b.zone; if (ud > .01) { sea.dx = Math.sign(p.x) * ud * Math.min(1, dt * 3); p.x -= sea.dx; if (sea.target && !sea.held) sea.target.x -= sea.dx; } }
+  if (sea.dx) seaRul(sea.dx); sea.vx += (sea.dx / Math.max(dt, .001) - sea.vx) * Math.min(1, dt * 6); seaLookTick(t, dt); seaLiv(dt, t);
   if (!sea.target || sea.roll) sea.up = false;
-  const moving = !!sea.target && !sea.roll && (sea.held ? sea.target.distanceTo(p) > .15 : true), swimming = moving && !sea.up;
+  const moving = !!sea.tur || (!!sea.target && !sea.roll && !sea.boble && (sea.held ? sea.target.distanceTo(p) > .15 || Math.abs(sea.vx) > .25 : true)), swimming = moving && !sea.up;
   { const tv = glbActions['traed-vande']; if (tv) tv.timeScale = moving && sea.up ? 1.7 : 1; }
   if (swimming !== sea.swim && glbActions[swimming ? 'svoem' : 'traed-vande']) { sea.swim = swimming; runAnim(swimming ? 'svoem' : 'traed-vande'); }
   // (Mixamo's Swimming leans only a little forward - nearly upright from the side: tipped forward on top of that while
@@ -9232,30 +9358,31 @@ function seaTick(dt) { seaBox(); // (the picture's own edges, as it is now - mea
   // (bobbing gently in the water; tipped and rolled round the hips, not the feet - the rig stands at the feet)
   seaPivot.set(0, SEA.hips, 0).applyEuler(sea.rig.rotation); sea.rig.position.set(p.x, p.y + SEA.hips + Math.sin(t * 1.8) * .04, 0).sub(seaPivot);
   glb.updateMatrixWorld(true); const hb = bone('Hips'); if (hb) hb.getWorldPosition(seaHips); else seaHips.set(p.x, p.y + .7, 0);
-  sea.strokeW += ((sea.swim ? 1 : 0) - sea.strokeW) * Math.min(1, dt * 5); seaStroke(t, sea.strokeW);
+  sea.strokeW += ((sea.swim && !sea.tur ? 1 : 0) - sea.strokeW) * Math.min(1, dt * 5); seaStroke(t, sea.strokeW);
+  // (on the turtle: both hands on the front of its shell)
+  sea.turW = (sea.turW || 0) + ((sea.tur ? 1 : 0) - (sea.turW || 0)) * Math.min(1, dt * 6); if (sea.tur && sea.turW > .05) { const d = sea.tur.dir; for (const [side, s] of [['Left', -1], ['Right', 1]]) { bone(side + 'Arm').getWorldPosition(ssA); ssD.set(sea.tur.x + d * .62 - ssA.x, sea.tur.y + .28 - ssA.y, s * d * .2 - ssA.z).normalize(); const w = ssD.clone(); aimBone(side + 'Arm', side + 'ForeArm', w, sea.turW); aimBone(side + 'ForeArm', side + 'Hand', w, sea.turW); } }
   // (new stars drifting in from the right at their own heights, a gold pearl now and then; caught: the ding and the star)
-  if ((sea.next -= dt) <= 0) { sea.next = L.gap * (.8 + Math.random() * .5); const gold = Math.random() < .12;
+  if ((sea.next -= dt * (1 + Math.abs(sea.vx) * .55)) <= 0) { sea.next = L.gap * (.8 + Math.random() * .5); const gold = Math.random() < .12;
     const s = sea.stars.find(x => !x.visible && x.userData.gold === gold) || (sea.stars.push(seaStar(gold)), sea.stars[sea.stars.length - 1]);
-    s.position.set(b.edge, b.sand + .6 + Math.random() * (b.t + 1.1 - b.sand - .6), 0); s.userData.v = L.drift * (.8 + Math.random() * .4); s.userData.t = Math.random() * 6; s.visible = true; s.scale.setScalar(1); }
+    const vej = sea.vx < -.3 ? -1 : 1; s.position.set(vej * b.edge, b.sand + .6 + Math.random() * (b.t + 1.1 - b.sand - .6), 0); s.userData.v = vej * L.drift * (.8 + Math.random() * .4); s.userData.t = Math.random() * 6; s.visible = true; s.scale.setScalar(1); }
   for (const s of sea.stars) { if (!s.visible) continue; s.position.x -= s.userData.v * dt; s.position.y += Math.sin(t * 1.6 + s.userData.t) * .25 * dt; if (s.userData.star) s.userData.star.rotation.y += dt * 2;
     if (s.position.distanceTo(seaHips) < (s.userData.gold ? .62 : .55)) { s.visible = false; sfx('ding'); if (s.userData.gold) { sfx('ding', .12); sfx('ding', .24); addStars(3); } else addStars(1); }
-    else if (s.position.x < -b.edge) s.visible = false; }
+    else if (Math.abs(s.position.x) > b.edge + .1) s.visible = false; }
   // (the jellyfish: drifting left, floating up and down and pulsing; round again from the right)
-  for (const j of sea.jellies) { if (!j.visible) continue; const u = j.userData; u.x -= L.drift * .55 * dt; if (u.x < -b.edge) { u.x = b.edge; u.y = b.sand + 1 + Math.random() * (b.t - b.sand); }
+  for (const j of sea.jellies) { if (!j.visible) continue; const u = j.userData; u.x -= L.drift * .55 * dt; if (Math.abs(u.x) > b.edge + .1) { u.x = -Math.sign(u.x) * b.edge; u.y = b.sand + 1 + Math.random() * (b.t - b.sand); }
     const pulse = Math.sin(t * 3 + u.t); j.position.set(u.x, u.y + Math.sin(t * .9 + u.t) * .45, .05); u.dome.scale.set(1 + pulse * .08, .85 - pulse * .1, 1 + pulse * .08);
     u.legs.forEach((g, k) => { g.rotation.z = Math.sin(t * 4 + k + u.t) * .3; g.rotation.x = Math.cos(t * 3.5 + k) * .25; });
-    if (!sea.safe && !sea.roll && j.position.distanceTo(seaHips) < .55) { sfx('bonk'); sea.roll = 1; sea.safe = 2.2; sea.target = null; p.x += (p.x < j.position.x ? -.5 : .5); p.x = Math.min(b.r, Math.max(b.l, p.x)); } }
+    if (!sea.safe && !sea.roll && !sea.tur && !sea.boble && j.position.distanceTo(seaHips) < .55) { sfx('bonk'); sea.roll = 1; sea.safe = 2.2; sea.target = null; p.x += (p.x < j.position.x ? -.5 : .5); p.x = Math.min(b.r, Math.max(b.l, p.x)); } }
   // (the fish friends: one more for every third star, each swimming after the one before, the first after the figure)
   const want = Math.min(8, Math.floor(game.stars / 3)); while (sea.fish.length < want) { const f = seaFish(sea.fish.length); f.position.copy(seaHips); f.userData.at.copy(seaHips); sea.fish.push(f); }
   sea.fish.forEach((f, k) => { if (k >= want) { f.visible = false; return; } if (!f.visible) { f.visible = true; f.position.copy(seaHips); }
     const lead = k ? sea.fish[k - 1].position : seaHips, back = sea.swim ? -Math.sign(Math.sin(game.rotY)) || -1 : (k % 2 ? 1 : -1);
     f.userData.at.set(lead.x + back * (k ? .32 : .75), lead.y + Math.sin(t * 2 + k) * .12 + (k ? 0 : .15), .15 + (k % 3) * .1);
-    const was = f.position.x; f.position.lerp(f.userData.at, Math.min(1, dt * 3)); const vx = f.position.x - was;
-    if (Math.abs(vx) > .0005) f.rotation.y = vx > 0 ? 0 : Math.PI; f.userData.tail.rotation.y = Math.sin(t * 12 + k) * .5; });
+    const was = f.position.x, wasY = f.position.y; f.position.lerp(f.userData.at, Math.min(1, dt * (2.4 + .9 * Math.sin(t * 1.7 + k * 2)))); const vx = f.position.x - was + sea.dx;
+    if (Math.abs(vx) > .002) f.userData.mod = vx > 0 ? 0 : Math.PI; f.rotation.y += ((f.userData.mod || 0) - f.rotation.y) * Math.min(1, dt * 7); f.rotation.z = Math.max(-.4, Math.min(.4, (f.position.y - wasY) / Math.max(dt, .001) * .3)); f.userData.tail.rotation.y = Math.sin(t * 12 + k) * .5; });
   // (the seaweed swaying, the light beams brightening and fading, the little bubbles rising and coming round again)
-  seaT.value = t; sea.crab.position.x = -1.2 + Math.sin(t * .3) * 1.7; sea.horse.position.y = 1.2 + Math.sin(t * 1.3) * .12; sea.horse.rotation.z = Math.sin(t * .9) * .08;
-  { const c = (t * .035) % 1; sea.turtle.position.set(b.edge + 1.5 - c * (2 * b.edge + 3), b.cy + .9 + Math.sin(t * .5) * .3, -2.6); sea.turtle.rotation.z = Math.cos(t * .5) * .1; }
-  for (const wd of sea.weeds) wd.segs.forEach((g, k) => { g.rotation.z = Math.sin(t * 1.1 + wd.t + k * .5) * .12; });
+  seaT.value = t; sea.crab.position.x = Math.sin(t * .3) * 1.2; sea.crab.position.y = Math.abs(Math.sin((sea.crab.userData.svar || 0) * Math.PI * 2)) * .35; sea.crab.rotation.y = sea.crab.userData.spin || 0; sea.octo.rotation.y = -.35 + (sea.octo.userData.spin || 0); sea.octo.position.y = Math.sin((sea.octo.userData.svar || 0) * Math.PI) * .6; sea.horse.rotation.y = sea.horse.userData.spin || 0; sea.horse.position.y = 1.2 + Math.sin(t * 1.3) * .12; sea.horse.rotation.z = Math.sin(t * .9) * .08;
+  { const u = sea.turtle.userData, e = b.edge + 1.8; u.x -= .32 * dt; if (u.x < -e) u.x = e; else if (u.x > e) u.x = -e; sea.turtle.visible = !ovr.list.some(o => o.ovr === 'tur'); sea.turtle.position.set(u.x, b.cy + .9 + Math.sin(t * .5) * .3, -2.6); sea.turtle.rotation.z = Math.cos(t * .5) * .1 + (u.spin || 0); }
   sea.rays.forEach((r, k) => { r.material.opacity = (.07 + .05 * Math.sin(t * .6 + k * 1.7)) * (sea.rayK || 1); });
   for (const d of sea.dots) { d.position.y += d.userData.v * dt; d.position.x += Math.sin(t * 2 + d.userData.v * 9) * .1 * dt; if (d.position.y > b.cy + b.halfH + .3) d.position.set((Math.random() - .5) * 2 * b.edge, b.sand, d.position.z); } }
 // ---- Svømmeverden's worlds (the user, 20-11-2026: "Ja, Svømmeverden"): Havet as it was; Koralrevet - clear turquoise
@@ -9284,12 +9411,12 @@ function seaLooksBuild() { if (sea.looks) return; const L = sea.looks = { rev: n
   // (branching corals: a stem, three branches on it, three on each of those, round tips)
   const branch = (par, x, y, z, len, r, ang, rot, mat, depth) => { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.set(0, rot, ang); par.add(g); ilMesh(new THREE.CylinderGeometry(r * .75, r, len, 8), mat, 0, len / 2, 0, g);
     if (depth) for (const [a, k] of [[-.6, .72], [.55, .68], [.05, .8]]) branch(g, 0, len * (.55 + .2 * Math.abs(a)), 0, len * k, r * .78, a, 1.3, mat, depth - 1); else ilMesh(new THREE.SphereGeometry(r * .95, 10, 8), mat, 0, len, 0, g); return g; };
-  for (const [x, z, h, c] of [[-5.2, -2.2, .7, '#FF6FA8'], [-3.6, -2.9, .8, '#FF8A3D'], [-.9, -2.7, .6, '#9B6BFF'], [1.3, -3, .75, '#FF6FA8'], [3.3, -1.9, .55, '#FFB020'], [5.4, -2.6, .8, '#E8384F'], [7, -1.9, .65, '#9B6BFF'], [-7, -2.4, .7, '#FFB020'], [-2.9, -3.7, .9, '#FF8A3D'], [.2, -3.9, 1, '#E8384F'], [2.4, -4, .9, '#9B6BFF'], [5.9, -3.7, .9, '#FF6FA8'], [-5.6, -3.9, .95, '#E8384F']]) {
+  for (const [x, z, h, c] of [[-5.2, -2.2, .7, '#FF6FA8'], [-3.6, -2.9, .8, '#FF8A3D'], [-.9, -2.7, .6, '#9B6BFF'], [1.3, -3, .75, '#FF6FA8'], [3.3, -1.9, .55, '#FFB020'], [5.4, -2.6, .8, '#E8384F'], [7, -1.9, .65, '#9B6BFF'], [-7, -2.4, .7, '#FFB020'], [-2.9, -3.7, .9, '#FF8A3D'], [.2, -3.9, 1, '#E8384F'], [2.4, -4, .9, '#9B6BFF'], [10.2, -2.3, .7, '#FF8A3D'], [11.6, -3.6, .95, '#FF6FA8'], [12.7, -2.1, .6, '#9B6BFF'], [16.2, -3.3, .9, '#FFB020'], [17.8, -2, .7, '#E8384F'], [5.9, -3.7, .9, '#FF6FA8'], [-5.6, -3.9, .95, '#E8384F']]) {
     const g = branch(R, x, 0, z, h * .9, .1, 0, x, M(c, .55), 2); sea.sway.push({ o: g, t: x, a: .06, axis: 'z', base: 0 }); seaPropInto(g, 'hav-koral-gren.glb', h * 1.25, { hue: c }); }
   // (round bumpy brain corals, fans standing up, clusters of tubes)
-  for (const [x, z, r, c, d] of [[-4.4, -1.4, .55, '#B8D98C', '#7FA84F'], [2.3, -1.3, .45, '#FFD36A', '#D9A33A'], [4.6, -3.2, .65, '#F2A8C4', '#C97598'], [-6.2, -1.2, .4, '#8FD3FF', '#5A9CD0']]) { const g = new THREE.Group(); g.position.set(x, 0, z); R.add(g);
+  for (const [x, z, r, c, d] of [[-4.4, -1.4, .55, '#B8D98C', '#7FA84F'], [2.3, -1.3, .45, '#FFD36A', '#D9A33A'], [4.6, -3.2, .65, '#F2A8C4', '#C97598'], [-6.2, -1.2, .4, '#8FD3FF', '#5A9CD0'], [11.1, -1.3, .5, '#FFD36A', '#D9A33A'], [16.9, -1.4, .55, '#B8D98C', '#7FA84F']]) { const g = new THREE.Group(); g.position.set(x, 0, z); R.add(g);
     ilMesh(new THREE.SphereGeometry(r, 22, 12, 0, Math.PI * 2, 0, Math.PI / 2), M(c, .85), 0, 0, 0, g).scale.y = .75; for (let k = 0; k < 4; k++) { const f = .25 + k * .18; ilMesh(new THREE.TorusGeometry(r * f, r * .05, 6, 28), M(d, .85), 0, r * .75 * Math.sqrt(1 - f * f), 0, g).rotation.x = Math.PI / 2; } seaPropInto(g, 'hav-hjernekoral.glb', r * 2.1, { by: 'w', hue: c }); }
-  for (const [x, z, h, c, d] of [[-1.8, -3.4, 1.35, '#C77DFF', '#8A4FD0'], [4.2, -2.7, 1.05, '#FF7A9C', '#D04F70'], [-6, -3.3, 1.2, '#FF8A3D', '#C9601F'], [1, -4.2, 1.4, '#FFB020', '#C98A10']]) { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = x * .1; R.add(g);
+  for (const [x, z, h, c, d] of [[-1.8, -3.4, 1.35, '#C77DFF', '#8A4FD0'], [4.2, -2.7, 1.05, '#FF7A9C', '#D04F70'], [-6, -3.3, 1.2, '#FF8A3D', '#C9601F'], [1, -4.2, 1.4, '#FFB020', '#C98A10'], [10.6, -3.9, 1.3, '#C77DFF', '#8A4FD0'], [18.3, -3.8, 1.35, '#FF7A9C', '#D04F70']]) { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = x * .1; R.add(g);
     ilMesh(new THREE.CircleGeometry(h, 26, 0, Math.PI), new THREE.MeshStandardMaterial({ color: c, roughness: .7, side: ds, transparent: true, opacity: .88 }), 0, .12, 0, g, false);
     for (let k = 0; k < 7; k++) { const a = .2 + k / 6 * (Math.PI - .4), rib = ilMesh(new THREE.CylinderGeometry(.016, .026, h, 5), M(d), Math.cos(a) * h / 2, .12 + Math.sin(a) * h / 2, .012, g, false); rib.rotation.z = a - Math.PI / 2; }
     ilMesh(new THREE.CylinderGeometry(.04, .06, .14, 6), M(d), 0, .07, 0, g); seaPropInto(g, 'hav-viftekoral.glb', h * 1.5, { by: 'w', hue: c }); sea.sway.push({ o: g, t: x * 2, a: .1, axis: 'x', base: 0 }); }
@@ -9324,35 +9451,35 @@ function seaLooksBuild() { if (sea.looks) return; const L = sea.looks = { rev: n
   // (barrels, old jars and a chest standing open with gold in it)
   const barrel = (x, y, z, lie) => { const g = new THREE.Group(); g.position.set(x, y, z); if (lie) g.rotation.set(0, .6, Math.PI / 2); S.add(g); ilMesh(new THREE.CylinderGeometry(.24, .24, .58, 16), M('#8B5A2E', .85), 0, .29, 0, g);
     ilMesh(new THREE.SphereGeometry(.27, 16, 10), M('#8B5A2E', .85), 0, .29, 0, g).scale.set(1, .85, 1); for (const y2 of [.08, .5]) ilMesh(new THREE.TorusGeometry(.25, .02, 6, 20), M('#5E6673', .5), 0, y2, 0, g, false).rotation.x = Math.PI / 2; seaPropInto(g, 'hav-toende.glb', .62); };
-  barrel(-1.5, .25, -2.3, true); barrel(-.9, 0, -2.9, false); barrel(5.9, 0, -2.2, false);
+  barrel(-1.5, .25, -2.3, true); barrel(-.9, 0, -2.9, false); barrel(5.9, 0, -2.2, false); barrel(10.6, 0, -1.6, false); barrel(11.4, .25, -1.9, true); barrel(17, .25, -2.4, true);
   const jar = (x, z, lie) => { const pts = [[.0, 0], [.12, .02], [.2, .15], [.22, .35], [.15, .55], [.07, .62], [.08, .72], [.11, .75]].map(([a, b]) => new THREE.Vector2(a, b)); const o = ilMesh(new THREE.LatheGeometry(pts, 16), new THREE.MeshStandardMaterial({ color: '#C96F3B', roughness: .8, side: ds }), x, lie ? .2 : 0, z, S); if (lie) o.rotation.set(0, .8, Math.PI / 2 - .1); const g = new THREE.Group(); g.position.copy(o.position); g.rotation.copy(o.rotation); S.add(g); seaPropInto(g, 'hav-krukke.glb', .8, { hide: [o] }); };
-  jar(-5.6, -2.3, false); jar(-5.1, -2, true); jar(4.5, -1.3, false);
+  jar(-5.6, -2.3, false); jar(-5.1, -2, true); jar(4.5, -1.3, false); jar(12.4, -2.2, false); jar(16.1, -1.5, true); jar(18, -2, false);
   { const g = new THREE.Group(); g.position.set(5.3, 0, -1.4); g.rotation.y = -.5; S.add(g); ilMesh(new THREE.BoxGeometry(.6, .34, .4), M('#8B5A2E', .8), 0, .17, 0, g);
     const lid = ilMesh(new THREE.CylinderGeometry(.2, .2, .6, 16, 1, false, 0, Math.PI), M('#7A4E2C', .8), 0, .5, -.3, g); lid.rotation.set(-1.9, 0, Math.PI / 2);
     ilMesh(new THREE.BoxGeometry(.52, .06, .32), new THREE.MeshStandardMaterial({ color: '#FFD36A', emissive: new THREE.Color('#FFB020'), emissiveIntensity: .7, roughness: .3, metalness: .4 }), 0, .34, 0, g);
     for (let k = 0; k < 6; k++) ilMesh(new THREE.CylinderGeometry(.06, .06, .02, 14), M('#FFC233', .3, '#B07A00'), (k - 2.5) * .15, .01, .3 + (k % 2) * .1, g, false); }
   // (the prizes on the sand: a clam with a pearl, a treasure chest with gold - each opening and shutting)
   const prize = (par, kind) => { const g = new THREE.Group(), hinge = new THREE.Group(); par.add(g); const gm = new THREE.MeshStandardMaterial({ color: kind === 'musling' ? '#FFF4FA' : '#FFD36A', emissive: new THREE.Color(kind === 'musling' ? '#FFB0D8' : '#FFB020'), emissiveIntensity: .7, roughness: .2, metalness: .3 });
-    let gem; if (kind === 'musling') { const sm = M('#F2A8C4', .55); g.position.y = .14; ilMesh(new THREE.SphereGeometry(.32, 22, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), sm, 0, 0, 0, g).scale.y = .45; hinge.position.set(0, 0, -.3); g.add(hinge);
+    let gem; if (kind === 'musling') { const sm = new THREE.MeshStandardMaterial({ color: '#F2A8C4', roughness: .55, side: ds }); g.position.y = .14; ilMesh(new THREE.SphereGeometry(.32, 22, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), sm, 0, 0, 0, g).scale.y = .45; hinge.position.set(0, 0, -.3); g.add(hinge);
       const top = ilMesh(new THREE.SphereGeometry(.32, 22, 10, 0, Math.PI * 2, 0, Math.PI / 2), sm, 0, 0, .3, hinge); top.scale.y = .45; for (let k = 0; k < 5; k++) ilMesh(new THREE.TorusGeometry(.32, .012, 4, 22, Math.PI), M('#E080A8', .6), 0, 0, .3, hinge, false).rotation.set(0, (k - 2) * .35 + Math.PI / 2, 0);
       gem = ilMesh(new THREE.SphereGeometry(.11, 18, 14), gm, 0, .08, .02, g, false); }
     else { const wood = M('#8B5A2E', .8), band = M('#FFC233', .35, '#B07A00'); ilMesh(new THREE.BoxGeometry(.62, .36, .42), wood, 0, .18, 0, g); for (const x of [-.22, .22]) ilMesh(new THREE.BoxGeometry(.06, .37, .43), band, x, .18, 0, g, false);
       hinge.position.set(0, .36, -.21); g.add(hinge); const lid = ilMesh(new THREE.CylinderGeometry(.21, .21, .62, 16, 1, false, 0, Math.PI), wood, 0, 0, .21, hinge); lid.rotation.z = Math.PI / 2; for (const x of [-.22, .22]) ilMesh(new THREE.CylinderGeometry(.215, .215, .06, 16, 1, false, 0, Math.PI), band, x, 0, .21, hinge, false).rotation.z = Math.PI / 2;
       ilMesh(new THREE.BoxGeometry(.1, .12, .04), band, 0, -.02, .43, hinge, false); gem = new THREE.Group(); g.add(gem); ilMesh(new THREE.BoxGeometry(.54, .08, .36), gm, 0, .34, 0, gem, false); for (let k = 0; k < 5; k++) ilMesh(new THREE.SphereGeometry(.06, 10, 8), gm, (k - 2) * .1, .4, (k % 2) * .08 - .04, gem, false); }
     Object.assign(g.userData, { hinge, gem, gm, open: kind === 'musling' ? 1 : 1.3, t: 0, amt: 0, cool: 0 }); return g; };
-  sea.clam = prize(R, 'musling'); sea.chest = prize(S, 'kiste'); }
+  for (const G of [R, S]) for (const o of [...G.children]) if (o !== sea.clown && o !== sea.school) seaPaa(o, o.position.x, G === R && o !== sea.anem && o.isGroup); sea.clam = prize(R, 'musling'); sea.chest = prize(S, 'kiste'); for (const it of sea.bund) { it.n = Math.floor((it.x + SEA_L / 2) / SEA_L); seaPlads(it); } }
 // (the world's look as the game starts: which of them shows, the water's colour, how bright the light from above is,
 // and where the prize lies - on the sand to one side, not under the figure)
 function seaLook(look) { seaLooksBuild(); sea.look = look; for (const [k, g] of Object.entries(sea.looks)) g.visible = k === look; stage.classList.toggle('rev', look === 'rev'); stage.classList.toggle('skib', look === 'skib');
-  sea.sand.material.color.set(look === 'skib' ? '#BCA57A' : look === 'rev' ? '#F2E2B8' : '#E9D3A0'); sea.rayK = look === 'skib' ? .55 : look === 'rev' ? 1.3 : 1; sea.special = look === 'rev' ? sea.clam : look === 'skib' ? sea.chest : null; const b = sea.box;
+  sea.bjergM.color.set(look === 'skib' ? '#17406F' : look === 'rev' ? '#1A9DB8' : '#1C78BC'); sea.sand.material.color.set(look === 'skib' ? '#BCA57A' : look === 'rev' ? '#F2E2B8' : '#E9D3A0'); sea.rayK = look === 'skib' ? .55 : look === 'rev' ? 1.3 : 1; sea.special = look === 'rev' ? sea.clam : look === 'skib' ? sea.chest : null; const b = sea.box;
   if (sea.special) { const x = (Math.random() < .5 ? -1 : 1) * (1.4 + Math.random() * 1.2); sea.special.position.z = -.2; Object.assign(sea.special.userData, { x, t: 0, amt: 0, cool: 0 }); } }
 function seaLookTick(t, dt) { if (!sea.looks || !sea.look || sea.look === 'hav') return; const b = sea.box;
   if (sea.look === 'rev') { for (const s of sea.sway) s.o.rotation[s.axis] = s.base + Math.sin(t * 1.1 + s.t) * s.a; for (const s of sea.tent) { s.o.rotation.x = s.x + .22 * Math.sin(t * 1.6 + s.k * .7); s.o.rotation.z = s.z + .18 * Math.cos(t * 1.3 + s.k); }
     const a = t * .9, ax = sea.anem.position.x, az = sea.anem.position.z; sea.clown.position.set(ax + Math.cos(a) * .5, .8 + Math.sin(t * 2) * .05, az + Math.sin(a) * .5); sea.clown.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a));
-    const c = (t * .045) % 1; sea.school.position.set(b.edge + 3 - c * (2 * b.edge + 8), 1.9 + Math.sin(t * .4) * .3, -2.4); sea.school.children.forEach((f, k) => { const o = f.userData.o; f.position.set(o[0] + Math.sin(t * 2 + k) * .05, o[1] + Math.sin(t * 2.4 + k * 1.7) * .06, o[2]); }); }
+    sea.skole -= .5 * dt; const e = b.edge + 3.5; if (sea.skole < -2 * e) sea.skole += 2 * e; else if (sea.skole > 0) sea.skole -= 2 * e; sea.school.position.set(e + sea.skole, 1.9 + Math.sin(t * .4) * .3, -2.4); sea.school.children.forEach((f, k) => { const o = f.userData.o; f.position.set(o[0] + Math.sin(t * 2 + k) * .05, o[1] + Math.sin(t * 2.4 + k * 1.7) * .06, o[2]); }); }
   if (sea.look === 'skib' && sea.shipGlow) sea.shipGlow.emissiveIntensity = .75 + .25 * Math.sin(t * 2.2);
   // (the prize opening for a while and shutting again; reached while open - three stars, and it is empty a little while)
-  const sp = sea.special; if (!sp) return; const u = sp.userData; { const px = Math.max(b.l + .2, Math.min(b.r - .2, u.x)); if (Number.isFinite(px)) sp.position.x = px; } // (kept inside the picture as it is now)
+  const sp = sea.special; if (!sp) return; const u = sp.userData; { if (!sea.rul) { const px = Math.max(b.l + .2, Math.min(b.r - .2, u.x)); if (Number.isFinite(px)) u.x = px; } sp.position.x = u.x; } // (kept inside the picture as it is now, until the bottom rolls)
   u.cool = Math.max(0, u.cool - dt); u.t += dt; const want = !u.cool && (u.t % 5.5) < 3.2 ? 1 : 0; u.amt += (want - u.amt) * Math.min(1, dt * 5);
   u.hinge.rotation.x = -u.open * u.amt; u.gem.visible = !u.cool; u.gm.emissiveIntensity = .55 + .35 * Math.sin(t * 5);
   if (u.amt > .55 && !u.cool && Math.hypot(seaHips.x - sp.position.x, seaHips.y - (sea.ground.position.y + .3)) < .9) { u.cool = 7; sfx('ding'); sfx('ding', .12); sfx('ding', .24); addStars(3); } }
@@ -10954,7 +11081,7 @@ document.getElementById('kidList').addEventListener('click', e => { const b = e.
 showPlayer();
 
 document.getElementById('stage').addEventListener('pointerdown', e => { if (!game.on || e.target.closest('button, input')) return; /* (input: on Android the name box in Mit navn never opened the keyboard - the owner's phone 23-12-2026) */ e.preventDefault();
-  if (onBoard(game.mode)) { if (hpp.on) { hpTap(); return; } if (sk.jy > 0 && skAirTap()) return; const r = e.currentTarget.getBoundingClientRect(); steer(e.clientX < r.left + r.width / 2 ? -1 : 1); } else if (game.mode === 'island') { il.held = true; islandTap(e); } else if (game.mode === 'sea') { sea.held = true; seaTap(e); } else if (game.mode === 'space') { sp.held = true; spaceTap(e, true); } else if (game.mode === 'hide') hideTap(e); else if (game.mode === 'pk') pkTap(e); else if (game.mode === 'skihop') sjTap(); else if (game.mode === 'cypher' || game.mode === 'studio') {} else if (MODES[game.mode].from) jump(); /* (only in Hop over bolden - in the learning games the figure jumped and stood stiff) */ });
+  if (onBoard(game.mode)) { if (hpp.on) { hpTap(); return; } if (sk.jy > 0 && skAirTap()) return; const r = e.currentTarget.getBoundingClientRect(); steer(e.clientX < r.left + r.width / 2 ? -1 : 1); } else if (game.mode === 'island') { il.held = true; islandTap(e); } else if (game.mode === 'sea') { sea.held = true; if (sea.boble) sea.boble.prik = true; seaRoert(e); seaTap(e); } else if (game.mode === 'space') { sp.held = true; spaceTap(e, true); } else if (game.mode === 'hide') hideTap(e); else if (game.mode === 'pk') pkTap(e); else if (game.mode === 'skihop') sjTap(); else if (game.mode === 'cypher' || game.mode === 'studio') {} else if (MODES[game.mode].from) jump(); /* (only in Hop over bolden - in the learning games the figure jumped and stood stiff) */ });
 // (under the sea a finger held down and moved leads the figure along)
 document.getElementById('stage').addEventListener('pointermove', e => { if (game.on && game.mode === 'sea' && sea.held) seaTap(e); if (game.on && game.mode === 'space' && sp.held) spaceTap(e); if (game.on && game.mode === 'island' && il.held) islandTap(e); });
 for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) document.getElementById('stage').addEventListener(ev, () => { sea.held = false; sp.held = false; il.held = false; });
@@ -11937,7 +12064,7 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   if (spin) spinAngle += dt * 1.2; let patY = 0; try { patY = patTick(dt); } catch (e) { console.error(e); } glb && (glb.rotation.y = spinAngle + patY);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } try { malTick(dt); } catch (e) { console.error(e); } try { roomLife(dt); } catch (e) { console.error(e); } try { patArm(); } catch (e) { console.error(e); } try { legTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { wayTick(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } if (!game.on && inRoom()) disc.visible = false; bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.enableRotate = game.on || !inRoom(); { const flat = !game.on && !closeUp && !goal; controls.minPolarAngle = flat ? 1.2 : .5; controls.maxPolarAngle = flat ? 1.62 : 1.75; } controls.update(); qualTick(dt); if (moment.want) try { momentSnap(); } catch (e) { moment.want = false; console.error(e); } if (pose.want.length) poseTick(); rugShow(dt); renderer.render(scene, camera); rug.g.visible = false; takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.29.0 (11ad72c)</div>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.29.0 (936c968)</div>
 <!-- Kun paa testsiden (Jan 25-12-2026): henter den nyeste udgave uden at slette figurerne. Saettes ind af opdater-bygogspil.ps1 -Test -->
 <style>
 #testNy { position: fixed; bottom: calc(18px + env(safe-area-inset-bottom)); right: calc(4px + env(safe-area-inset-right)); z-index: 999; background: #E8384F; color: #fff; border: 0; border-radius: 12px; min-height: 40px; padding: 8px 14px; font: 700 14px system-ui, sans-serif; opacity: .9; }
