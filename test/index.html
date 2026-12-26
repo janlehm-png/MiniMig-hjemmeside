@@ -304,6 +304,62 @@
   .oej-card .small { height: min(24vh, 190px); border-width: 7px; } .oej-card [hidden] { display: none; } .oej-card .turn { width: 62px; height: 62px; padding: 0; border: 3px solid var(--line); border-radius: 50%; background: #FFFFFF; color: var(--accent); font: 900 34px/1 system-ui, sans-serif; cursor: pointer; }
   .oej-send { display: flex; align-items: center; gap: 8px; padding: 6px 16px 6px 8px; border: 2px solid var(--line); border-radius: 999px; background: #FFFFFF; color: var(--ink); font: 800 14px/1 system-ui, sans-serif; cursor: pointer; } .oej-send img { width: 36px; height: 36px; }
   @media (max-height: 520px) { .oej-card { grid-template-columns: auto auto; align-items: center; width: auto; padding: 14px 20px; } .oej-card .big { height: 62vh; grid-row: span 2; } .oej-six { width: 220px; gap: 7px; } .oej-card .small { height: 40vh; } }
+  /* (Figurbyggeren - Jan 26-12-2026: the figure in the middle of the room, every part to choose round it at once - the body on the left,
+     the clothes on the right - and one shelf under it with the choices of the part tapped. Nothing to fold out, no sliders, so the figure
+     need not point any more. --hy the shelf's height, --kn a round button, --mid from the middle to the buttons) */
+  .main { --hy: 208px; --kn: 74px; --mid: 142px; --kols: 2; --va: 84px; --po: 46px; padding: 0; display: block; }
+  .stage:not(.playing):not(.room) { position: fixed; inset: 0; z-index: 0; width: 100%; height: 100%; max-width: none; aspect-ratio: auto; border-radius: 0; background: #C98A45; }
+  .stage:not(.playing):not(.room) .rum-bg { display: block; position: absolute; inset: 0 0 var(--hy); background: url(baggrund/vaerelse.jpg) 47% 60% / cover no-repeat; transition: transform .5s; transform-origin: 50% 40%; }
+  .stage.naer:not(.playing):not(.room) .rum-bg { transform: scale(1.35); }
+  .stage:not(.playing) :is(#bgFar, #bgNear, #bgNear2) { display: none; }
+  .stage:not(.playing):not(.room) .who-badge { bottom: auto; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); }
+  .stage:not(.playing):not(.room) .info-btn { top: calc(max(10px, env(safe-area-inset-top)) + 58px); right: max(14px, env(safe-area-inset-right)); }
+  .stage:not(.playing):not(.room) .info-pop { top: calc(max(10px, env(safe-area-inset-top)) + 98px); }
+  .stage:not(.playing):not(.room) .to-room { top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); }
+  .panel { position: fixed; inset: 0; z-index: 1; height: auto; overflow: hidden; display: block; pointer-events: none; }
+  .stage.playing ~ .panel { visibility: hidden; }
+  .panel :is(button, .box) { pointer-events: auto; }
+  .panel :is(#saving, #mains) { display: none; } .panel .parts { display: contents; }
+  .panel #subs { display: contents; }
+  .ko { position: absolute; top: max(14px, env(safe-area-inset-top)); bottom: calc(var(--hy) + 12px); width: calc(var(--kn) * var(--kols) + 18px * (var(--kols) - 1)); display: flex; flex-wrap: wrap; justify-content: center; align-content: space-evenly; column-gap: 18px; }
+  .ko.krop { right: calc(50% + var(--mid)); } .ko.toej { left: calc(50% + var(--mid)); }
+  .panel .ko button, .panel .byg-top button { width: var(--kn); height: var(--kn); padding: 0; border: 4px solid #FFFFFF; border-radius: 50%; background: #FFF6DC; box-shadow: 0 4px 11px rgba(80, 40, 10, .38); display: grid; place-items: center; overflow: hidden; transition: transform .16s; }
+  .panel .ko button[hidden], .panel .byg-top button[hidden] { display: none; }
+  .panel .ko button img { width: 100%; height: 100%; object-fit: cover; }
+  .panel .ko button.on, .panel .byg-top button.on { transform: scale(1.15); border-color: var(--accent); box-shadow: 0 0 0 4px rgba(255, 255, 255, .85), 0 6px 14px rgba(80, 40, 10, .42); }
+  .panel .ko button.todo { animation: dressPulse 1.1s ease-in-out infinite; }
+  .panel .byg-top { position: absolute; left: max(10px, env(safe-area-inset-left)); top: calc(max(10px, env(safe-area-inset-top)) + 74px); display: flex; flex-direction: column; gap: 12px; } .panel .byg-top button { width: 62px; height: 62px; } .panel .byg-top img { width: 80%; height: 80%; object-fit: contain; } .panel .byg-top img.fuld { width: 100%; height: 100%; }
+  /* (the shelf: wood, as the wardrobe) */
+  .panel .box { position: absolute; left: 0; right: 0; bottom: 0; height: var(--hy); box-sizing: border-box; border-radius: 0; border-top: 8px solid #F6CF92; background: linear-gradient(#E5AA62, #C78038); box-shadow: 0 -6px 16px rgba(80, 40, 10, .34); padding: 10px max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; align-content: safe center; justify-content: center; gap: 12px 26px; overflow: hidden auto; scrollbar-width: none; }
+  .panel .box::-webkit-scrollbar { display: none; }
+  .panel .box > .bryd { flex: 0 0 100%; height: 0; margin-top: -12px; }
+  .panel .box .choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; } .panel .box .choices[hidden] { display: none; }
+  .panel .box .choices button { width: var(--va); height: var(--va); padding: 0; border: 4px solid #FFFFFF; border-radius: 18px; background: #FFF6DC; box-shadow: 0 3px 7px rgba(80, 40, 10, .32); overflow: hidden; transition: transform .14s; }
+  .panel .box .choices button img { width: 100%; max-width: none; height: 100%; border-radius: 0; }
+  .panel .box .choices button.on { border-color: var(--accent); transform: scale(1.07); box-shadow: 0 0 0 3px rgba(255, 255, 255, .85), 0 4px 9px rgba(80, 40, 10, .4); }
+  .panel .patterns { padding: 0; gap: 8px; } .panel .patterns button { width: calc(var(--va) * .68); height: calc(var(--va) * .68); border: 4px solid #FFFFFF; border-radius: 12px; box-shadow: 0 3px 7px rgba(80, 40, 10, .32); }
+  .panel .swatches { gap: 7px; flex-wrap: nowrap; } .panel .swatches button { width: var(--po); height: var(--po); flex: 0 1 var(--po); min-width: 0; border: 4px solid #FFFFFF; box-shadow: inset 0 -6px 8px rgba(0, 0, 0, .16), inset 0 5px 6px rgba(255, 255, 255, .35), 0 3px 6px rgba(80, 40, 10, .36); }
+  .panel :is(.patterns, .swatches) button.on { box-shadow: 0 0 0 4px var(--accent); }
+  /* (the rainbow: a finger drawn over it - the colour sideways, light at the top and dark at the bottom, greys at the end) */
+  .regnbue { position: relative; width: 370px; height: 54px; border: 4px solid #FFFFFF; border-radius: 27px; pointer-events: auto; cursor: pointer; touch-action: none; background: linear-gradient(rgba(255, 255, 255, .86), rgba(255, 255, 255, 0) 46%, rgba(0, 0, 0, 0) 54%, rgba(0, 0, 0, .68)), linear-gradient(90deg, #F33 0, #FF3 15%, #3F3 30%, #3FF 45%, #33F 60%, #F3F 75%, #F33 90%, #8C8C8C 91.5%); box-shadow: 0 3px 7px rgba(80, 40, 10, .36); }
+  .regnbue[hidden] { display: none; } .regnbue i { position: absolute; width: 40px; height: 40px; border: 4px solid #FFFFFF; border-radius: 50%; transform: translate(-50%, -50%); box-shadow: 0 2px 7px rgba(0, 0, 0, .45); pointer-events: none; }
+  .panel .box > .gemt { display: none !important; }
+  /* (the wardrobe's sets and the family on the same shelf) */
+  .panel .box .shelf-part { flex: 1 1 100%; height: 100%; margin: 0; padding: 0; border: 0; background: none; overflow: auto hidden; scrollbar-width: none; } .panel .box .shelf-part[hidden], .panel .box .shelf-part h3 { display: none; }
+  .panel .box .gallery { display: flex; width: max-content; min-width: 100%; height: 100%; justify-content: safe center; align-items: center; gap: 12px; padding: 0 8px; box-sizing: border-box; } .panel .box .saved { width: calc((var(--hy) - 56px) * .667); flex: none; } .panel .box .saved .load { padding: 0; border: 4px solid #FFFFFF; overflow: hidden; } .panel .box .saved .load img { border-radius: 0; }
+  @media (max-aspect-ratio: 1/1) { .main { --hy: 292px; --kn: 84px; --mid: 150px; --va: 78px; --po: 50px; --hy: 312px; } .panel .box { gap: 9px 22px; } .regnbue { width: min(640px, 92vw); }
+    .stage:not(.playing):not(.room) .rum-bg { background-image: url(baggrund/vaerelse-hoej.jpg); background-position: 50% 60%; }
+    .ko { top: 92px; } .panel .byg-top { left: calc(max(10px, env(safe-area-inset-left)) + 74px); top: max(10px, env(safe-area-inset-top)); flex-direction: row; } }
+  @media (max-width: 600px) and (max-aspect-ratio: 1/1) { .main { --hy: 254px; --kn: 46px; --kols: 1; --va: 54px; --po: 34px; } .ko { top: 74px; } .ko.krop { right: auto; left: 7px; } .ko.toej { left: auto; right: 7px; }
+    .panel .box { gap: 9px 14px; } .panel .box .choices { gap: 6px; } .panel .box .choices button { border-width: 3px; border-radius: 13px; } .panel .swatches { gap: 4px; width: 100%; justify-content: center; } .panel .swatches button { border-width: 3px; } .regnbue { height: 42px; } .regnbue i { width: 32px; height: 32px; } .panel .byg-top button { width: 54px; height: 54px; } .panel .byg-top { gap: 8px; } }
+  @media (max-width: 600px) and (max-aspect-ratio: 1/1) { .stage:not(.playing):not(.room) .info-btn { display: none; } }
+  @media (max-width: 600px) and (max-aspect-ratio: 1/1) and (max-height: 740px) { .main { --hy: 238px; --kn: 44px; --kols: 2; --va: 46px; --po: 32px; } .ko { top: 72px; column-gap: 4px; width: 92px; } .panel .box { gap: 7px 12px; padding-top: 6px; } .panel .box .choices { gap: 4px; } .regnbue { height: 38px; } }
+  @media (max-height: 520px) and (min-aspect-ratio: 1/1) { .main { --hy: 128px; --kn: 56px; --kols: 3; --mid: 84px; --va: 54px; --po: 34px; } .ko { column-gap: 8px; width: calc(var(--kn) * 3 + 16px); top: 6px; bottom: calc(var(--hy) + 4px); } .panel .box { gap: 6px 18px; padding-top: 5px; padding-bottom: 5px; border-top-width: 6px; } .panel .box > .bryd { margin-top: -6px; } .regnbue { width: 250px; height: 40px; } .regnbue i { width: 30px; height: 30px; } .panel .swatches button, .panel .box .choices button { border-width: 3px; }
+    .panel .byg-top { gap: 8px; top: calc(max(10px, env(safe-area-inset-top)) + 68px); } .panel .byg-top button { width: 52px; height: 52px; } }
+  @media (max-width: 740px) and (max-height: 520px) and (min-aspect-ratio: 1/1) { .main { --po: 29px; --kn: 50px; --mid: 76px; } .regnbue { width: 190px; } .panel .box { gap: 6px 14px; } }
+  /* (upright: the kinds and the patterns in the same rows, so all of it is seen at once) */
+  @media (max-width: 600px) and (max-aspect-ratio: 1/1) { .main { --va: 48px; } .panel .box { gap: 8px 6px; } .panel .box :is(.choices, .patterns):not([hidden]) { display: contents; } .panel .box #styles:not([hidden]) ~ .patterns button:first-child { margin-left: 8px; } }
+  @media (max-width: 380px) and (max-aspect-ratio: 1/1) { .main { --va: 45px; } }
   .to-room { position: absolute; top: 10px; left: 10px; z-index: 2; width: 62px; height: 62px; padding: 0; border: 4px solid #FFFFFF; border-radius: 50%; overflow: hidden; background: #C98A45; box-shadow: 0 3px 12px rgba(58, 46, 92, .3); cursor: pointer; }
   .to-room img { display: block; width: 100%; height: 100%; } .to-room:active { transform: scale(.92); } .to-room[hidden], .stage.playing .to-room { display: none; }
   /* (the test site's own buttons and its TEST mark, up in the right corner: in a game they go down under the level button and
@@ -985,6 +1041,8 @@ try { const kept = k => JSON.parse(localStorage.getItem('minimig-test.' + k)), s
 </div>
 <div class="panel">
   <div class="parts" id="parts"></div>
+  <!-- (Figurbyggeren: the sets of clothes kept, and the family and friends, on the shelf) -->
+  <div class="byg-top" id="bygTop"><button data-hylde="closet" aria-label="Klædeskab"><img src="ikoner/vaerelse-skab.png" alt=""></button><button data-hylde="friends" aria-label="Familie og venner"><img class="fuld" src="ikoner/byg-venner.png" alt=""></button></div>
   <!-- as in the app: the star saves the figure (Mine figurer), the pictures button shows the saved ones, the sparkles start
        a new MiniMig, the camera saves a picture out of the page - behind a grown-up's sum. Put first of the groups by
        the page -->
@@ -1069,11 +1127,12 @@ try { const kept = k => JSON.parse(localStorage.getItem('minimig-test.' + k)), s
       <div class="choices" id="mdPick"></div>
     </div>
     <!-- (the app's fixed colours as round buttons - back beside the sliders, the user wanted, 03-11-2026) -->
-    <div class="swatches" id="swatches"></div>
     <!-- (the patterns under the colours - the user, 18-11-2026) -->
-    <div class="patterns" id="patterns" hidden></div>
-    <button class="more-col" id="moreCol" type="button" aria-label="Flere farver">🎨 ＋</button>
-    <div class="sliders" id="sliders">
+    <div class="patterns" id="patterns" hidden></div><div class="bryd"></div>
+    <!-- (the app's fixed colours as paint pots) -->
+    <div class="swatches" id="swatches"></div>
+    <div class="regnbue" id="regnbue" role="slider" aria-label="Flere farver" aria-valuenow="0" tabindex="0"><i></i></div>
+    <div class="sliders" id="sliders" hidden style="display: none">
       <label>Farve <input type="range" id="s-h" min="0" max="360" step="1"></label>
       <label>Styrke <input type="range" id="s-s" min="0" max="100" step="1"></label>
       <label>Lys <input type="range" id="s-l" min="5" max="95" step="1"></label>
@@ -1404,7 +1463,7 @@ var petPick = false; // (a pet tapped last under Ting: its colours can't be chan
 // (the tabs in main groups - the user, 13-11-2026: there were too many tabs in a row; a tap on one shows its own tabs in a
 // row under it - the one last used there opened - and under them the choices. The group Udstyr is gone - Jan 25-12-2026:
 // the child does not put the helmet and pads on any more, the figure gets a game's gear by itself - see dressFor)
-const MAIN = [['face', 'Ansigt', 'gruppe-ansigt', ['skin', 'head', 'hair', 'eyes', 'brows', 'nose', 'mouth', 'ears', 'glasses', 'pynt', 'nails']], ['wear', 'Tøj', 'gruppe-toej', ['shirt', 'pants', 'dress', 'socks', 'shoe', 'hat', 'vinter']]],
+const MAIN = [['face', 'Ansigt', 'gruppe-ansigt', ['hair', 'skin', 'eyes', 'brows', 'nose', 'mouth', 'ears', 'head', 'nails']], ['wear', 'Tøj', 'gruppe-toej', ['shirt', 'pants', 'dress', 'vinter', 'socks', 'shoe', 'hat', 'glasses', 'pynt']]],
   mainOf = part => MAIN.find(m => m[3].includes(part))?.[0] || '', lastSub = {};
 // (only the face and the clothes - Jan 25-12-2026: the room is where all the rest is found. The things are in the toy box, the animals
 // in their little house, the movements on the figure, the dances at the loudspeaker, the games in the room and outside the door, the
@@ -1417,16 +1476,10 @@ function showFold() { scrollHint(); for (const [id] of FOLDS) { const el = docum
 function tapFold(id) { foldNow = foldNow === id ? '' : id; if (mainNow || (/^move-/.test(partNow) && boxOpen)) { mainNow = ''; boxOpen = false; showSwatches(); } showFold(); if (foldNow) showWay([document.getElementById(id)]); }
 function colourPart() { return partNow === 'vinter' ? winterNow : partNow; }
 function applyTab(c) { apply(colourPart(), c); }
-// (a tap on the empty yellow beside the buttons shuts what is open - the user, 24-11-2026: he kept tapping there to close a
-// row of tabs; a tab tapped again does it too, as before. Not a tap in the white box of choices, nor on any button)
-document.querySelector('.panel').addEventListener('click', e => { if (e.target.closest('button, input, label, a, .box, .sheet, .md-name')) return;
-  if (!mainNow && !boxOpen && !foldNow) return; mainNow = ''; boxOpen = false; foldNow = ''; showFold(); showSwatches(); });
-function tapMain(id) { foldNow = ''; showFold(); if (mainNow === id) { mainNow = ''; boxOpen = false; showSwatches(); return; } mainNow = id; boxOpen = true; partNow = lastSub[id] || MAIN.find(m => m[0] === id)[3][0]; showSwatches(); lookFor(partNow); showWay(); }
 function showSwatches() { const move = /^(move|game)-/.test(partNow); if (!move) slidersFrom(picked[colourPart()] || START[colourPart()]);
-  { const mo = mainOf(partNow); if (mo && boxOpen) { mainNow = mo; lastSub[mo] = partNow; } else if (move && boxOpen) mainNow = '';
-    const subs = document.getElementById('subs'); if (subs) { subs.hidden = !mainNow || (MAIN.find(m => m[0] === mainNow)?.[3].length || 0) < 2; for (const b of subs.children) b.hidden = mainOf(b.dataset.part) !== mainNow || !free(b.dataset.part); for (const b of document.querySelectorAll('#mains [data-main]')) b.classList.toggle('on', b.dataset.main === mainNow); } }
+  for (const b of document.querySelectorAll('#subs [data-part]')) b.hidden = !free(b.dataset.part);
   const noColour = move || ['head', 'nose', 'pynt', 'name', 'ears', 'bg'].includes(partNow) || partNow === 'pants' && briefsOn || partNow === 'item' && petPick;
-  document.getElementById('sliders').style.display = noColour || !moreCol.classList.contains('on') ? 'none' : ''; moreCol.style.display = noColour ? 'none' : '';
+  document.getElementById('regnbue').hidden = !!noColour;
   // (the fixed colours of the app over the sliders: skin, hair - the brows too - eyes, and the clothes' colours for the rest)
   const sw = document.getElementById('swatches'), list = noColour ? [] : PALETTES[colourPart()] || PALETTES.cloth; sw.hidden = !list.length; sw.innerHTML = '';
   for (const c of list) { const b = document.createElement('button'); b.style.background = c; b.setAttribute('aria-label', c); b.classList.toggle('on', (picked[colourPart()] || START[colourPart()] || '').toLowerCase() === c.toLowerCase());
@@ -1434,22 +1487,16 @@ function showSwatches() { const move = /^(move|game)-/.test(partNow); if (!move)
       applyTab(c); slidersFrom(c); sw.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); }; sw.append(b); }
   try { showPatterns(noColour); } catch (e) {}
   document.getElementById('nameBox').hidden = partNow !== 'name' && document.getElementById('nameBox').parentElement.id !== 'navnGame'; document.getElementById('myDance').hidden = partNow !== 'move-mindans';
-  document.querySelectorAll('#subs [data-part]').forEach(b => b.classList.toggle('on', b.dataset.part === partNow && boxOpen));
+  document.querySelectorAll('#subs [data-part]').forEach(b => b.classList.toggle('on', b.dataset.part === partNow && !hylde));
   renderStyles(); placeBox(); scrollHint(); }
-const moreCol = document.getElementById('moreCol'); moreCol.onclick = () => { moreCol.classList.toggle('on'); showSwatches(); };
-// (the choices and colours open right under the group of the tab tapped, and shut again with another tap on it - the user,
-// 04-11-2026: far down under all the groups there was too much scrolling. A phone held upright keeps its sideways row of
-// tabs, with the box under it)
-let boxOpen = false;
-function placeBox() { const box = document.getElementById('optBox'), parts = document.getElementById('parts'); box.hidden = !boxOpen; if (!boxOpen) return;
-  const tab = /^game-/.test(partNow) ? (document.querySelector(`[data-game="${partNow.slice(5)}"]`)?.closest('.tabgroup') || document.getElementById('games')) : partNow === 'move-mindans' ? document.getElementById('myDanceTab') : partNow.startsWith('move-') ? document.querySelector(`[data-anim="${partNow.slice(5)}"]`) : document.querySelector(`#subs [data-part="${partNow}"]`);
-  // (held upright the groups are one sideways row: the chosen group's own tabs then in a row of their own under it, the
-  // choices under that; otherwise the tabs right after their group)
-  const group = tab?.closest('.tabgroup'), subs = document.getElementById('subs'); if (matchMedia('(max-aspect-ratio: 4/5)').matches) { if (subs.previousElementSibling !== parts) parts.after(subs); if (box.previousElementSibling !== subs) subs.after(box); return; }
-  if (subs.parentElement !== parts) document.getElementById('mains').after(subs);
-  if (group && box.previousElementSibling !== group) group.after(box); box.scrollIntoView({ block: 'nearest' }); }
-// (a tab tapped: opens its box - tapped again, shuts it)
-function tapTab(part, then) { if (boxOpen && partNow === part) { boxOpen = false; showSwatches(); return; } boxOpen = true; partNow = part; showSwatches(); then?.(); if (mainOf(part)) showWay([document.getElementById('optBox')], false); }
+// (the shelf is always open - Jan 26-12-2026 - with the part chosen, or the wardrobe's sets or the family: hylde)
+let boxOpen = true; var hylde = '';
+function placeBox() { const box = document.getElementById('optBox'), panel = document.querySelector('.panel'); if (box.parentElement !== panel) panel.append(box); box.hidden = false; }
+function tapTab(part, then) { hyldeSet(''); partNow = part; showSwatches(); document.getElementById('optBox').scrollTop = 0; then?.(); }
+// (the two galleries lent from »Min MiniMig«, and given back when that window opens)
+function hyldeSet(k) { if (hylde === k) return; hylde = k; const box = document.getElementById('optBox'), old = document.getElementById('oldBox'), F = document.getElementById('friends').parentElement, C = document.getElementById('closetBox');
+  if (k) { for (const e of box.children) e.classList.add('gemt'); const e = k === 'closet' ? C : F; box.append(e); e.classList.remove('gemt'); } else { for (const e of box.children) e.classList.remove('gemt'); } if (k !== 'friends') old.before(F); if (k !== 'closet') old.before(C); for (const e of [F, C]) if (e.parentElement !== box) e.classList.remove('gemt');
+  for (const b of document.querySelectorAll('#bygTop button')) b.classList.toggle('on', b.dataset.hylde === k); showSwatches(); }
 // (the styles as buttons above the colours: hairstyles while Hår is chosen, tops while Trøje is; none before the figure -
 // each with a little picture of the figure wearing it, ikoner/valg-<name>.png, made by the page itself: see LÆS-MIG)
 // (a second row in the same tab, as the app's earrings under the ears: a fourth entry, [items, now, set, ingen-name])
@@ -1521,15 +1568,18 @@ const basisFigure = g => basisOnly(noXmas(g)), basisOnly = f => fullNow ? f : { 
 const S = { h: document.getElementById('s-h'), s: document.getElementById('s-s'), l: document.getElementById('s-l') };
 function slidersFrom(hexColour) { const hsl = {}; new THREE.Color().setStyle(hexColour, THREE.SRGBColorSpace).getHSL(hsl, THREE.SRGBColorSpace);
   S.h.value = Math.round(hsl.h * 360); S.s.value = Math.round(hsl.s * 100); S.l.value = Math.round(hsl.l * 100); paintTracks(); }
-function paintTracks() { const h = S.h.value, s = S.s.value, l = S.l.value;
-  S.s.style.background = `linear-gradient(90deg, hsl(${h},0%,${l}%), hsl(${h},100%,${l}%))`;
-  S.l.style.background = `linear-gradient(90deg, hsl(${h},${s}%,5%), hsl(${h},${s}%,50%), hsl(${h},${s}%,95%))`; }
-for (const el of Object.values(S)) el.addEventListener('input', () => { paintTracks();
-  const c = '#' + new THREE.Color().setHSL(S.h.value / 360, S.s.value / 100, S.l.value / 100, THREE.SRGBColorSpace).getHexString(THREE.SRGBColorSpace); applyTab(c); document.querySelectorAll('#swatches button').forEach(x => x.classList.remove('on')); });
+// (the rainbow: x the colour round, the last bit greys; y light at the top, dark at the bottom)
+const rain = document.getElementById('regnbue'), RAIN = .9; let rainAt = 0, rainC = '';
+function paintTracks() { const h = S.h.value / 360, sat = S.s.value / 100, l = S.l.value / 100, m = rain.firstElementChild, x = sat < .06 ? .95 : h * RAIN, y = l > .5 ? .5 - (l - .5) / .43 * .5 : .5 + (.5 - l) / .38 * .5; m.style.left = 100 * Math.min(.955, Math.max(.05, x)) + '%'; m.style.top = 100 * Math.min(.74, Math.max(.26, y)) + '%'; m.style.background = `hsl(${h * 360}, ${sat * 100}%, ${l * 100}%)`; rain.setAttribute('aria-valuenow', Math.round(h * 100)); }
+function rainTo(x, y) { x = Math.min(1, Math.max(0, x)); y = Math.min(1, Math.max(0, y)); const grey = x > RAIN + .01, h = grey ? 0 : Math.min(.999, x / RAIN), l = y < .5 ? .93 - y * .86 : .5 - (y - .5) * .76; S.h.value = Math.round(h * 360); S.s.value = grey ? 0 : 84; S.l.value = Math.round(l * 100); paintTracks();
+  rainC = '#' + new THREE.Color().setHSL(S.h.value / 360, S.s.value / 100, S.l.value / 100, THREE.SRGBColorSpace).getHexString(THREE.SRGBColorSpace); if (!rainAt) rainAt = requestAnimationFrame(() => { rainAt = 0; applyTab(rainC); document.querySelectorAll('#swatches button').forEach(b => b.classList.remove('on')); }); }
+{ const at = e => { const q = rain.getBoundingClientRect(); rainTo((e.clientX - q.left) / q.width, (e.clientY - q.top) / q.height); }; let down = false;
+  rain.addEventListener('pointerdown', e => { down = true; try { rain.setPointerCapture(e.pointerId); } catch (err) {} at(e); }); rain.addEventListener('pointermove', e => { if (down) at(e); }); for (const n of ['pointerup', 'pointercancel']) rain.addEventListener(n, () => { down = false; });
+  rain.addEventListener('keydown', e => { const d = { ArrowLeft: -.03, ArrowRight: .03 }[e.key]; if (d) { e.preventDefault(); rainTo(S.h.value / 360 * RAIN + d, S.l.value > 50 ? .5 - (S.l.value / 100 - .5) / .86 : .5 + (.5 - S.l.value / 100) / .76); } }); }
 // (the four main groups in one row, and under it the row of the tabs of the one chosen)
-{ const parts = document.getElementById('parts'), mains = parts.appendChild(Object.assign(document.createElement('div'), { className: 'tabgroup', id: 'mains' })), subs = parts.appendChild(Object.assign(document.createElement('div'), { className: 'tabgroup', id: 'subs', hidden: true }));
-  for (const [id, name, icon, list] of MAIN) { const m = iconButton(`ikoner/${icon}.png`, name); m.dataset.main = id; m.onclick = () => tapMain(id); mains.append(m);
-    for (const part of list) { const [, label, pic] = CHOICES.find(c => c[0] === part), b = iconButton(`ikoner/${pic}.png`, label); b.dataset.part = part; b.hidden = true; b.onclick = () => tapTab(part, () => lookFor(part)); subs.append(b); } }
+{ const parts = document.getElementById('parts'), mains = parts.appendChild(Object.assign(document.createElement('div'), { className: 'tabgroup', id: 'mains' })), subs = parts.appendChild(Object.assign(document.createElement('div'), { className: 'tabgroup', id: 'subs' }));
+  for (const [id, name, icon, list] of MAIN) { const m = iconButton(`ikoner/${icon}.png`, name); m.dataset.main = id; mains.append(m); const ko = subs.appendChild(Object.assign(document.createElement('div'), { className: 'ko ' + (id === 'face' ? 'krop' : 'toej') }));
+    for (const part of list) { const [, label, pic] = CHOICES.find(c => c[0] === part), b = iconButton(`ikoner/byg-${pic === 'fane-vinter' ? 'vinter' : pic}.png`, label); b.dataset.part = part; b.onclick = () => tapTab(part, () => lookFor(part)); ko.append(b); } }
   // (and two more beside them - the user, 15-11-2026: the movements, and the dances with Min dans and the dance games,
   // each folded away under one button like the others; a tap shows its row, a tap again folds it away)
   for (const [id, name, icon] of FOLDS) { const m = iconButton(`ikoner/${icon}.png`, name); m.dataset.fold = id; m.onclick = () => tapFold(id); mains.append(m); } }
@@ -5360,13 +5410,27 @@ recDel.onclick = () => { if (!recDel.classList.contains('armed')) { recDel.class
 // (a tap - not a drag to turn it - on the figure's shirt says the name)
 const tapRay = new THREE.Raycaster(), tapAt = new THREE.Vector2(); let tapStart = null;
 renderer.domElement.addEventListener('pointerdown', e => { tapStart = { x: e.clientX, y: e.clientY, t: performance.now() }; });
-renderer.domElement.addEventListener('pointerup', e => { const s = tapStart; tapStart = null; if (!s || game.on || !nameInput.value.trim() || Math.hypot(e.clientX - s.x, e.clientY - s.y) > 10 || performance.now() - s.t > 450) return;
+renderer.domElement.addEventListener('pointerup', e => { const s = tapStart; tapStart = null; if (!s || game.on || bygOn() || !nameInput.value.trim() || Math.hypot(e.clientX - s.x, e.clientY - s.y) > 10 || performance.now() - s.t > 450) return;
   const rect = renderer.domElement.getBoundingClientRect(); tapAt.set((e.clientX - rect.left) / rect.width * 2 - 1, -(e.clientY - rect.top) / rect.height * 2 + 1); tapRay.setFromCamera(tapAt, camera);
   const hit = tapRay.intersectObject(holder, true).find(h => h.object.isMesh && h.object.visible && h.object.material?.visible !== false); if (!hit) return;
   // (a tap on the thing held - the drum played with a tap - is not a tap on the shirt; the owner 08-12-2026: the drum said »Hej! Jeg hedder«)
   let o = hit.object; while (o && o !== item?.group) o = o.parent; if ((o && !item.straps?.includes(hit.object)) || (item?.drum && tapRay.intersectObject(item.drum, true).length)) return; // (the drum's strap over the shirt is the shirt)
   const y = holder.worldToLocal(hit.point.clone()).y - (glb?.position.y || 0); if (y > 1.0 && y < 1.72) sayName(); });
 showRec();
+// (Figurbyggeren: a finger drawn sideways turns the figure - the room stands still - and a tap on the hair, the shirt or a shoe chooses it)
+{ const el = renderer.domElement; let d = null; el.addEventListener('pointerdown', e => { if (bygOn() && !d) d = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, t: performance.now(), far: 0 }; });
+  addEventListener('pointermove', e => { if (!d || e.pointerId !== d.id) return; const dx = e.clientX - d.x; d.far = Math.max(d.far, Math.hypot(e.clientX - d.x0, e.clientY - d.y)); d.x = e.clientX; if (d.far > 8 && bygOn()) { byg.to = null; spinAngle += dx * .011; if (!handEl.hidden) handEl.hidden = true; try { localStorage.setItem(TURNED_KEY, '1'); } catch (err) {} } });
+  addEventListener('pointercancel', e => { if (d?.id === e.pointerId) d = null; });
+  addEventListener('pointerup', e => { if (!d || e.pointerId !== d.id) return; const t = d; d = null; if (!bygOn() || !hairBase || t.far > 8 || performance.now() - t.t > 500 || e.target !== el) return; const p = bygPart(e.clientX, e.clientY); if (p && free(p) && (p !== partNow || hylde)) tapTab(p, () => lookFor(p)); }); }
+// (told from the bones, not by a ray through all the clothes: that took a fifth of a second here, and far longer on an old iPad/tablet)
+function bygPart(x, y) { const q = renderer.domElement.getBoundingClientRect(); tapAt.set((x - q.left) / q.width * 2 - 1, 1 - (y - q.top) / q.height * 2); tapRay.setFromCamera(tapAt, camera); const R = tapRay.ray, at = n => bone(n).getWorldPosition(new THREE.Vector3()), on = p => GARMENTS[p].shown, seen = z => R.at((z - R.origin.z) / R.direction.z, new THREE.Vector3());
+  const H = at('Head'), front = Math.cos(spinAngle) > .6, F = seen(H.z + (front ? .13 : 0)), dx = Math.abs(F.x - H.x - (front ? .13 * Math.sin(spinAngle) : 0)), dy = F.y - H.y;
+  if (dy > -.02) { if (dx > .34 || dy > .75) return ''; if (on('hat') && dy > .29) return GARMENTS.hat.items.find(i => i[0] === on('hat'))?.[2]?.winter ? 'vinter' : 'hat'; if (!front || dy > .3 || dx > .23) return dy > .56 ? '' : 'hair'; if (on('glasses') && dy > .13 && dy < .25) return 'glasses'; return dx > .165 ? 'ears' : dy > .235 ? 'brows' : dy > .15 ? 'eyes' : dy > .095 ? 'nose' : 'mouth'; }
+  for (const n of ['Left', 'Right']) { const h = at(n + 'Hand'), P = seen(h.z); if (Math.hypot(P.x - h.x, P.y - h.y + .05) < .13) return on('gloves') ? 'vinter' : 'nails'; }
+  const hip = at('Hips'), knee = at('LeftLeg'), foot = at('LeftFoot'), P = seen(hip.z), wide = Math.abs(P.x - hip.x); if (wide > .46 || P.y < -.12) return ''; if (P.y < foot.y + .05) return wide < .34 ? 'shoe' : '';
+  if (on('neck') && dy > -.14 && wide < .16) return 'vinter'; if (GARMENTS.suit.items.find(i => i[0] === on('suit'))?.[2]?.winter) return 'vinter';
+  const skirt = on('dress'), waist = hip.y + .06; if (skirt && P.y > knee.y && (P.y < waist || !skirt.startsWith('nederdel')) && wide < .4) return 'dress'; if (P.y < waist) return wide > .32 ? '' : P.y > knee.y - .06 || /lange/.test(on('pants')) ? 'pants' : 'socks';
+  return wide < .22 || P.y > H.y - .32 ? 'shirt' : 'skin'; }
 nameInput.addEventListener('focus', () => { if (window.speechSynthesis && !sayOpen) { sayOpen = true; speechSynthesis.speak(new SpeechSynthesisUtterance('')); } });
 nameInput.addEventListener('keydown', e => { if (e.key === 'Enter') { greeted = ''; sayName(true); nameInput.blur(); } });
 // (the green tick: done - the name greeted)
@@ -5538,7 +5602,7 @@ function moveIn() { homes = readKept(HOME_KEY); if (homes?.kids) return; homes =
 let changeNo = 0, changing = false, choosing = '', cameFrom = '', wornFrom = null, wornBase = null;
 function startKeeping() { const f = wornKept(); wornFrom = f && copyOf(f); wornBase = figureNow(); lastSaved = JSON.stringify(wornBase); lastPic = ''; try { if (f) localStorage.setItem(LAST_KEY, JSON.stringify(f)); } catch (e) {} }
 async function changeTo(how) { keepLast(); const my = ++changeNo; changing = true; how(); savePlayers(); saveHomes(); showPlayer(); busyOn(); await nextPaint();
-  try { await wearFigure(copyOf(wornKept())); } catch (e) { console.warn(e); } finally { busyOff(); if (my === changeNo) { startKeeping(); changing = false; } } }
+  try { await wearFigure(copyOf(wornKept())); } catch (e) { console.warn(e); } finally { busyOff(); if (my === changeNo) { startKeeping(); changing = false; if (hylde) { if (hylde === 'closet' && friendNow()) hyldeSet(''); renderGallery(); } } } }
 // (another child: that child's own figure comes on. A child without a MiniMig yet chooses Dreng or Pige first)
 async function chooseChild(id, then) { if (id === players.now) { then?.(); return; } const from = players.now;
   const p = players.list.find(q => q.id === id); if (!p) return; if (!p.fig) { keepLast(); setPlayer(id); askNew('mig', from); return; }
@@ -5558,7 +5622,7 @@ document.getElementById('newChoice').addEventListener('click', async e => { cons
   else { if (homeNow().friends.length >= MAX_FRIENDS) return; await changeTo(() => { const f = { id: newId('v'), fig, pic: '', kind: b.dataset.new, swim: swimOf(b.dataset.new) }; homeNow().friends.push(f); homeNow().as = f.id; }); }
   toast('✨ Ny MiniMig!');
   // (then the Tøj tab bounces until it is tapped, to show that the figure is to be dressed next)
-  if (first) { const t = document.querySelector('#mains [data-main="wear"]'); if (t) { t.classList.add('todo'); t.addEventListener('click', () => t.classList.remove('todo'), { once: true }); } } });
+  if (first) { const t = document.querySelector('#subs [data-part="shirt"]'); if (t) { t.classList.add('todo'); t.addEventListener('click', () => t.classList.remove('todo'), { once: true }); } } });
 document.getElementById('newChoice').addEventListener('click', e => { if (e.target.id === 'newChoice' || e.target.closest('[data-close]')) leaveNew(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !document.getElementById('newChoice').hidden) leaveNew(); });
 const figTile = (what, i, pic, label, on, x = '✕') => `<div class="saved${on ? ' now' : ''}"><button class="load" data-${what}="${i}" aria-label="${label}"><img src="${pic || 'ikoner/knap-ny.png'}" alt=""></button>${x ? `<button class="del" data-del-${what}="${i}" aria-label="${T('Tag væk', 'Take away')}">${x}</button>` : ''}</div>`;
@@ -5568,12 +5632,13 @@ function renderGallery() { keepLast(); renderKids(); const h = homeNow(), p = pl
   if (pic && !f) { h.full = pic; saveHomes(); }
   // (the wardrobe is the child's own MiniMig's: with a friend on, only the MiniMig is there, to come back to)
   const nowSet = !f && p.fig ? figKey(setOf(p.fig)) : '', sets = h.sets.map((s, i) => figTile('set', i, s.pic, T('Sæt tøj', 'Set of clothes') + ' ' + (i + 1), figKey(s.set) === nowSet));
-  el('closetBox').hidden = !!f; el('closet').innerHTML = sets.join('') + (pic && !f && h.sets.length < MAX_SETS && !h.sets.some(s => figKey(s.set) === nowSet) ? plusTile('set', pic, T('Hæng tøjet i klædeskabet', 'Hang the clothes in the wardrobe')) : '');
+  el('closetBox').hidden = !!f; document.querySelector('#bygTop [data-hylde="closet"]').hidden = !!f; el('closet').innerHTML = sets.join('') + (pic && !f && h.sets.length < MAX_SETS && !h.sets.some(s => figKey(s.set) === nowSet) ? plusTile('set', pic, T('Hæng tøjet i klædeskabet', 'Hang the clothes in the wardrobe')) : '');
   el('friends').innerHTML = figTile('me', 0, f ? h.full || p.pic : pic || h.full || p.pic, T('Min MiniMig', 'My MiniMig'), !f, '') + h.friends.map((s, i) => figTile('friend', i, s === f && pic || s.pic, T('Familie eller ven', 'Family or friend') + ' ' + (i + 1), s === f)).join('') + (h.friends.length < MAX_FRIENDS ? plusTile('friend', 'ikoner/knap-ny.png', T('Ny i familie og venner', 'New in family and friends')) : '');
   el('oldBox').hidden = !box.length; el('gallery').innerHTML = box.map((s, i) => figTile('old', i, s.pic, T('Gemt figur', 'Saved figure') + ' ' + (i + 1), false)).join(''); }
-document.getElementById('figsBtn').addEventListener('click', () => { document.getElementById('figSheet').hidden = false; renderGallery(); });
+document.getElementById('figsBtn').addEventListener('click', () => { hyldeSet(''); document.getElementById('figSheet').hidden = false; renderGallery(); });
+for (const b of document.querySelectorAll('#bygTop button')) b.onclick = () => { if (!hairBase || changing) return; if (hylde === b.dataset.hylde) { hyldeSet(''); return; } lookFor(''); renderGallery(); hyldeSet(b.dataset.hylde); };
 let oldAt = -1;
-document.getElementById('figSheet').addEventListener('click', e => { const b = e.target.closest('.saved button'); if (!b || !hairBase || changing) return; if (game.on) { toast('Stop spillet først'); return; }
+for (const box of ['figSheet', 'optBox']) document.getElementById(box).addEventListener('click', e => { const b = e.target.closest('.saved button'); if (!b || !hairBase || changing) return; if (game.on) { toast('Stop spillet først'); return; }
   const d = b.dataset, h = homeNow(), hide = () => { document.getElementById('figSheet').hidden = true; };
   if (b.classList.contains('del')) { // (a first tap asks "Slet?", only a second one takes it away. A friend goes into the box, so it is not lost)
     if (!b.classList.contains('armed')) { b.classList.add('armed'); b.textContent = d.delFriend ? '📦' : tr('Slet?'); setTimeout(() => { b.classList.remove('armed'); b.textContent = '✕'; }, 2500); return; }
@@ -7014,7 +7079,8 @@ function handsOnHips(dt) { hhW += ((anim === 'staa-hofter' && !game.on ? 1 : 0) 
 // at them, and they pop in one after another. A tab in the second row: the head and the pops only. A tap on a choice ends it at
 // once. Not in a game, nor in the middle of a dance or another movement - then the choices only pop)
 var way = { pt: null, t: 9, w: 0, arm: false, els: [], side: 'Left' }; const wayD = new THREE.Vector3(), wayT = new THREE.Vector3(), wayS = new THREE.Vector3(), wayQ = new THREE.Quaternion(), WAY = { ease: .25, hold: 2.2 };
-function showWay(els = [document.getElementById('subs'), document.getElementById('optBox')], arm = true) { if (game.on || inRoom()) return; els = els.filter(e => e && e.offsetParent); if (!els.length) return;
+// (not used since the figure builder has everything open at once - Jan 26-12-2026)
+function showWay(els = [], arm = true) { if (game.on || inRoom()) return; els = els.filter(e => e && e.offsetParent); if (!els.length) return;
   Object.assign(way, { t: 0, arm, els, side: '', pt: null }); clearTimeout(handT); handEl.hidden = true; // (not the yellow hands at the same time)
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   let i = 0; for (const el of els) for (const b of el.querySelectorAll('button')) { if (!b.offsetParent) continue; b.style.animation = `wayIn .34s ease-out ${(.12 + Math.min(i++, 16) * .045).toFixed(3)}s both`; b.addEventListener('animationend', () => { b.style.animation = ''; }, { once: true }); } }
@@ -7181,7 +7247,7 @@ function startGame(mode = game.mode) { if (game.on || !glb) return; if (wearBusy
 // (again: only stopped to start once more - at another level or in another way - the figure's own setting not put back)
 const handEl = Object.assign(document.createElement('div'), { className: 'hand', hidden: true, textContent: '👆' }); document.getElementById('stage').append(handEl);
 // (pinch: two fingers going apart and together - zoom; the others one finger)
-let handT = 0; function showHand(kind, ms = 5200) { if (kind === 'pinch' && !game.on && (mainNow || foldNow) && infoPop.hidden) return; /* (a menu opened: the figure shows the way there instead) */ clearTimeout(handT); handEl.style.left = handEl.style.top = ''; handEl.className = 'hand ' + kind + (kind === 'goal' ? ' tap' : ''); if (kind === 'pinch') handEl.innerHTML = '<i>👆</i><i>👆</i>'; else if (kind === 'double') handEl.innerHTML = '👆<b>🚀</b>'; else handEl.textContent = '👆'; handEl.hidden = !kind; if (kind === 'goal') { goalHand(); setTimeout(goalHand, 120); setTimeout(goalHand, 600); } if (kind) handT = setTimeout(() => { handEl.hidden = true; }, ms); }
+let handT = 0; function showHand(kind, ms = 5200) { if (kind === 'pinch') return; /* (the room stands still: a part of the face tapped comes near by itself) */ clearTimeout(handT); handEl.style.left = handEl.style.top = ''; handEl.className = 'hand ' + kind + (kind === 'goal' ? ' tap' : ''); if (kind === 'pinch') handEl.innerHTML = '<i>👆</i><i>👆</i>'; else if (kind === 'double') handEl.innerHTML = '👆<b>🚀</b>'; else handEl.textContent = '👆'; handEl.hidden = !kind; if (kind === 'goal') { goalHand(); setTimeout(goalHand, 120); setTimeout(goalHand, 600); } if (kind) handT = setTimeout(() => { handEl.hidden = true; }, ms); }
 // (Straffespark: the hand goes up into the goal's top corner and taps there - the user, 24-11-2026: you point where in the
 // goal the ball is to go, not at the ball. The corner is found on the screen from the goal itself, once the camera is there)
 const pkCorner = new THREE.Vector3();
@@ -8626,7 +8692,7 @@ const playerFace = (p, cls = '') => p.pic ? `<img class="${cls}" src="${p.pic}" 
 // (the user, 04-11-2026: it must show who is using the game - the picture and name in the corner of the figure's picture,
 // in the games too; a child without a MiniMig of their own has the figure on the screen as their picture, kept up to date)
 function showPlayer() { const p = playerNow(), b = document.getElementById('whoBadge'); b.innerHTML = playerFace(p) + (p.name ? `<span class="nm">${esc(p.name)}</span>` : ''); b.classList.toggle('only', !p.name); if (window.minimigKlar) roomShow(); }
-document.getElementById('whoBadge').onclick = () => { document.getElementById('figSheet').hidden = false; renderGallery(); };
+document.getElementById('whoBadge').onclick = () => { hyldeSet(''); document.getElementById('figSheet').hidden = false; renderGallery(); };
 const bestNow = () => score.best[game.mode]?.[game.level] || 0;
 // (a star's worth in kroner: one on the easiest level, five on the hardest - the user, 04-11-2026: harder is worth more)
 function scoreGain(n) { try { jarGain(n); } catch (e) {} score.total += n; if (!game.counted) { game.counted = true; score.games++; } const best = bestNow(); if (game.stars > best) { (score.best[game.mode] ??= {})[game.level] = game.stars;
@@ -11472,22 +11538,35 @@ const clock = new THREE.Clock();
 // (the face's parts - the eyes so far - are shown close up: the camera glides in front of the face, and out again to the
 // whole figure when another tab is chosen; dragging and pinching still work in between)
 const FACE = ['eyes', 'brows', 'nose', 'mouth', 'pynt', 'ears']; let farZ = 8, closeUp = false, goal = null;
-function lookFor(part) { if (game.on) return;
+function lookFor(part) { if (game.on) return; if (part && !spin && Math.abs(spinAngle) > .01) bygFront();
   // (Negle: up close to a hand - the user, 24-11-2026: the polish is small seen from afar)
   // (the hand as it is now: a point on the middle finger, moved by the skin as the figure stands - its bone alone gave the
   // pose it was made in)
-  if (part === 'nails' && hairBase) { const body = hairBase.body; if (hairBase.handV == null) { const g = body.geometry, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight, bi = body.skeleton.bones.findIndex(b => /LeftHandMiddle2$/.test(b.name)); let w = 0; hairBase.handV = -1;
+  if (part === 'nails' && hairBase) { const body = hairBase.body, side = item?.kind ? 'Right' : 'Left'; if (hairBase.handV == null || hairBase.handSide !== side) { hairBase.handSide = side; const g = body.geometry, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight, bi = body.skeleton.bones.findIndex(b => b.name.endsWith(side + 'HandMiddle2')); let w = 0; hairBase.handV = -1;
       for (let v = 0; v < g.attributes.position.count; v++) for (let j = 0; j < 4; j++) if (SI.getComponent(v, j) === bi && SW.getComponent(v, j) > w) { w = SW.getComponent(v, j); hairBase.handV = v; } }
-    if (hairBase.handV >= 0) { controls.minDistance = .2; goal = { hand: hairBase.handV, until: performance.now() + 1000, target: new THREE.Vector3(), camera: new THREE.Vector3() }; handGoal(); closeUp = true; return; } }
+    if (hairBase.handV >= 0) { controls.minDistance = .2; goal = { hand: hairBase.handV, until: Infinity, target: new THREE.Vector3(), camera: new THREE.Vector3() }; handGoal(); closeUp = true; return; } }
   const near = FACE.includes(part) && hairBase;
-  if (near) { const at = hairBase.body.skeleton.bones[hairBase.head].getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, .15, 0));
-    controls.minDistance = .5; goal = { target: at, camera: at.clone().add(new THREE.Vector3(0, .04, 1.5)) }; }
-  else if (closeUp) goal = { target: new THREE.Vector3(0, 1.05, 0), camera: new THREE.Vector3(0, 1.25, farZ), far: true };
-  closeUp = !!near; }
+  if (near) { const at = hairBase.body.skeleton.bones[hairBase.head].getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, .15, 0)); at.x *= .4;
+    controls.minDistance = .2; goal = { target: at, camera: at.clone().add(new THREE.Vector3(0, .04, bygNear())) }; }
+  else if (closeUp) goal = { ...bygCam(), far: true };
+  closeUp = !!near; stage.classList.toggle('naer', closeUp); }
+// (the figure builder's camera: the whole figure over the shelf, seen a little from above as in the room. The picture is moved up half the
+// shelf's height, so what the camera looks at is in the middle of what is seen)
+function bygCam() { const H = stage.clientHeight, vis = Math.max(120, H - bygHy()), m = 2.55 * H / Math.max(90, vis - bygTop()), y = .98; return { target: new THREE.Vector3(0, y, 0), camera: new THREE.Vector3(0, y + 1.05, m / 2 / Math.tan(camera.fov * Math.PI / 360)) }; }
+// (the face as near as it can be with the buttons on both sides of it, and the whole head seen)
+function bygNear() { const k = document.querySelector('.ko.krop').getBoundingClientRect(), t = document.querySelector('.ko.toej').getBoundingClientRect(), H = stage.clientHeight, wide = Math.max(120, t.left - k.right), tall = Math.max(120, H - bygHy() - bygTop()); return Math.max(.66 / wide, .58 / tall) * H / 2 / Math.tan(camera.fov * Math.PI / 360) + .1; }
+const bygTop = () => stage.clientWidth <= stage.clientHeight ? 76 : 0;
+function bygHy() { return document.getElementById('optBox').offsetHeight || 200; }
+const bygOn = () => !game.on && !inRoom();
+let bygView = false; const byg = { turn: 0, to: null, s: null };
+function bygTick(dt) { const on = bygOn(); if (on !== bygView) { bygView = on; if (!on) { camera.clearViewOffset(); spinAngle = 0; byg.to = null; stage.classList.remove('naer'); if (hylde) hyldeSet(''); } else resize(); }
+  if (byg.to != null) { const d = byg.to - spinAngle; spinAngle += d * Math.min(1, dt * 7); if (Math.abs(d) < .01) { spinAngle = byg.to; byg.to = null; } } }
+const bygFront = () => { byg.to = Math.round(spinAngle / (2 * Math.PI)) * 2 * Math.PI; };
 // (the hand's place found again every frame while the camera glides there - the figure may still be taking its pose)
-function handGoal() { const body = hairBase.body; body.localToWorld(body.getVertexPosition(goal.hand, goal.target)); goal.camera.copy(goal.target).add(new THREE.Vector3(.12, .06, .48)); }
+function handGoal() { const body = hairBase.body; body.localToWorld(body.getVertexPosition(goal.hand, goal.target)); goal.camera.copy(goal.target).add(new THREE.Vector3(hairBase.handSide === 'Right' ? -.4 : .4, .1, .62).multiplyScalar(stage.clientWidth < 600 ? 1.1 : 1.35)); }
 function glide() { if (!goal) return; if (goal.hand != null && hairBase && performance.now() < goal.until) handGoal(); controls.target.lerp(goal.target, .12); camera.position.lerp(goal.camera, .12);
-  if (camera.position.distanceTo(goal.camera) < .01) { controls.target.copy(goal.target); camera.position.copy(goal.camera); if (goal.far) controls.minDistance = 2.5; goal = null; } }
+  if (goal.hand == null && camera.position.distanceTo(goal.camera) < .01) { // (a hand is followed all the time: the arms move a little)
+    controls.target.copy(goal.target); camera.position.copy(goal.camera); goal = null; } }
 // (the 3D fills the figure's half of the screen - nothing over its feet since the movements went to the right)
 const stage = document.getElementById('stage');
 // ---- Vores øjeblikke - Jan 25-12-2026 (first edition, part 4): up to six pictures on the child's own wall. Skateboard, Dansestudie and
@@ -11582,16 +11661,16 @@ function inRoom() { return stage.classList.contains('room'); }
 // The room stands still: a finger does not turn it - the rug tipped like a flying carpet (Jan 25-12-2026). The figure turns by itself, by its
 // own button; in the wardrobe the finger still turns it, to see the back of the clothes)
 function roomCam() { const up = camera.aspect < 1, H = up ? 4.75 : 3.6, y = H * (up ? .27 : .3); goal = null; closeUp = false; controls.maxDistance = 14; controls.enableZoom = false; controls.target.set(0, y, 0); camera.position.set(0, y + 1.2, H / 2 / Math.tan(camera.fov * Math.PI / 360)); camera.lookAt(controls.target); roomPlace(); }
-function roomPlace() { const W = stage.clientWidth, H = stage.clientHeight, up = W <= H, out = !!stage.dataset.place, iw = out ? 768 : up ? 1024 : 1536, ih = out ? 1152 : up ? 1536 : 1024, k = Math.max(W / iw, H / ih), w = iw * k, h = ih * k; if (!W || !H) return; camera.updateMatrixWorld(); const v = new THREE.Vector3(0, 0, 0).project(camera), fx = (v.x + 1) / 2 * W, fy = (1 - v.y) / 2 * H;
-  const b = document.getElementById('rumBg').style; b.backgroundSize = `${w}px ${h}px`; b.backgroundPosition = `${Math.min(0, Math.max(W - w, fx - (up || out ? .5 : .468) * w))}px ${Math.min(0, Math.max(H - h, fy - .775 * h))}px`; if (out) placeSet(); if (hang.id && !hang.d) wallHold(hang.id);
-  document.querySelector('.rum-bev')?.style.setProperty('--fx', fx + 'px'); for (const e of [rumEl, document.getElementById('rumBag'), document.getElementById('rumBg'), document.querySelector('.rum-bev')].filter(Boolean)) e.style.setProperty('--u', Math.min(H, W < H ? W * 2.05 : W * .76) / 100 + 'px'); }
+function roomPlace() { const W = stage.clientWidth, HH = stage.clientHeight, H = bygOn() ? HH - bygHy() : HH, up = W <= HH, out = !!stage.dataset.place, iw = out ? 768 : up ? 1024 : 1536, ih = out ? 1152 : up ? 1536 : 1024, k = Math.max(W / iw, H / ih), w = iw * k, h = ih * k; if (!W || !H) return; camera.updateMatrixWorld(); const v = new THREE.Vector3(0, 0, 0).project(camera), fx = (v.x + 1) / 2 * W, fy = (1 - v.y) / 2 * HH;
+  if (H !== HH && closeUp) return; const b = document.getElementById('rumBg').style; b.backgroundSize = `${w}px ${h}px`; b.backgroundPosition = `${Math.min(0, Math.max(W - w, fx - (up || out ? .5 : .468) * w))}px ${Math.min(0, Math.max(H - h, fy - .775 * h))}px`; if (out) placeSet(); if (hang.id && !hang.d) wallHold(hang.id);
+  document.querySelector('.rum-bev')?.style.setProperty('--fx', fx + 'px'); for (const e of [rumEl, document.getElementById('rumBag'), document.getElementById('rumBg'), document.querySelector('.rum-bev')].filter(Boolean)) e.style.setProperty('--u', Math.min(H, W < HH ? W * 2.05 : W * .76) / 100 + 'px'); }
 function roomShow() { if (stage.dataset.place && (stage.dataset.place === 'ude' || PLACES.some(p => p[0] === stage.dataset.place && placeGames(p).length > 1))) placeShow(stage.dataset.place); else if (stage.dataset.place) placeShow('ude'); for (const b of rumEl.querySelectorAll('[data-rum]')) b.hidden = !free('game-' + b.dataset.rum); const n = (playerNow().name || nameInput.value || '').trim() || 'ABC', s = document.getElementById('rumNavn'); s.textContent = n; s.style.setProperty('--fit', Math.min(1, 6.5 / n.length)); document.querySelector('.panel').inert = inRoom(); showWall(); malGuest().catch(e => console.error(e)); toRoom.hidden = inRoom() || !playerNow().fig && !lastOn; }
-function roomOpen() { if (game.on || inRoom()) return; placeShow(''); mainNow = ''; boxOpen = false; foldNow = ''; showFold(); showSwatches(); stage.classList.add('room'); handEl.hidden = true; roomShow(); resize(); }
-function roomClose() { if (!inRoom()) return; roomMenu(false); legStop(); handEl.hidden = true; if (liv.move) { liv.move = ''; playMove('staa'); } way.t = 9; stage.classList.remove('room'); placeShow(''); rumWant = ''; controls.enableZoom = true; controls.maxDistance = 10; controls.minDistance = 2.5; controls.target.set(0, 1.05, 0); disc.visible = bgNow === 'bg-sol'; roomShow(); resize(); camera.position.set(0, 1.25, farZ); }
+function roomOpen() { if (game.on || inRoom()) return; hyldeSet(''); placeShow(''); showFold(); lookFor(''); stage.classList.add('room'); handEl.hidden = true; roomShow(); resize(); }
+function roomClose() { if (!inRoom()) return; roomMenu(false); legStop(); handEl.hidden = true; if (liv.move) { liv.move = ''; playMove('staa'); } way.t = 9; stage.classList.remove('room'); placeShow(''); rumWant = ''; closeUp = false; if (!MAIN.some(m => m[3].includes(partNow))) partNow = 'shirt'; showSwatches(); roomShow(); resize(); }
 function roomGame(g) { if (!glb || !window.minimigKlar) { rumWant = g; for (const b of rumEl.querySelectorAll('button')) b.classList.toggle('want', b.dataset.rum === g); return; } document.querySelector(`[data-game="${g}"]`).click(); }
 addEventListener('minimig-klar', () => { const g = rumWant; rumWant = ''; for (const b of rumEl.querySelectorAll('button')) b.classList.remove('want'); roomShow(); if (g && inRoom()) roomGame(g); });
 for (const b of rumEl.querySelectorAll('[data-rum]')) b.onclick = () => roomGame(b.dataset.rum);
-rumEl.querySelector('.skab').onclick = () => { roomClose(); tapMain('wear'); };
+rumEl.querySelector('.skab').onclick = () => { roomClose(); tapTab('shirt', () => lookFor('')); };
 rumEl.querySelector('.doer').onclick = () => placeShow('ude');
 // (the loudspeaker: the dance studio or Cypher - in Basis there is only the studio, so straight to it)
 rumEl.querySelector('.dans').onclick = () => { if (roomFree() && free('game-cypher') && free('game-studio')) boxOpenNext('dans'); else roomGame('studio'); };
@@ -11679,7 +11758,7 @@ const rug = { g: new THREE.Group(), key: '', pop: 0, cv: Object.assign(document.
   rug.side = new THREE.MeshBasicMaterial({ toneMapped: false }); const side = new THREE.Mesh(new THREE.CylinderGeometry(1, 1.006, .04, 64, 1, true), rug.side); side.position.y = -.024;
   const sc = document.createElement('canvas'); sc.width = sc.height = 128; const x = sc.getContext('2d'), gr = x.createRadialGradient(64, 64, 52, 64, 64, 64); gr.addColorStop(0, 'rgba(70,30,0,.5)'); gr.addColorStop(1, 'rgba(70,30,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
   const under = new THREE.Mesh(new THREE.PlaneGeometry(2.24, 2.24), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), transparent: true, depthWrite: false, toneMapped: false })); under.rotation.x = -Math.PI / 2; under.position.y = -.05; under.renderOrder = -1; rug.g.add(top, side, under); rug.g.visible = false; scene.add(rug.g); }
-function rugShow(dt) { if (!inRoom() || game.on || stage.dataset.place) return; const { pat, farve } = rugNow(), k = pat + farve; if (rug.key !== k) { rugDraw(rug.cv, pat, farve, true); rug.tex.needsUpdate = true; rug.side.color.set(RUG_COLOURS[farve][1]).multiplyScalar(.82); rug.key = k; }
+function rugShow(dt) { if (game.on || stage.dataset.place || !holder.visible) return; const { pat, farve } = rugNow(), k = pat + farve; if (rug.key !== k) { rugDraw(rug.cv, pat, farve, true); rug.tex.needsUpdate = true; rug.side.color.set(RUG_COLOURS[farve][1]).multiplyScalar(.82); rug.key = k; }
   rug.pop = Math.max(0, rug.pop - dt * 2.4); const w = 1 + .06 * Math.sin(rug.pop * Math.PI); rug.g.scale.set(RUG_RX * rugK() * w, 1, RUG_RZ * rugK() * w); rug.g.visible = true; }
 function rugHit(r) { const t = -r.origin.y / r.direction.y; if (!(t > 0)) return false; return ((r.origin.x + r.direction.x * t) / RUG_RX) ** 2 + ((r.origin.z + r.direction.z * t) / RUG_RZ) ** 2 < rugK() ** 2; }
 function rugSet(n) { const r = rugNow(); if (n.startsWith('farve-')) r.farve = +n.slice(6); else r.pat = n; playerNow().taeppe = r; savePlayers(); rug.pop = 1; }
@@ -12038,7 +12117,7 @@ function resize() { const w = stage.clientWidth, h = stage.clientHeight; rendere
   farZ = w < h * .8 ? 6.6 : 7; camera.updateProjectionMatrix(); bgShown = '';
   // (in a game with its own camera, set again for the new shape - an iPad turned in the middle of a game put the camera back at the
   // figure's own distance - found testing Tæl og hop, 02-12-2026)
-  if (game.on && game.freeCam) freeCamStart(); else if (!game.on && inRoom()) roomCam(); else if (!closeUp) camera.position.z = farZ; }
+  if (game.on && game.freeCam) freeCamStart(); else if (!game.on && inRoom()) roomCam(); else if (!game.on) { const W = w, dy = (bygHy() - bygTop()) / 2; camera.setViewOffset(W, h, 0, dy, W, h); controls.maxDistance = 16; controls.enableZoom = false; controls.minDistance = .2; const near = closeUp; closeUp = false; goal = null; const c = bygCam(); controls.target.copy(c.target); camera.position.copy(c.camera); camera.lookAt(c.target); roomPlace(); if (near) lookFor(partNow); } }
 // ---- The scroll hand (the user, 24-11-2026): when a menu opens and pushes other icons out of sight - most of all on an
 // iPhone held sideways - a hand sweeps up (more below) or to the left (more to the side) over the part that can be
 // scrolled, until the child has scrolled it once. Every scrolling part: the panel of icons, the row of tabs on a phone,
@@ -12070,10 +12149,10 @@ addEventListener('resize', resize); resize(); new ResizeObserver(resize).observe
 // (the game and the kick's ball each in a guard: an error in one of them must never stop the picture - three.js asks for
 // the next frame only after this one, so one error froze the figure for good)
 renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElapsedTime(); if (mal.open) return; // (the painting book covers it all)
-  if (spin) spinAngle += dt * 1.2; let patY = 0; try { patY = patTick(dt); } catch (e) { console.error(e); } glb && (glb.rotation.y = spinAngle + patY);
+  try { bygTick(dt); } catch (e) { console.error(e); } if (spin) spinAngle += dt * 1.2; let patY = 0; try { patY = patTick(dt); } catch (e) { console.error(e); } glb && (glb.rotation.y = spinAngle + patY);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
-  try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } try { malTick(dt); } catch (e) { console.error(e); } try { roomLife(dt); } catch (e) { console.error(e); } try { patArm(); } catch (e) { console.error(e); } try { legTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { wayTick(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } if (!game.on && inRoom()) disc.visible = false; bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.enableRotate = game.on || !inRoom(); { const flat = !game.on && !closeUp && !goal; controls.minPolarAngle = flat ? 1.2 : .5; controls.maxPolarAngle = flat ? 1.62 : 1.75; } controls.update(); qualTick(dt); if (moment.want) try { momentSnap(); } catch (e) { moment.want = false; console.error(e); } if (pose.want.length) poseTick(); rugShow(dt); renderer.render(scene, camera); rug.g.visible = false; takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.29.0 (9a292e7)</div>
+  try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } try { malTick(dt); } catch (e) { console.error(e); } try { roomLife(dt); } catch (e) { console.error(e); } try { patArm(); } catch (e) { console.error(e); } try { legTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { wayTick(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } if (!game.on) disc.visible = false; bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.enableRotate = game.on; { const flat = !game.on && !closeUp && !goal; controls.minPolarAngle = flat ? 1.2 : .5; controls.maxPolarAngle = flat ? 1.62 : 1.75; } controls.update(); qualTick(dt); if (moment.want) try { momentSnap(); } catch (e) { moment.want = false; console.error(e); } if (pose.want.length) poseTick(); rugShow(dt); const put = bygOn() ? [item?.group, pet?.group, bowl, water, bed, ...Object.values(throwMesh)].filter(o => o?.visible) : []; for (const o of put) o.visible = false; /* (the figure alone while it is dressed: a balloon or the dog lay behind the buttons) */ renderer.render(scene, camera); for (const o of put) o.visible = true; rug.g.visible = false; takeOffOverlays(); });</script>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.29.0 (9f60438)</div>
 <!-- Kun paa testsiden (Jan 25-12-2026): henter den nyeste udgave uden at slette figurerne. Saettes ind af opdater-bygogspil.ps1 -Test -->
 <style>
 #testNy { position: fixed; bottom: calc(18px + env(safe-area-inset-bottom)); right: calc(4px + env(safe-area-inset-right)); z-index: 999; background: #E8384F; color: #fff; border: 0; border-radius: 12px; min-height: 40px; padding: 8px 14px; font: 700 14px system-ui, sans-serif; opacity: .9; }
