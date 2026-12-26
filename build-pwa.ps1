@@ -52,7 +52,7 @@ $hashes = [ordered]@{}; $must = @(); $rest = @(); $mustSize = 0; $allSize = 0
 foreach ($f in $files) {
   $rel = $f.FullName.Substring($root.Length + 1).Replace('\', '/')
   $hashes[$rel] = (Get-FileHash -LiteralPath $f.FullName -Algorithm SHA256).Hash.Substring(0, 16); $allSize += $f.Length
-  if ($rel -notlike 'bygogspil/*' -or $rel -match $core) { $must += $rel; $mustSize += $f.Length } else { $rest += $rel }
+  if ($rel -notlike 'bygogspil/*' -or $rel -match $core) { $must += $rel; $mustSize += $f.Length } elseif ($rel -notmatch 'lyd/stemme-[a-z]+/navne-[a-z]+\.json$') { $rest += $rel } # (navnene hentes kun efter barnets forbogstav, naar de skal siges - 26-12-2026)
 }
 $sha = [Security.Cryptography.SHA256]::Create()
 $version = ([BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes(($hashes.Values -join ''))))).Replace('-', '').Substring(0, 16)
