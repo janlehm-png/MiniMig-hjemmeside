@@ -1,5 +1,5 @@
 'use strict';
-importScripts('./precache-manifest.js?v=9DE1B26EC4107FCB');
+importScripts('./precache-manifest.js?v=1B293E5B0EC61044');
 const PREFIX = 'minimig-' + encodeURIComponent(self.registration.scope) + '-';
 // One cache for all versions. Each file is kept under its own hash, so a new version fetches only the files that changed
 // (each new version used to throw away everything, so what had been played with no longer worked without internet).
@@ -7,6 +7,9 @@ const CACHE = PREFIX + 'filer';
 const full = path => new URL(path, self.registration.scope).href;
 const HASH = new Map(Object.entries(self.MINIMIG_HASHES).map(([path, hash]) => [full(path), hash]));
 const key = href => href + '?h=' + HASH.get(href);
+// Which files are kept: the list alone. (Looking up each of the 1,400 files brought all 140 MB of them up from the device
+// at every start, only to see that they were there - Jan 27-12-2026)
+const kept = async cache => new Set((await cache.keys()).map(request => request.url));
 // What must be there before the game is called ready; the rest (MINIMIG_REST) is fetched by pwa.js afterwards.
 const MUST = self.MINIMIG_FILES.map(full), REST = self.MINIMIG_REST.map(full);
 const GAME = '/' + self.MINIMIG_GAME + '/';
@@ -16,8 +19,7 @@ let gameReady; const ready = new Promise(ok => { gameReady = ok; });
 self.addEventListener('install', event => {
  event.waitUntil((async () => {
   if(self.registration.active) await Promise.race([ready, new Promise(ok => setTimeout(ok, 60000))]);
-  const cache = await caches.open(CACHE), todo = [];
-  for(const url of MUST) if(!(await cache.match(key(url)))) todo.push(url);
+  const cache = await caches.open(CACHE), have = await kept(cache), todo = MUST.filter(url => !have.has(key(url)));
   // (a few at a time: all at once could fail on a slow connection - and three, not six, leave room for the game itself)
   await Promise.all(Array.from({length:3}, async () => {
    for(let url; (url = todo.shift());) {
@@ -42,9 +44,8 @@ self.addEventListener('message', event => {
  if(event.data?.type === 'GAME_READY') gameReady();
  if(event.data?.type === 'SKIP_WAITING') self.skipWaiting();
  if(event.data?.type === 'CHECK_OFFLINE') event.waitUntil((async () => {
-  const cache = await caches.open(CACHE), have = async url => !!(await cache.match(key(url)));
-  const ready = (await Promise.all(MUST.map(have))).every(Boolean);
-  const got = await Promise.all(REST.map(have));
+  const had = await kept(await caches.open(CACHE)), have = url => had.has(key(url));
+  const ready = MUST.every(have), got = REST.map(have);
   event.source?.postMessage({type:'OFFLINE_STATUS',ready,total:REST.length,missing:REST.filter((url,i) => !got[i])});
  })());
 });

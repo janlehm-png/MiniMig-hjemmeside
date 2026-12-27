@@ -11,10 +11,16 @@ body:has(.mal:not([hidden])) #testNy { display: none; } /* (heller ikke i Malebo
 (() => {
   const b = document.getElementById('testNy'), sw = navigator.serviceWorker, say = t => { b.textContent = t; };
   let busy = false, bytter = false;
-  const done = t => { say(t); b.disabled = busy = false; setTimeout(() => { if (!busy) say('↻ Hent nyeste'); }, 6000); };
+  // (imens holder figuren stille, og toej og haar holder op med at blive hentet: en langsom enhed udskoed ellers den nye udgave i
+  // et halvt til to minutter, Jan 27-12-2026)
+  const tegn = window.requestAnimationFrame; let ko = null;
+  const skifter = on => { dispatchEvent(new CustomEvent('minimig-skift', { detail: on }));
+    if (on) { ko = ko || []; window.requestAnimationFrame = f => { ko.push(f); return 0; }; }
+    else if (ko) { window.requestAnimationFrame = tegn; for (const f of ko) tegn.call(window, f); ko = null; } };
+  const done = t => { skifter(false); say(t); b.disabled = busy = false; setTimeout(() => { if (!busy) say('↻ Hent nyeste'); }, 6000); };
   sw?.addEventListener('controllerchange', () => { if (bytter) location.reload(); });
   b.onclick = async () => {
-    if (busy) return; busy = b.disabled = true; say('Leder …');
+    if (busy) return; busy = b.disabled = true; say('Leder …'); skifter(true);
     try {
       const reg = await sw?.getRegistration(); if (!reg?.active) { location.reload(); return; }
       await reg.update();
