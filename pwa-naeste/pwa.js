@@ -116,12 +116,15 @@ const READY = say('Spillet kan nu bruges uden internet.', 'The game can now be u
 function showRest(have, total, stopped) { status.textContent = READY + ' ' + (have >= total ? say('Alt tøj og hår er også hentet.', 'All clothes and hair are downloaded too.') : stopped ? say('Noget tøj og hår mangler stadig. Det hentes, næste gang der er internet.', 'Some clothes and hair are still missing. They download next time there is internet.') : say(`Tøj og hår hentes stadig af sig selv: ${have} af ${total}.`, `Clothes and hair are still downloading by themselves: ${have} of ${total}.`)); }
 // The rest - clothes, hair, hats, pets - one file at a time behind the game, each kept by the service worker as it passes
 // through it. It stops without internet and goes on next time (the user's test, 05-11-2026: they were missing without internet).
-let fetching = false;
-async function getRest(missing, total) { if(fetching || !missing.length || navigator.connection?.saveData) return; fetching = true;
+let fetching = false, yielding = false, stop = null; // (yielding: a new version is being put in - the old one can't let go while files still pass through it)
+async function getRest(missing, total) { if(fetching || !missing.length || navigator.connection?.saveData) return; fetching = true; stop = new AbortController();
  let have = total - missing.length;
- try { for(const url of missing) { const response = await fetch(url); if(!response.ok) throw new Error(url); await response.arrayBuffer(); showRest(++have, total); } }
- catch(error) { showRest(have, total, true); }
+ try { for(const url of missing) { if(yielding) break; const response = await fetch(url, {signal:stop.signal}); if(!response.ok) throw new Error(url); await response.arrayBuffer(); showRest(++have, total); } }
+ catch(error) { showRest(have, total, !yielding); }
  fetching = false; }
+// (the test page's own button Hent nyeste: the clothes stop at once and leave the line and the old version free - the button
+// stood for up to two minutes, Jan 27-12-2026 - and go on by themselves if there was nothing new)
+addEventListener('minimig-skift', event => { yielding = event.detail !== false; if(yielding) stop?.abort(); else setTimeout(checkReady, 500); });
 addEventListener('online', checkReady);
 if (!('serviceWorker' in navigator) || !isSecureContext) { status.textContent = say('Denne browser kan ikke gøre spillet klar til brug uden internet. Prøv at åbne https://minimig.dk/ i en opdateret browser.', 'This browser can’t get the game ready to use without internet. Try opening https://minimig.dk/ in an up-to-date browser.'); return; }
 navigator.serviceWorker.addEventListener('message', event => {
@@ -134,13 +137,16 @@ navigator.serviceWorker.addEventListener('message', event => {
 // (reloading the page lets a waiting version take over by itself, but the page it shows is still the old one - it took two
 // reloads to see a new version. A page just opened and not yet touched goes straight on to the new one)
 const hadController = !!navigator.serviceWorker.controller;
-navigator.serviceWorker.addEventListener('controllerchange', () => { if(reloading || (hadController && !touched && performance.now() < 15000)) { reloading = true; location.reload(); } else checkReady(); });
+navigator.serviceWorker.addEventListener('controllerchange', () => { yielding = false; if(reloading || (hadController && !touched && performance.now() < 15000)) { reloading = true; location.reload(); } else checkReady(); });
 // A new version is fetched quietly in the background and then put in by itself, never in the middle of play: at once
 // if MiniMig has only just been opened and nobody has touched it yet, otherwise when it is put away (the app closed,
 // another app opened, the screen locked). The figure is kept in local storage, so the reload loses nothing.
 function applyUpdate() {
  if(!registration?.waiting || reloading) return;
- if(document.hidden || (!touched && performance.now() < 15000)) { reloading = true; registration.waiting.postMessage({type:'SKIP_WAITING'}); }
+ // (on the website's own pages nobody is playing: straight away, also when the page has been touched, so the game opens in the
+ // new version - on the owner's PC the Christmas things were still there the first time after 0.27.7, 17-12-2026)
+ if(!document.getElementById('scene') && touched) { yielding = true; registration.waiting.postMessage({type:'SKIP_WAITING'}); return; }
+ if(document.hidden || (!touched && performance.now() < 15000)) { reloading = yielding = true; registration.waiting.postMessage({type:'SKIP_WAITING'}); }
 }
 // (an installed app is rarely opened afresh - it just comes back from the background - so it looks for a new version then)
 document.addEventListener('visibilitychange', () => { if(document.hidden) applyUpdate(); else registration?.update().catch(() => {}); });

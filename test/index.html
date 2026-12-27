@@ -9478,9 +9478,14 @@ function seaTick(dt) { seaBox(); // (the picture's own edges, as it is now - mea
 // colour turned to that, its light and shade kept - and the wreck's portholes and windows glowing)
 const SEA_TURN = { skib: 0, anker: -1.3 };
 function hueTo(map, hex) { const im = map.image, cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; const c = cv.getContext('2d'); c.drawImage(im, 0, 0);
-  const d = c.getImageData(0, 0, cv.width, cv.height), a = d.data, to = {}, col = new THREE.Color(); new THREE.Color(hex).getHSL(to); const hsl = {};
-  for (let i = 0; i < a.length; i += 4) { col.setRGB(a[i] / 255, a[i + 1] / 255, a[i + 2] / 255); col.getHSL(hsl); if (hsl.s < .2) continue; col.setHSL(to.h, Math.min(1, hsl.s * .5 + to.s * .5), hsl.l * .6 + to.l * .4);
-    a[i] = col.r * 255; a[i + 1] = col.g * 255; a[i + 2] = col.b * 255; }
+  const d = c.getImageData(0, 0, cv.width, cv.height), a = d.data, to = {}; new THREE.Color(hex).getHSL(to);
+  // (THREE.Color's own getHSL and setHSL written out - for some two million points at the first visit under water they took more
+  // than half of the wait, Jan 27-12-2026. The hue is the same for all, so where each colour comes from is settled once)
+  const part = t => { if (t < 0) t += 1; if (t > 1) t -= 1; return t < 1 / 6 ? [0, t] : t < 1 / 2 ? [1, 0] : t < 2 / 3 ? [0, 2 / 3 - t] : [2, 0]; }, H = ((to.h % 1) + 1) % 1, [[r0, r1], [g0, g1], [b0, b1]] = [part(H + 1 / 3), part(H), part(H - 1 / 3)];
+  for (let i = 0; i < a.length; i += 4) { const r = a[i] / 255, g = a[i + 1] / 255, b = a[i + 2] / 255, hi = Math.max(r, g, b), lo = Math.min(r, g, b); if (hi === lo) continue;
+    const mid = (lo + hi) / 2, s = mid <= .5 ? (hi - lo) / (hi + lo) : (hi - lo) / (2 - hi - lo); if (s < .2) continue;
+    const S = Math.min(1, s * .5 + to.s * .5), L = Math.min(1, mid * .6 + to.l * .4), q = L <= .5 ? L * (1 + S) : L + S - L * S, p = 2 * L - q, w = (q - p) * 6;
+    a[i] = (r0 === 1 ? q : r0 === 2 ? p : p + w * r1) * 255; a[i + 1] = (g0 === 1 ? q : g0 === 2 ? p : p + w * g1) * 255; a[i + 2] = (b0 === 1 ? q : b0 === 2 ? p : p + w * b1) * 255; }
   c.putImageData(d, 0, 0); const t = new THREE.CanvasTexture(cv); t.flipY = map.flipY; t.colorSpace = map.colorSpace; return t; }
 function seaPropInto(g, url, size, { turn = 0, by = 'h', hue = null, glow = false, hide = [...g.children] } = {}) { const cache = seaPropInto.cache ??= {};
   (cache[url] ??= readProp(url).then(({ geo, map }) => { geo.computeBoundingBox(); const b = geo.boundingBox, d = b.getSize(new THREE.Vector3()); geo.translate(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2); return { geo, map, d, mats: {} }; })
@@ -12220,7 +12225,7 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   try { bygTick(dt); } catch (e) { console.error(e); } if (spin) spinAngle += dt * 1.2; let patY = 0; try { patY = patTick(dt); } catch (e) { console.error(e); } glb && (glb.rotation.y = spinAngle + patY);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } try { malTick(dt); } catch (e) { console.error(e); } try { roomLife(dt); } catch (e) { console.error(e); } try { patArm(); } catch (e) { console.error(e); } try { legTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { wayTick(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } if (!game.on) disc.visible = false; bgZoom(); glide(); try { sjLate(); dsLate(); } catch (e) { console.error(e); } controls.enableRotate = game.on; { const flat = !game.on && !closeUp && !goal; controls.minPolarAngle = flat ? 1.2 : .5; controls.maxPolarAngle = flat ? 1.62 : 1.75; } controls.update(); qualTick(dt); if (moment.want) try { momentSnap(); } catch (e) { moment.want = false; console.error(e); } if (pose.want.length) poseTick(); rugShow(dt); const put = bygOn() ? [item?.group, pet?.group, bowl, water, bed, ...Object.values(throwMesh)].filter(o => o?.visible) : []; for (const o of put) o.visible = false; /* (the figure alone while it is dressed: a balloon or the dog lay behind the buttons) */ renderer.render(scene, camera); for (const o of put) o.visible = true; rug.g.visible = false; takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.30.1 (0523dfd)</div>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.30.1 (ebb546a)</div>
 <!-- Kun paa testsiden (Jan 25-12-2026): henter den nyeste udgave uden at slette figurerne. Saettes ind af opdater-bygogspil.ps1 -Test -->
 <style>
 #testNy { position: fixed; bottom: calc(18px + env(safe-area-inset-bottom)); right: calc(4px + env(safe-area-inset-right)); z-index: 999; background: #E8384F; color: #fff; border: 0; border-radius: 12px; min-height: 40px; padding: 8px 14px; font: 700 14px system-ui, sans-serif; opacity: .9; }
@@ -12234,10 +12239,16 @@ body:has(.mal:not([hidden])) #testNy { display: none; } /* (heller ikke i Malebo
 (() => {
   const b = document.getElementById('testNy'), sw = navigator.serviceWorker, say = t => { b.textContent = t; };
   let busy = false, bytter = false;
-  const done = t => { say(t); b.disabled = busy = false; setTimeout(() => { if (!busy) say('↻ Hent nyeste'); }, 6000); };
+  // (imens holder figuren stille, og toej og haar holder op med at blive hentet: en langsom enhed udskoed ellers den nye udgave i
+  // et halvt til to minutter, Jan 27-12-2026)
+  const tegn = window.requestAnimationFrame; let ko = null;
+  const skifter = on => { dispatchEvent(new CustomEvent('minimig-skift', { detail: on }));
+    if (on) { ko = ko || []; window.requestAnimationFrame = f => { ko.push(f); return 0; }; }
+    else if (ko) { window.requestAnimationFrame = tegn; for (const f of ko) tegn.call(window, f); ko = null; } };
+  const done = t => { skifter(false); say(t); b.disabled = busy = false; setTimeout(() => { if (!busy) say('↻ Hent nyeste'); }, 6000); };
   sw?.addEventListener('controllerchange', () => { if (bytter) location.reload(); });
   b.onclick = async () => {
-    if (busy) return; busy = b.disabled = true; say('Leder …');
+    if (busy) return; busy = b.disabled = true; say('Leder …'); skifter(true);
     try {
       const reg = await sw?.getRegistration(); if (!reg?.active) { location.reload(); return; }
       await reg.update();
