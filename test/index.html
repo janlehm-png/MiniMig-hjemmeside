@@ -978,7 +978,8 @@
   .sound-all { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
   /* (Hele MiniMig, for grown-ups: what it holds, as pictures that cannot be tapped, then the purchase) */
   .full-sheet h3 { margin: 12px 0 4px; font-size: 1rem; }
-  .choices.showcase button { pointer-events: none; } .choices.showcase .emo { font-size: 1.8rem; line-height: 1; }
+  .choices.showcase { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; } .choices.showcase button { pointer-events: none; width: auto; height: auto; min-height: 84px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; padding: 6px 4px; border: 0; border-radius: 14px; background: #F6F3FF; color: #2B2153; font: 600 .78rem/1.15 system-ui, sans-serif; } .choices.showcase button img { width: 52px; height: 52px; object-fit: contain; border-radius: 10px; } .choices.showcase button .emo { height: 52px; display: grid; place-items: center; } .no-words .choices.showcase button > span:not(.price):not(.emo) { display: block; } .choices.showcase button > span:not(.emo) { text-align: center; overflow-wrap: anywhere; } .choices.showcase .emo { font-size: 1.8rem; line-height: 1; }
+  .full-sheet h2.full-del { margin: 14px 0 2px; padding-top: 10px; border-top: 2px solid #E8E1FF; font-size: 1.15rem; color: #5B3FC4; } .full-own + #fullShow h2.full-del:first-child { border: 0; }
   .full-own { text-align: center; font-size: 1.15rem; font-weight: 800; color: #2FB872; margin: 8px 0; }
   .full-test { margin-top: 12px; border: 2px dashed #CBBEF7; border-radius: 14px; padding: 8px; display: grid; gap: 6px; }
   .full-test button.on { background: #7A4DFF; color: #fff; border-color: #7A4DFF; }
@@ -1546,27 +1547,25 @@ function renderStyles() { const all = typeof styleLists === 'undefined' ? null :
 // the sum. FULL is the one list of what belongs to Hele MiniMig: take a name out of it, and it is in Basis. On the website
 // (bygogspil) all of it is free, as before; in the app only after the purchase; on the test site a switch tries both ----
 const FULL = new Set([
-  // (the games - Hop over bolden, Skateboard, Skattejagt and Skihop (Jan 17-12-2026) are in Basis - and the other games)
-  'game-snow', 'game-sea', 'game-space', 'game-hide', 'game-pk', 'game-cypher',
-  // (the learning games - Jan 16-12-2026: Mit navn and Tæl og hop are in Basis, the other four are not)
-  'game-klok', 'game-tog', 'game-ord', 'game-dag',
-  // (the dance: Dansestudie with Hiphop and the first beat are in Basis; Cypher, the other styles and beats are not)
+  // (Jan 28-12-2026: only three games in Basis - Go-kart, Dansestudie and Tæl og hop; Skihop and the rest in Hele MiniMig)
+  'game-hop', 'game-skate', 'game-snow', 'game-skihop', 'game-island', 'game-sea', 'game-space', 'game-hide', 'game-pk', 'game-cypher',
+  'game-navn', 'game-klok', 'game-tog', 'game-ord', 'game-dag',
+  // (the dance: Dansestudie with Hiphop and the first beat are in Basis; the other styles and beats are not)
   'ds-Show', 'ds-Sjov', 'ds-Break', 'beat-1', 'beat-2',
-  // (clothes and gear - the face, hair and all, is in Basis: a child should be able to look like themselves)
-  'toej-fodbold', 'bukser-cowboy', 'bukser-fodbold', 'kjole-havfrue', 'dragt-bade', 'dragt-badebukser', 'dragt-rum',
-  'stroemper-fodbold', 'stroemper-hoeje', 'sko-fodbold', 'sko-ballet', 'sko-rum', 'hat-kanin', 'hat-rumhjelm',
-  'briller-stjerne', 'briller-svoemme', 'briller-snorkel', 'udstyr-jetpack',
-  // (things, backgrounds and pets - the cat is in Basis)
-  'ting-fodbold', 'ting-hulahop', 'bg-ridderborg', 'bg-havbund', 'bg-slikland', 'bg-vinter', 'bg-rummet', 'bg-fodboldbane', 'bg-dansesal', 'dyr-hund', 'dyr-kanin', 'dyr-haengeoere', 'dyr-marsvin', 'dyr-pony', 'dyr-undulat',
-  // (more than one child on the device; and the worlds from the third on - Skateboard's fourth, Skateparken, and fifth,
-  // Halfpipe, too - Jan 16-12-2026: Parken and Byen are in Basis)
-  'players', 'verden-3', 'verden-4', 'verden-5']);
+  // (the figure, its clothes, the room and the toys are all in Basis - Jan 28-12-2026. Of the pets the cat and the dog, of
+  // Malebogen its first page: the cat, the dog, the rabbit and the empty sheet)
+  'dyr-kanin', 'dyr-haengeoere', 'dyr-marsvin', 'dyr-pony', 'dyr-undulat', 'mal-mere',
+  // (more than one child on the device)
+  'players']);
 const IS_APP = !!window.Capacitor?.isNativePlatform?.(), TEST_SITE = !IS_APP && (location.pathname.includes('/test/') || /^(localhost|127\.0\.0\.1)$/.test(location.hostname)); // (never in the app: its pages come from localhost too, and the test switch opened everything there - the big test 23-12-2026)
 const FULL_KEY = 'minimig-test.hele', TRY_KEY = 'minimig-test.udgave';
 // (all of MiniMig open in the app, the purchase hidden - set by the app's build script, never on the website: the TestFlight
 // build before the purchase exists, and Plan B1, free with everything open at Christmas - the user, 22-11-2026)
 const ALL_OPEN = window.MINIMIG_ALL_OPEN === true;
-function fullOwned() { if (ALL_OPEN) return true; try { const t = TEST_SITE && localStorage.getItem(TRY_KEY); if (t) return t === 'hele'; return !IS_APP || localStorage.getItem(FULL_KEY) === '1'; } catch (e) { return !IS_APP; } }
+// (Byg og Spil on minimig.dk gets the same limits as the app - Jan 28-12-2026. Turned on at the launch, together with the app's:
+// till then all of it is open in both)
+const WEB_BASIS = false, LIMITED = IS_APP || WEB_BASIS;
+function fullOwned() { if (ALL_OPEN) return true; try { const t = TEST_SITE && localStorage.getItem(TRY_KEY); if (t) return t === 'hele'; return !LIMITED || localStorage.getItem(FULL_KEY) === '1'; } catch (e) { return !LIMITED; } }
 let fullNow = fullOwned();
 // ---- Adventsgaverne (the user, 21-11-2026): a gift in the game every Advent Sunday, for every child - Basis and Hele
 // MiniMig alike, no lock and no price. Each is hidden until its Sunday, then a parcel waits to be opened; after Christmas
@@ -11716,25 +11715,31 @@ document.getElementById('addPlayer').onclick = () => { if (!free('players')) ret
 // (the edition to the page: the games, the sub tabs, Ny spiller and the button; the figure's things from Hele MiniMig off)
 function applyEdition() { document.querySelectorAll('[data-game]').forEach(b => b.hidden = !free('game-' + b.dataset.game));
   const more = !free('players') && players.list.length >= 1; document.getElementById('addPlayer').hidden = more; document.getElementById('morePlayers').hidden = !more;
-  document.getElementById('fullBtn').hidden = !(IS_APP || TEST_SITE) || fullNow && !TEST_SITE; showSwatches(); }
+  document.getElementById('fullBtn').hidden = !(LIMITED || TEST_SITE) || fullNow && !TEST_SITE; showSwatches(); }
 // (what Hele MiniMig holds, as pictures: the games, the dance, the clothes, the things - all of it from the list FULL)
 function showFull() { const box = document.getElementById('fullShow'), label = {}; box.innerHTML = '';
   for (const [n, l] of [...Object.values(GARMENTS).flatMap(G => G.items), ...ITEMS, ...BGS, ...PETS]) label[n] ??= l;
   const tile = (src, name, emo) => { const b = iconButton(src || '', tr(name)); b.tabIndex = -1; if (emo) b.prepend(Object.assign(document.createElement('span'), { className: 'emo', textContent: emo })); return b; };
+  const part = (da, en) => box.append(Object.assign(document.createElement('h2'), { className: 'full-del', textContent: T(da, en) }));
   const group = (title, tiles) => { if (!tiles.length) return; box.append(Object.assign(document.createElement('h3'), { textContent: tr(title) })); const g = document.createElement('div'); g.className = 'choices showcase'; g.append(...tiles); box.append(g); };
   const gameTile = g => tile(document.querySelector(`[data-game="${g}"] img`)?.getAttribute('src'), GAME_NAMES.find(x => x[0] === g)?.[1] || g);
   const inFull = g => g !== 'cypher' && FULL.has('game-' + g) && !PUT_AWAY.has('game-' + g);
+  // (first what every family has, then what the purchase adds - Jan 28-12-2026: the difference is to be easy to see)
+  part(...(fullNow ? ['Med i Basis', 'In Basic'] : ['I har Basis', 'You have Basic'])); group(T('Spil', 'Games'), GAME_NAMES.filter(([g]) => !FULL.has('game-' + g) && !PUT_AWAY.has('game-' + g)).map(([g]) => gameTile(g)));
+  group(T('Hjemme', 'At home'), [tile('ikoner/knap-vaerelse.jpg', T('Værelset', 'The room')), tile('ikoner/vaerelse-skab.png', T('Figur og alt tøj', 'Figure and all clothes')), tile('ikoner/vaerelse-kiste.png', T('Legetøjet', 'The toys')), tile('ikoner/vaerelse-malebog.png', T('Malebogen', 'The painting book')), ...PETS.filter(p => p[0] && !FULL.has(p[0])).map(p => tile(`ikoner/valg-${p[0]}.png`, p[1]))]);
+  part(...(fullNow ? ['Med i Hele MiniMig™', 'In the full MiniMig™'] : ['Hele MiniMig™ giver jer også', 'The full MiniMig™ also gives you']));
   group('Spil', GAME_NAMES.filter(([g]) => inFull(g) && !LEARN_GAMES.includes(g)).map(([g]) => gameTile(g)));
   group('Læringsspil', GAME_NAMES.filter(([g]) => inFull(g) && LEARN_GAMES.includes(g)).map(([g]) => gameTile(g)));
-  group('Flere baner til skateboard', WORLDS.skate.filter((w, i) => w[0] !== 'halfpipe' && FULL.has('verden-' + (i + 1))).map(([, da, en, sign]) => tile('', T(da, en), sign)));
+  for (const [m, da, en] of [['skate', 'Skateboardets baner', 'The skateboard tracks'], ['snow', 'Snowboardets baner', 'The snowboard tracks'], ['sea', 'Steder i Svømmeverden', 'Places in the swim world']]) if (FULL.has('game-' + m)) group(T(da, en), WORLDS[m].filter(w => w[0] !== 'halfpipe' || !TEST_SITE).map(([, d, e, sign]) => tile('', T(d.replace('promenaden', '\u00ADpromenaden'), e), sign)));
   group('Dans', [...(FULL.has('game-cypher') ? [gameTile('cypher')] : []), ...DS.styles.filter(st => FULL.has('ds-' + st[0])).map(([name, emo]) => tile('', name, emo)),
     ...BEAT_SETS.filter((b, i) => FULL.has('beat-' + i)).map(([emo, name]) => tile('', name, emo))]);
   group('Tøj og udstyr', Object.values(GARMENTS).flatMap(G => G.items.map(i => i[0])).filter((n, i, a) => FULL.has(n) && a.indexOf(n) === i && !gameOnly(gearPart(n), n)).map(n => tile(`ikoner/valg-${n}.png`, label[n])));
-  group('Ting, baggrunde og dyr', [...ITEMS, ...BGS, ...PETS].map(i => i[0]).filter(n => FULL.has(n)).map(n => tile(`ikoner/valg-${n}.png`, label[n])));
+  if (FULL.has('mal-mere')) group(T('Mere i Malebogen', 'More in the painting book'), [tile('ikoner/mal-side-land.png', T('Dyr på land', 'Animals on land')), tile('ikoner/mal-side-hav.png', T('Dyr i havet', 'Animals in the sea')), tile('', T('Skriv og tegn', 'Write and draw'), '✏️')]);
+  group(T('Flere kæledyr', 'More pets'), [...ITEMS, ...BGS, ...PETS].map(i => i[0]).filter(n => FULL.has(n)).map(n => tile(`ikoner/valg-${n}.png`, label[n])));
   if (FULL.has('players')) group('Familien', [tile('', 'Flere børn', '👨‍👩‍👧')]);
-  document.getElementById('fullNote').textContent = fullNow ? T('Tak! Alt i MiniMig er låst op på denne enhed. Det her følger med:', 'Thank you! All of MiniMig is unlocked on this device. This is what comes with it:')
-    : T('Det her får I med Hele MiniMig. Børnene ser det ikke, før det er købt – ingen hængelåse og intet mas i spillet.', 'This is what you get with the full MiniMig. The children don’t see it until it is bought – no locks and no nagging in the game.');
-  document.getElementById('fullOwn').hidden = !fullNow; document.getElementById('fullBuyRow').hidden = fullNow;
+  document.getElementById('fullNote').textContent = fullNow ? T('Tak! Alt i MiniMig er låst op på denne enhed.', 'Thank you! All of MiniMig is unlocked on this device.')
+    : T('Børnene ser ikke det, der mangler, før det er købt – ingen hængelåse og intet mas i spillet.', 'The children don’t see what is missing until it is bought – no locks and no nagging in the game.') + (IS_APP || TEST_SITE ? '' : ' ' + T('Hele MiniMig købes i appen.', 'The full MiniMig is bought in the app.'));
+  document.getElementById('fullOwn').hidden = !fullNow; document.getElementById('fullBuyRow').hidden = fullNow || !(IS_APP || TEST_SITE);
   const test = document.getElementById('fullTest'); test.hidden = !TEST_SITE; for (const b of test.querySelectorAll('[data-edition]')) b.classList.toggle('on', (b.dataset.edition === 'hele') === fullNow); }
 document.getElementById('fullBtn').onclick = () => askGrownUp(() => { showFull(); document.getElementById('fullSheet').hidden = false; });
 // ---- Købet (fase 2, 22-11-2026): ét engangskøb »Hele MiniMig« gennem Apples egen App Store (StoreKit 2, via
@@ -12342,10 +12347,13 @@ function roomCam() { const up = camera.aspect < 1, H = up ? 4.75 : 3.6, y = H * 
 function roomPlace() { const W = stage.clientWidth, HH = stage.clientHeight, H = bygOn() ? HH - bygHy() : HH, up = W <= HH, out = !!stage.dataset.place, iw = out ? 768 : up ? 1024 : 1536, ih = out ? 1152 : up ? 1536 : 1024, k = Math.max(W / iw, H / ih), w = iw * k, h = ih * k; if (!W || !H) return; camera.updateMatrixWorld(); const v = new THREE.Vector3(0, 0, 0).project(camera), fx = (v.x + 1) / 2 * W, fy = (1 - v.y) / 2 * HH;
   if (H !== HH && closeUp) return; const b = document.getElementById('rumBg').style; b.backgroundSize = `${w}px ${h}px`; b.backgroundPosition = `${Math.min(0, Math.max(W - w, fx - (up || out ? .5 : .468) * w))}px ${Math.min(0, Math.max(H - h, fy - .775 * h))}px`; if (out) placeSet(fx, HH / (camera.aspect < 1 ? 4.75 : 3.6)); if (hang.id && !hang.d) wallHold(hang.id);
   document.querySelector('.rum-bev')?.style.setProperty('--fx', fx + 'px'); for (const e of [rumEl, document.getElementById('rumBag'), document.getElementById('rumBg'), document.querySelector('.rum-bev')].filter(Boolean)) e.style.setProperty('--u', Math.min(H, W < HH ? W * 2.05 : W * .76) / 100 + 'px'); }
-function roomShow() { if (stage.dataset.place) placeShow('ude'); for (const b of rumEl.querySelectorAll('[data-rum]')) b.hidden = !free('game-' + b.dataset.rum); const n = (playerNow().name || nameInput.value || '').trim() || 'ABC', s = document.getElementById('rumNavn'); s.textContent = n; s.style.setProperty('--fit', Math.min(1, 6.5 / n.length)); document.querySelector('.panel').inert = inRoom(); showWall(); malGuest().catch(e => console.error(e)); toRoom.hidden = inRoom() || !playerNow().fig && !lastOn; }
+function roomShow() { if (stage.dataset.place) placeShow('ude'); for (const b of rumEl.querySelectorAll('[data-rum]')) b.hidden = PUT_AWAY.has('game-' + b.dataset.rum); const n = (playerNow().name || nameInput.value || '').trim() || 'ABC', s = document.getElementById('rumNavn'); s.textContent = n; s.style.setProperty('--fit', Math.min(1, 6.5 / n.length)); document.querySelector('.panel').inert = inRoom(); showWall(); malGuest().catch(e => console.error(e)); toRoom.hidden = inRoom() || !playerNow().fig && !lastOn; }
 function roomOpen() { if (game.on || inRoom()) return; hyldeSet(''); placeShow(''); showFold(); lookFor(''); stage.classList.add('room'); handEl.hidden = true; roomShow(); resize(); }
 function roomClose() { if (!inRoom()) return; roomMenu(false); legStop(); handEl.hidden = true; if (liv.move) { liv.move = ''; playMove('staa'); } way.t = 9; stage.classList.remove('room'); placeShow(''); rumWant = ''; closeUp = false; if (!MAIN.some(m => m[3].includes(partNow))) partNow = 'shirt'; showSwatches(); roomShow(); resize(); }
-function roomGame(g) { if (!glb || !window.minimigKlar) { rumWant = g; for (const b of rumEl.querySelectorAll('button')) b.classList.toggle('want', b.dataset.rum === g); return; } document.querySelector(`[data-game="${g}"]`).click(); }
+// (the room is whole in Basis too - Jan 28-12-2026: a thing whose game belongs to Hele MiniMig stands there and plays a little by itself when tapped)
+const RUM_LEG = { ur: ['ding', 'rotate(-14deg)', 'rotate(12deg)'], skateboard: ['swish', 'translateY(-9%) rotate(-10deg)', 'rotate(8deg)'], bold: ['boing', 'translateY(-38%) scale(.97,1.03)', 'translateY(0) scale(1.08,.92)'], legetog: ['dyt', 'translateX(-7%)', 'translateX(6%)'], skilt: ['rap', 'rotate(-6deg)', 'rotate(5deg)'] };
+function roomLeg(b) { const l = RUM_LEG[[...b.classList].find(c => RUM_LEG[c])] || ['ding', 'scale(1.06)', 'scale(.96)'], i = b.querySelector('img'); try { soundOut()?.resume(); } catch (e) {} sfx(l[0]); i.animate([{ transform: 'none' }, { transform: l[1] }, { transform: l[2] }, { transform: l[1] }, { transform: 'none' }], { duration: 900, easing: 'ease-in-out' }); }
+function roomGame(g) { if (!free('game-' + g)) { const b = rumEl.querySelector(`[data-rum="${g}"]`); if (b) roomLeg(b); return; } if (!glb || !window.minimigKlar) { rumWant = g; for (const b of rumEl.querySelectorAll('button')) b.classList.toggle('want', b.dataset.rum === g); return; } document.querySelector(`[data-game="${g}"]`).click(); }
 addEventListener('minimig-klar', () => { const g = rumWant; rumWant = ''; for (const b of rumEl.querySelectorAll('button')) b.classList.remove('want'); roomShow(); if (g && inRoom()) roomGame(g); });
 for (const b of rumEl.querySelectorAll('[data-rum]')) b.onclick = () => roomGame(b.dataset.rum);
 rumEl.querySelector('.skab').onclick = () => { roomClose(); tapTab('shirt', () => lookFor('')); };
@@ -12560,7 +12568,7 @@ const MAL_DYR = { kat: { file: 'dyr-kat', say: ['kat', 'cat'], rig: [.72, .11, .
   delfin: { file: 'oe-delfin', say: ['delfin', 'dolphin'], helt: true, hav: [1.75, 'stor'], bukket: .95, fart: .62 }, skildpadde: { file: 'mal-hav-skildpadde', say: ['skildpadde', 'turtle'], helt: true, hav: [1.2, 'luffer'], fart: .4 }, blaeksprutte: { file: 'mal-hav-blaeksprutte', say: ['blæksprutte', 'octopus'], lyd: 'blaeksprutte', helt: true, hav: [.95, 'arme'], fart: .22 }, soehest: { file: 'mal-hav-soehest', say: ['søhest', 'seahorse'], lyd: 'soehest', helt: true, hav: [.8, 'vip'], fart: .2 } };
 // (the pages of the book, each with its picture at the bottom: four big sheets at a time, so a small child is not lost among twelve)
 const MAL_SIDER = [['kat', 'hund', 'kanin', 'frit'], ['and', 'pingvin', 'raev', 'abe'], ['delfin', 'skildpadde', 'blaeksprutte', 'soehest']], MAL_SIDE_SAY = [['Kæledyr og papir', 'Pets and paper'], ['Dyr på land', 'Animals on land'], ['Dyr i havet', 'Animals in the sea']], MAL_SIDE_PIC = ['valg-dyr-kat', 'mal-side-land', 'mal-side-hav'];
-function malSide(i) { if (i < 0 || i >= MAL_SIDER.length || i === (mal.side || 0)) return; mal.side = i; sfx('swish'); malChoose(); }
+function malSide(i) { if (!free('mal-mere')) return; if (i < 0 || i >= MAL_SIDER.length || i === (mal.side || 0)) return; mal.side = i; sfx('swish'); malChoose(); }
 const MAL_FARVER = [['#E8384F', 'rød', 'red'], ['#FF8A3D', 'orange', 'orange'], ['#FFC933', 'gul', 'yellow'], ['#8BD450', 'lysegrøn', 'light green'], ['#2FA84F', 'grøn', 'green'], ['#26BEBE', 'turkis', 'turquoise'], ['#3D8BFF', 'blå', 'blue'], ['#8A56E2', 'lilla', 'purple'], ['#FF7EB6', 'lyserød', 'pink'], ['#9A5B2E', 'brun', 'brown'], ['#A3A8B8', 'grå', 'grey'], ['#2B2153', 'sort', 'black']];
 const MAL_BRED = [26, 54, 100], MAL_STEMPEL = ['stjerne', 'hjerte', 'blomst', 'pote'];
 const mal = { open: false, page: '', el: null, c: null, g: null, t: null, tg: null, felt: null, masks: {}, line: {}, undo: [], free: [], strokes: new Map(), colour: 5, size: 1, rub: false, stamp: '', moen: { pat: 'ingen', fg: '#FFC233', flow: 0, glit: 0 }, brush: null, dirty: false, blank: true, guest: null, guests: {}, busy: 0 };
@@ -12764,7 +12772,7 @@ function malClose() { malSave(); clearTimeout(blk.timer); blk.token++; blk.taell
 function malSave() { if (!mal.dirty || !mal.page || mal.clear) return; mal.dirty = false; const k = malKid(); if (mal.blank) delete k.ark[mal.page]; else { const c = malNy(528, 660), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(mal.c, 0, 0, 528, 660); for (const q of [.94, .88, .8, .65, .5, .38]) { k.ark[mal.page] = c.toDataURL('image/jpeg', q); if (k.ark[mal.page].length < 6e4) break; } /* (twelve pages now: a little less room for each) */ } putKept(MAL_KEY, malKept); }
 // (the first page: the three animals as far as they are painted, and the paper)
 const malNiv = () => { for (const q of mal.el.querySelectorAll('[data-niv]')) q.classList.toggle('on', +q.dataset.niv === blkNiv()); };
-function malChoose() { mal.page = ''; clearTimeout(blk.timer); blk.token++; blk.taeller = false; mal.fane ??= 'mal'; mal.el.classList.toggle('skriver', mal.fane === 'skriv'); for (const q of mal.el.querySelectorAll('[data-fane]')) q.classList.toggle('on', q.dataset.fane === mal.fane); malNiv(); mal.el.classList.remove('maler'); mal.undo = []; const v = document.getElementById('malValg'), k = malKid(); v.innerHTML = '';
+function malChoose() { mal.page = ''; clearTimeout(blk.timer); blk.token++; blk.taeller = false; mal.fane ??= 'mal'; { const mere = free('mal-mere'); if (!mere) { mal.fane = 'mal'; mal.side = 0; } for (const id of ['malFaner', 'malSider']) document.getElementById(id).style.display = mere ? '' : 'none'; } mal.el.classList.toggle('skriver', mal.fane === 'skriv'); for (const q of mal.el.querySelectorAll('[data-fane]')) q.classList.toggle('on', q.dataset.fane === mal.fane); malNiv(); mal.el.classList.remove('maler'); mal.undo = []; const v = document.getElementById('malValg'), k = malKid(); v.innerHTML = '';
   if (mal.fane === 'skriv') { for (const p of BLK_SIDER) { const b = document.createElement('button'), pic = k.ark[p]; b.className = 'mal-kort bl-' + p; b.setAttribute('aria-label', { navn: T('Mit navn', 'My name'), tal: T('Tal', 'Numbers'), lever: T('Min tegning lever', 'My drawing comes alive') }[p]); const l = blkNavn().slice(0, 5);
       if (p === 'navn') { const w = l.length ? l : [...'ABC']; b.innerHTML = `<span class="blk-ord" style="--n:${w.length}">${w.map((c, i) => `<b style="--c:${NAVN_COLS[i % NAVN_COLS.length]}">${c.toUpperCase()}</b>`).join('')}</span>`; } else if (p === 'tal') b.innerHTML = '<span class="blk-ord tal"><b style="--c:#3D8BFF;--c0:0">3</b></span><span class="blk-tre"><img src="malebog-and.png" alt=""><img src="malebog-and.png" alt=""><img src="malebog-and.png" alt=""></span>';
       else if (/^data:image\/jpeg/.test(pic || '')) { const i = new Image(); i.src = pic; i.alt = ''; i.draggable = false; i.className = 'blk-liv'; b.append(i); } else b.innerHTML = '<svg class="blk-liv" viewBox="0 0 80 100" aria-hidden="true"><g fill="none" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"><path d="M22 46c-4-22 40-24 37-1 7 22-44 24-37 1z" stroke="#8A56E2" fill="#E9DDFB"/><path d="M28 28l-6-13M52 28l7-13" stroke="#8A56E2"/><path d="M34 41v.1M47 41v.1" stroke="#2B2153" stroke-width="7"/><path d="M33 51q8 7 15 0" stroke="#E8384F"/><path d="M33 64l-5 15h-7M48 64l5 15h7M20 50L8 42M60 50l12-9" stroke="#8A56E2"/></g><path d="M12 92q28-7 56 0" fill="none" stroke="#D9D3EE" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 8"/></svg>';
@@ -12881,7 +12889,7 @@ renderer.setAnimationLoop(() => { const dt = clock.getDelta(), t = clock.getElap
   try { bygTick(dt); } catch (e) { console.error(e); } if (spin) spinAngle += dt * 1.2; let patY = 0; try { patY = patTick(dt); } catch (e) { console.error(e); } glb && (glb.rotation.y = spinAngle + patY);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { levTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } try { malTick(dt); } catch (e) { console.error(e); } try { roomLife(dt); } catch (e) { console.error(e); } try { patArm(); } catch (e) { console.error(e); } try { legTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { wayTick(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } if (!game.on) disc.visible = false; bgZoom(); glide(); try { sjLate(); kaLate(); dsLate(); } catch (e) { console.error(e); } controls.enableRotate = game.on; { const flat = !game.on && !closeUp && !goal; controls.minPolarAngle = flat ? 1.2 : .5; controls.maxPolarAngle = flat ? 1.62 : 1.75; } controls.update(); qualTick(dt); if (moment.want) try { momentSnap(); } catch (e) { moment.want = false; console.error(e); } if (pose.want.length) poseTick(); rugShow(dt); gyVis(); const put = bygOn() ? [item?.group, pet?.group, bowl, water, bed, ...Object.values(throwMesh)].filter(o => o?.visible) : []; for (const o of put) o.visible = false; /* (the figure alone while it is dressed: a balloon or the dog lay behind the buttons) */ renderer.render(scene, camera); for (const o of put) o.visible = true; rug.g.visible = false; if (gy.g) gy.g.visible = false; takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.31.0 (332277a)</div>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.31.0 (4af0653)</div>
 <!-- Kun paa testsiden (Jan 25-12-2026): henter den nyeste udgave uden at slette figurerne. Saettes ind af opdater-bygogspil.ps1 -Test -->
 <style>
 #testNy { position: fixed; bottom: calc(18px + env(safe-area-inset-bottom)); right: calc(4px + env(safe-area-inset-right)); z-index: 999; background: #E8384F; color: #fff; border: 0; border-radius: 12px; min-height: 40px; padding: 8px 14px; font: 700 14px system-ui, sans-serif; opacity: .9; }
