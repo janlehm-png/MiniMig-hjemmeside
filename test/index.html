@@ -777,14 +777,16 @@
   .tal .tal-main { display: flex; flex-direction: column; align-items: center; gap: 12px; }
   .tal #talSay { width: 62px; height: 62px; padding: 0; border-radius: 50%; font-size: 30px; line-height: 1; background: #FFC233; border: 2px solid #1E2A5A; cursor: pointer; }
   .tal-things { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; max-width: min(86vw, 560px); min-height: 64px; }
-  .tal .tal-t { width: clamp(44px, 6.4vw, 60px); height: clamp(44px, 6.4vw, 60px); padding: 0; border-radius: 50%; border: none; background: radial-gradient(circle at 34% 30%, #FFFFFF 0 7%, var(--c) 32%); box-shadow: inset 0 -5px 0 rgba(0, 0, 0, .14), 0 4px 0 rgba(30, 42, 90, .3); color: #FFFFFF; font: 900 clamp(22px, 3.4vw, 30px)/1 ui-rounded, system-ui, sans-serif; text-shadow: 0 2px 0 rgba(30, 42, 90, .45); cursor: pointer; transition: transform .2s; display: inline-grid; place-items: center; }
-  .tal .tal-t.on { transform: scale(.92); box-shadow: 0 0 0 4px #FFC233, 0 4px 0 rgba(30, 42, 90, .3); }
-  .tal .tal-t.new { animation: navnPop .6s ease; }
-  .tal .tal-group { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px; width: clamp(120px, 20vw, 190px); min-height: 90px; border-radius: 18px; border: 3px solid #1E2A5A; background: #FFFFFF; box-shadow: 0 5px 0 #1E2A5A; justify-content: center; align-content: center; cursor: pointer; transition: opacity .3s, transform .3s; }
-  .tal .tal-group .tal-t { width: 36px; height: 36px; pointer-events: none; }
-  .tal .tal-group.no { animation: togNo .4s ease; }
-  .tal .tal-group.yes { background: #FFE9A8; transform: scale(1.06); }
-  .tal .tal-group.gone, .tal .tal-group:disabled { opacity: .3; }
+  /* (Jan 30-12-2026: the things to count are animals in the brook; each has a button of its own over it - see talKnapper) */
+  .tal-things:empty { display: none; }
+  .tal-vand { position: absolute; inset: 0; z-index: 5; pointer-events: none; } .tal-vand[hidden] { display: none; }
+  .tal-vand button { position: absolute; box-sizing: border-box; min-width: 56px; min-height: 56px; padding: 0; border: none; background: none; pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  .tal-vand .tal-t b { position: absolute; left: 50%; top: 0; width: 44px; height: 44px; margin: -30px 0 0 -22px; border-radius: 50%; background: #FFC233; border: 3px solid #FFFFFF; box-sizing: border-box; box-shadow: 0 3px 6px rgba(30, 42, 90, .35); color: #1E2A5A; font: 900 25px/38px ui-rounded, system-ui, sans-serif; text-align: center; animation: navnPop .4s ease; }
+  .tal-vand .tal-group { border: 5px solid rgba(255, 255, 255, .85); border-radius: 36px; background: rgba(255, 255, 255, .16); transition: opacity .3s, background .3s; }
+  .tal-vand .tal-group.no { animation: togNo .4s ease; }
+  .tal-vand .tal-group.yes { border-color: #FFC233; background: rgba(255, 225, 120, .4); }
+  .tal-vand .tal-group.gone { opacity: .3; }
+  .tal-prog { display: flex; gap: 5px; justify-content: center; } .tal-prog i { width: 11px; height: 11px; border-radius: 50%; background: #D9D3E8; transition: background .3s, transform .3s; } .tal-prog i.on { background: #2FB872; transform: scale(1.15); }
   .tal .tal-die { width: 92px; height: 92px; padding: 10px; box-sizing: border-box; border-radius: 18px; border: 3px solid #1E2A5A; background: #FFFFFF; box-shadow: 0 5px 0 #1E2A5A; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); }
   .tal .tal-die i { width: 72%; aspect-ratio: 1; border-radius: 50%; background: #1E2A5A; place-self: center; }
   .tal .tal-card { width: 78px; height: 90px; border-radius: 18px; border: 3px solid #1E2A5A; background: #FFFFFF; color: #1E2A5A; font: 900 60px/1 ui-rounded, system-ui, sans-serif; display: grid; place-items: center; box-shadow: 0 5px 0 #1E2A5A; }
@@ -832,19 +834,33 @@
   .dag-sky.aften { background: rgba(255, 120, 60, .26); }
   .dag-sky.nat { background: rgba(14, 22, 70, .66); }
   .tog .tog-abc.pop { animation: navnPop .5s ease; background: #FFC233; }
-  .abc { position: absolute; z-index: 7; inset: max(12px, 3vh) max(12px, 3vw); display: flex; flex-direction: column; background: rgba(255, 255, 255, .96); border-radius: 26px; box-shadow: 0 10px 30px rgba(30, 42, 90, .25); padding: 12px; box-sizing: border-box; }
+  /* (Jan 30-12-2026: the whole screen, a line for each of four landscapes - meadow, wood, beach, snow -, and a friend of its own
+     on every letter's wagon. --w: how wide a wagon is, set by abcMaal) */
+  .abc { position: absolute; z-index: 7; inset: 0; background: #A9DDFB; }
   .abc[hidden] { display: none; }
-  .abc-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; font: 900 28px/1 ui-rounded, system-ui, sans-serif; color: #1E2A5A; }
-  .abc-top button { width: 56px; height: 56px; border-radius: 50%; border: 2px solid #1E2A5A; background: #FFC233; font: 900 24px/1 system-ui, sans-serif; color: #1E2A5A; cursor: pointer; padding: 0; }
-  .abc-top #abcClose { background: #FFFFFF; }
-  .abc-train { flex: 1; overflow: auto; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 4px 0; padding: 6px 0; }
-  .abc-lok { width: clamp(96px, 13vw, 170px); aspect-ratio: 256 / 201; background: url(ikoner/abc-lok.png) center bottom / contain no-repeat; align-self: flex-end; }
-  .abc .abc-car { position: relative; width: clamp(84px, 11.4vw, 150px); aspect-ratio: 256 / 170; border: 0; padding: 0; background: url(ikoner/abc-vogn.png) center bottom / 100% auto no-repeat; cursor: pointer; }
-  .abc-car span { position: absolute; left: 0; right: 0; bottom: 30%; text-align: center; font: 900 clamp(36px, 5.6vw, 72px)/1 ui-rounded, system-ui, sans-serif; color: rgba(30, 42, 90, .12); transition: transform .25s; }
-  .abc-car.on span { color: var(--c); text-shadow: 0 2px 0 rgba(0, 0, 0, .25), 0 4px 0 rgba(0, 0, 0, .15), 0 7px 8px rgba(0, 0, 0, .2); }
-  .abc-car.now span { transform: translateY(-8px) scale(1.3); }
-  .abc-car.now:not(.on) span { color: rgba(30, 42, 90, .4); }
-  .abc.full .abc-car.on span { animation: navnPop .6s ease; }
+  .abc-top button { position: absolute; z-index: 3; top: max(12px, env(safe-area-inset-top)); width: 56px; height: 56px; border-radius: 50%; border: 3px solid #1E2A5A; background: #FFC233; font: 900 26px/1 system-ui, sans-serif; color: #1E2A5A; cursor: pointer; padding: 0; box-shadow: 0 3px 8px rgba(30, 42, 90, .25); }
+  .abc-top #abcPlay { left: max(12px, env(safe-area-inset-left)); }
+  .abc-top #abcClose { position: absolute; right: max(12px, env(safe-area-inset-right)); background: #FFFFFF; }
+  .abc-train { position: absolute; inset: 0; overflow: hidden auto; display: flex; flex-direction: column; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .abc-train::-webkit-scrollbar { display: none; }
+  .abc-rad { position: relative; flex: 1 0 auto; min-height: calc(var(--w) * 1.4); display: flex; justify-content: center; align-items: flex-end; box-sizing: border-box; padding-bottom: calc(var(--w) * .09); background: center bottom / cover no-repeat; }
+  .abc-rad:first-child { min-height: calc(var(--w) * 1.42 + var(--fri, 0px)); }
+  .abc-rad::after { content: ""; position: absolute; left: 0; right: 0; bottom: calc(var(--w) * .07); height: calc(var(--w) * .05); background: linear-gradient(#B9C0CC, #7F8899); }
+  .abc-lok { position: relative; z-index: 1; width: var(--w); aspect-ratio: 256 / 201; background: url(ikoner/abc-lok.png) center bottom / contain no-repeat; }
+  .abc .abc-car { position: relative; z-index: 1; width: var(--w); height: calc(var(--w) * 1.3); border: 0; padding: 0; background: url(ikoner/abc-vogn.png) center bottom / 100% auto no-repeat; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .abc-car span { position: absolute; z-index: 1; left: 5%; bottom: calc(var(--w) * .27); font: 900 calc(var(--w) * .47)/.8 ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif; color: rgba(255, 255, 255, .75); transform-origin: 50% 100%; transition: transform .25s; }
+  .abc-car.on span { color: var(--c); text-shadow: 2px 0 #FFF, -2px 0 #FFF, 0 2px #FFF, 0 -2px #FFF, 1.5px 1.5px #FFF, -1.5px 1.5px #FFF, 1.5px -1.5px #FFF, -1.5px -1.5px #FFF, 0 4px 5px rgba(0, 0, 0, .3); }
+  .abc-car img { position: absolute; right: 3%; bottom: calc(var(--w) * .27); max-width: 56%; max-height: calc(var(--w) * .8); transform-origin: 50% 100%; pointer-events: none; }
+  .abc-car:is([data-l=w], [data-l=æ]) img { max-width: 47%; right: 0; }
+  /* (a friend not found yet: only its shadow) */
+  .abc-car:not(.on) img { filter: brightness(0) drop-shadow(0 0 2px #FFF); opacity: .42; }
+  .abc-rad.sne .abc-car:not(.on) span { color: rgba(30, 42, 90, .32); }
+  .abc-car.now span { transform: scale(1.28); }
+  .abc-car.now { z-index: 2; }
+  .abc-car.on.now img, .abc.full .abc-car.on img { animation: abcHop .9s ease; }
+  .abc-car:not(.on).now img { animation: abcVip .7s ease; }
+  @keyframes abcHop { 0% { transform: none; } 14% { transform: scale(1.12, .82); } 38% { transform: translateY(-34%) rotate(-7deg) scale(.95, 1.08); } 58% { transform: scale(1.12, .84); } 76% { transform: translateY(-13%) rotate(5deg); } 90% { transform: scale(1.05, .94); } 100% { transform: none; } }
+  @keyframes abcVip { 25% { transform: rotate(-7deg); } 60% { transform: rotate(6deg); } }
   /* (the badges for the top in the game too, as under the Name tab - the user 30-11-2026) */
   .navn .namebox .badges { margin-top: 4px; }
   .navn #sayBtn { width: 62px; height: 62px; font-size: 30px; background: #FFC233; border-color: #1E2A5A; }
@@ -958,7 +974,7 @@
   .sheet-x::before, .sheet-x::after { content: ''; position: absolute; left: 50%; top: 50%; width: 22px; height: 4px; border-radius: 2px; background: #FFFFFF; transform: translate(-50%, -50%) rotate(45deg); }
   .sheet-x::after { transform: translate(-50%, -50%) rotate(-45deg); }
   /* (the same drawn cross on every other round cross button: the games' red one - the owner, 25-12-2026: it sat off-centre -, Nej tak, the ABC train and the small ones on the dance pictures) */
-  .game-x, .oej-no, .abc-top #abcClose { position: relative; font-size: 0; } .md-row .x, .md-saved .del:not(.armed), .ds-row button .x { font-size: 0; }
+  .game-x, .oej-no { position: relative; font-size: 0; } .abc-top #abcClose { font-size: 0; } .md-row .x, .md-saved .del:not(.armed), .ds-row button .x { font-size: 0; }
   .game-x { --kryds: 22px; } .oej-no { --kryds: 44px; } .abc-top #abcClose { --kryds: 24px; } .md-row .x, .md-saved .del, .ds-row button .x { --kryds: 11px; }
   :is(.game-x:not(.game-lvl), .oej-no, #abcClose, .md-row .x, .md-saved .del:not(.armed), .ds-row button .x)::before, :is(.game-x:not(.game-lvl), .oej-no, #abcClose, .md-row .x, .md-saved .del:not(.armed), .ds-row button .x)::after { content: ''; position: absolute; left: 50%; top: 50%; width: var(--kryds); height: calc(var(--kryds) * .19); border-radius: 99px; background: #FFFFFF; transform: translate(-50%, -50%) rotate(45deg); }
   :is(.game-x:not(.game-lvl), .oej-no, #abcClose, .md-row .x, .md-saved .del:not(.armed), .ds-row button .x)::after { transform: translate(-50%, -50%) rotate(-45deg); } #abcClose::before, #abcClose::after { background: #1E2A5A; }
@@ -1071,10 +1087,10 @@ try { const kept = k => JSON.parse(localStorage.getItem('minimig-test.' + k)), s
 <div class="klok" id="klok" hidden><div class="klok-dig"><span id="klokDig">3:00</span><span class="klok-day" id="klokDay"></span><button id="klokSay" aria-label="Sig det igen">🔊</button><span class="klok-voices"><button data-voice="mand" aria-label="Voksen mandestemme"><img src="ikoner/stemme-mand.png" alt=""></button><button data-voice="kvinde" aria-label="Voksen kvindestemme"><img src="ikoner/stemme-kvinde.png" alt=""></button></span></div><svg id="klokSvg" viewBox="-114 -114 228 228" aria-label="Uret"></svg><div class="klok-prog" id="klokProg" aria-hidden="true" hidden></div></div>
 <div class="klok-mini" id="klokMini" hidden aria-label="Digitalt ur">12:00</div>
 <div class="navn" id="navnGame" hidden><div class="navn-sign" id="navnSign"></div><div class="navn-pick" id="navnPick" hidden></div><button class="navn-write" id="navnWrite" aria-label="Skriv med fingeren" hidden><img src="ikoner/knap-skriv.png" alt=""></button><div class="navn-voices klok-voices"><button data-voice="mand" aria-label="Voksen mandestemme"><img src="ikoner/stemme-mand.png" alt=""></button><button data-voice="kvinde" aria-label="Voksen kvindestemme"><img src="ikoner/stemme-kvinde.png" alt=""></button></div></div>
-<div class="abc" id="abcSheet" hidden><div class="abc-top"><button id="abcPlay" aria-label="Sig hele alfabetet">▶</button><b>ABC</b><button id="abcClose" aria-label="Luk">✕</button></div><div class="abc-train" id="abcTrain"></div></div>
+<div class="abc" id="abcSheet" hidden><div class="abc-top"><button id="abcPlay" aria-label="Sig hele alfabetet">▶</button><button id="abcClose" aria-label="Luk">✕</button></div><div class="abc-train" id="abcTrain"></div></div>
 <div class="tog" id="togGame" hidden><div class="tog-top"><button id="togSay" aria-label="Hør lyden igen">🔊</button><button id="togAbc" class="tog-abc" aria-label="ABC-toget"><b>ABC</b><small id="togAbcN">0/29</small></button><span class="tog-voices klok-voices"><button data-voice="mand" aria-label="Voksen mandestemme"><img src="ikoner/stemme-mand.png" alt=""></button><button data-voice="kvinde" aria-label="Voksen kvindestemme"><img src="ikoner/stemme-kvinde.png" alt=""></button></span></div><div class="tog-opts" id="togOpts"></div></div>
 <!-- (Tæl og hop - LP-003, the owner 02-12-2026: the things to count above, the answers under them) -->
-<div class="tog tal" id="talGame" hidden><div class="tog-top"><button id="talSay" aria-label="Hør spørgsmålet igen">🔊</button><span class="tog-voices klok-voices"><button data-voice="mand" aria-label="Voksen mandestemme"><img src="ikoner/stemme-mand.png" alt=""></button><button data-voice="kvinde" aria-label="Voksen kvindestemme"><img src="ikoner/stemme-kvinde.png" alt=""></button></span></div><div class="tal-main"><div class="tal-things" id="talThings"></div><div class="tog-opts tal-opts" id="talOpts"></div></div></div>
+<div class="tal tal-vand" id="talVand" hidden></div><div class="tog tal" id="talGame" hidden><div class="tog-top"><button id="talSay" aria-label="Hør spørgsmålet igen">🔊</button><span class="tal-prog" id="talProg" aria-hidden="true"></span><span class="tog-voices klok-voices"><button data-voice="mand" aria-label="Voksen mandestemme"><img src="ikoner/stemme-mand.png" alt=""></button><button data-voice="kvinde" aria-label="Voksen kvindestemme"><img src="ikoner/stemme-kvinde.png" alt=""></button></span></div><div class="tal-main"><div class="tal-things" id="talThings"></div><div class="tog-opts tal-opts" id="talOpts"></div></div></div>
 <!-- (Ordfabrikken - LP-003, the owner 02-12-2026: the word's blocks above, the letters under them) -->
 <div class="tog ord" id="ordGame" hidden><div class="tog-top"><button id="ordSay" aria-label="Hør ordet igen">🔊</button><span class="tog-voices klok-voices"><button data-voice="mand" aria-label="Voksen mandestemme"><img src="ikoner/stemme-mand.png" alt=""></button><button data-voice="kvinde" aria-label="Voksen kvindestemme"><img src="ikoner/stemme-kvinde.png" alt=""></button></span></div><div class="tal-main"><div class="ord-word" id="ordWord"></div><div class="tog-opts tal-opts" id="ordOpts"></div></div></div>
 <!-- (Min dag - LP-003 spil 2, the owner 02-12-2026: the day's places above, the picture cards under them) -->
@@ -7361,7 +7377,7 @@ const MODES = {
   // (Min dag: the figure to the left, as in Bogstavtoget - the sky over it changing with the day)
   dag: { get x() { return camera.aspect > 1.05 ? -1.2 : 0; }, face: .3, cheer: .3, cam: w => camera.aspect > 1.05 ? [0, 1.3, 6, 0, .75, 0] : [0, 2.2, 9.5, 0, 1.6, 0] },
   ord: { get x() { return camera.aspect > 1.05 ? -1.6 : -1.1; }, face: .5, cheer: .5, cam: w => camera.aspect > 1.05 ? [.4, 1.4, 6.6, .4, .62, -.4] : [.2, 2.2, -.4 + 13.4 * Math.max(1, .6 / camera.aspect), .2, .3, -.4] },
-  tal: { get x() { return talX(0); }, get face() { return tal.face; }, cheer: 0, cam: w => camera.aspect > 1.05 ? [0, 3.6, 13.5, 0, .45, 0] : [talMid(), 5, 24, talMid(), .5, 0] },
+  tal: { get x() { return talX(0); }, get face() { return tal.face; }, cheer: 0, cam: w => camera.aspect > 1.05 ? [0, 4.2, 13.6, 0, .3, .5] : [talMid(), 8.4, 23, talMid(), .2, .6] },
   klok: { x: 0, face: .2, cheer: .2, cam: w => camera.aspect > 1.05 ? [0, 1.15, 5.6, 0, .95, 0] : [0, 2.2, 8.4, 0, 2.1, 0] } };
 // (the games with a world of their own instead of the background picture)
 const OWN_WORLD = ['island', 'sea', 'hide', 'pk', 'space', 'skihop', 'cypher', 'studio', 'kart', 'moto', 'sup', 'jagt'];
@@ -8538,7 +8554,13 @@ function skCamCut(dt) { const raw = SKATE_CAM && onBoard(game.mode) && ((sk.jy >
   // (round the figure in an arc: from behind it to mostly beside it, at its own distance and height - it stays in the middle)
   const F = skCamT.set(x, .75 + y * .9, 0), v = skCamP.subVectors(camera.position, F), ab = Math.atan2(v.x, v.z), db = Math.hypot(v.x, v.z), as = sd * (Math.PI / 2 - .3),
     a = ab + (as - ab) * k, d = db + (5.8 - db) * k, h = v.y + (1.2 - v.y) * k;
-  camera.position.set(F.x + Math.sin(a) * d, F.y + h, F.z + Math.cos(a) * d); controls.target.lerp(F, Math.min(1, k * 1.6)); camera.lookAt(controls.target); }
+  camera.position.set(F.x + Math.sin(a) * d, F.y + h, F.z + Math.cos(a) * d); controls.target.lerp(F, Math.min(1, k * 1.6)); camera.lookAt(controls.target); skRydKam(); }
+// (out there it stands among the lamp posts and houses along the road, and they swept through it, filling the picture for a moment
+// - found by the flicker test, 30-12-2026: whatever comes near it sinks into the ground and up again when it has passed)
+const skRydB = new THREE.Box3();
+function skRydKam() { const cx = camera.position.x, cz = camera.position.z; let fx = sk.rig.position.x - cx, fz = -cz; const L = Math.hypot(fx, fz) || 1; fx /= L; fz /= L; for (const it of sk.side) { const g = it.g, U = g.userData; if (!g.visible) continue; if (U.ryd === undefined || U.rydN !== g.children.length) { U.rydN = g.children.length; const q = g.position.clone(), r = g.quaternion.clone(); g.quaternion.identity(); g.updateWorldMatrix(true, true); skRydB.setFromObject(g); U.ryd = Math.max(skRydB.max.x - skRydB.min.x, skRydB.max.z - skRydB.min.z) / 2; U.rydH = skRydB.max.y - skRydB.min.y; g.position.copy(q); g.quaternion.copy(r); g.updateWorldMatrix(true, true); }
+    // (and nothing tall stands between it and the figure)
+    const r = Math.min(4, U.ryd), a = g.position.x - cx, b = g.position.z - cz, l = a * fx + b * fz, d = Math.hypot(a, b) - r, q = Math.abs(a * fz - b * fx) - r; let w = 1 - slS((d - .9) / 1.7); if (U.rydH > .9 && l > 0) w = Math.max(w, (1 - slS((q - .9) / 1.1)) * (1 - slS((l - L + 1.5) / .9))); if (w > 0) g.position.y -= (U.rydH + .5) * w; } }
 const skCamP = new THREE.Vector3(), skCamT = new THREE.Vector3();
 function skGrindLift(dt) { const r = sk.grind; let want = 0; if (r && r.group.visible && r.u > -r.len / 2 - .1 && Math.abs(sk.x - r.x) < .3) want = .3; else sk.grind = null;
   sk.gl = (sk.gl || 0) + (want - (sk.gl || 0)) * Math.min(1, dt * 14); if (sk.gl < .01) sk.gl = 0; if (want && Math.random() < .12) skateBits('guld', sk.x, .3 + skHump(0, sk.x), 0, 1); return sk.gl; }
@@ -8677,7 +8699,8 @@ function skateTick(dt) { if (hpp.on) { hpTick(dt); return; } if (sl.on) { slTick
   // (the arms keep the balance - the user, 12-11-2026: they only moved at the push. A little all the time, one up and the
   // other down; every few seconds a real see-saw; and into each swing to another lane)
   { const tt = performance.now() / 1000; if ((sk.armGo = (sk.armGo ?? 2.5) - dt) <= 0) { sk.armGo = 2.5 + Math.random() * 3; sk.armT = 1.5; } sk.armT = Math.max(0, (sk.armT || 0) - dt); const q = 1 - sk.armT / 1.5;
-    sk.arm = .07 * Math.sin(tt * 1.9) + (sk.armT > 0 ? .42 * Math.sin(q * Math.PI * 3) * Math.sin(q * Math.PI) : 0) + Math.max(-.4, Math.min(.4, (laneX(sk.lane) - sk.x) * .7)); }
+    sk.arm = .07 * Math.sin(tt * 1.9) + (sk.armT > 0 ? .42 * Math.sin(q * Math.PI * 3) * Math.sin(q * Math.PI) : 0) + (sk.armL = (sk.armL || 0) + (Math.max(-.4, Math.min(.4, (laneX(sk.lane) - sk.x) * .7)) - (sk.armL || 0)) * (1 - Math.exp(-dt * 9))); }
+  // (sk.armL: into the swing softly - at a tap to the side the arms were in their new place from one picture to the next; found by the flicker test, 30-12-2026)
   // (slower while pushing off, faster with each push)
   const v = L.speed * (sk.slow > 0 ? .45 : 1) * (sk.push && pa ? .45 + .55 * pa.time / pa.getClip().duration : 1);
   // (the lane: glided over, leaning into the turn; a wobble after hitting a thing)
@@ -8970,7 +8993,7 @@ function ilMesh(geo, mat, x, y, z, parent, shadow = true) { const m = new THREE.
 // hils (greets), glad (cheers and jumps), gaa, loeb, dans; levSpring: at p, 0-1, in one jump, the legs drawn in. '>' is a jump of its own.
 // Moved only while it is seen; levFri gives it back to be used again ----
 const LEV = { 'skov-egern.glb': ['ld-egern', 'to'], 'sne-egern.glb': ['ld-egern4', 'hund'], 'skov-ugle.glb': ['ld-ugle', 'to'], 'sne-pingvin.glb': ['ld-pingvin', 'to'], 'sne-raev.glb': ['ld-raev', 'hund'], 'sne-elg.glb': ['ld-elg', 'hest'], 'sne-rensdyr.glb': ['ld-rensdyr', 'hest'], 'oe-papegoeje.glb': ['ld-papegoeje', 'to'],
-  'oe-abe.glb': ['ld-abe', 'to'], 'strand-krabbe.glb': ['ld-krabbe', 'krabbe'], 'by-due.glb': ['ld-due', 'to'], 'strand-maage.glb': ['ld-maage', 'to'], 'dyr-aelling.glb': ['ld-and', 'to'], 'kd-kat.glb': ['kd-kat', 'kat'], 'kd-hund.glb': ['kd-hund', 'hund'], 'kd-kanin.glb': ['kd-kanin', 'kanin'],
+  'oe-abe.glb': ['ld-abe', 'to'], 'tal-froe.glb': ['ld-froe', 'to'], 'strand-krabbe.glb': ['ld-krabbe', 'krabbe'], 'by-due.glb': ['ld-due', 'to'], 'strand-maage.glb': ['ld-maage', 'to'], 'dyr-aelling.glb': ['ld-and', 'to'], 'kd-kat.glb': ['kd-kat', 'kat'], 'kd-hund.glb': ['kd-hund', 'hund'], 'kd-kanin.glb': ['kd-kanin', 'kanin'],
   'tog-gris.glb': ['ld-gris', 'to'], 'tog-mus.glb': ['ld-mus', 'to'], 'tog-loeve.glb': ['ld-loeve', 'to'], 'tog-naesehorn.glb': ['ld-naesehorn', 'to'], 'tog-zebra.glb': ['ld-zebra', 'to'], 'kd-pony.glb': ['kd-pony', 'hest'], 'kd-marsvin.glb': ['kd-marsvin', 'kanin'] };
 const LEV_ROL = { to: { pause: ['vink'], hils: ['vink', 'jubel'], glad: ['jubel', 'hop'], dans: ['jubel', 'gaa', 'hop', 'gaa'] }, hest: { pause: ['kig', 'spis'], hils: ['kig'], glad: ['>', '>', 'kig'], dans: ['gaa', '>'] }, hund: { pause: ['logre', 'sid'], hils: ['logre'], glad: ['>', '>', 'logre'], dans: ['gaa', '>', 'logre'] },
   kat: { pause: ['nuttet', 'sid'], hils: ['nuttet'], glad: ['>', '>', 'nuttet'], dans: ['gaa', '>', 'nuttet'] }, kanin: { pause: ['kig'], hils: ['kig'], glad: ['>', '>', 'kig'], dans: ['gaa', '>', '>', 'kig'] }, krabbe: { pause: [], hils: [], glad: [], dans: [] } };
@@ -12350,7 +12373,7 @@ function freeCamSoon() { freeCamStart(); requestAnimationFrame(() => requestAnim
 // zoomed, and the pinch seemed not to work. So the camera is set where the game wants it, the figure's place on the
 // screen is noted, and then the camera is moved to look at the figure, the picture pushed sideways to keep it there)
 function freeCamStart() { if (!game.on) return; const [cx, cy, cz, tx, ty, tz] = MODES[game.mode].cam(wideCam()); camera.clearViewOffset(); camera.position.set(cx, cy, cz); controls.target.set(tx, ty, tz); camera.lookAt(controls.target);
-  const fx = holder.position.x; if (Math.abs(tx - fx) > .01) { camera.updateMatrixWorld(); const ndc = new THREE.Vector3(fx, ty, tz).project(camera).x; camera.position.x -= tx - fx; controls.target.x = fx; camera.lookAt(controls.target); const W = 100 * camera.aspect; camera.setViewOffset(W, 100, -ndc * W / 2, 0, W, 100); } if (game.mode === 'tal') tal.mid = tx; controls.enabled = true; controls.maxDistance = game.mode === 'tog' ? 26 : game.mode === 'ord' ? 20 : game.mode === 'tal' ? 40 : 12; game.freeCam = true; }
+  const fx = holder.position.x, mid = game.mode === 'tal'; if (!mid && Math.abs(tx - fx) > .01) { camera.updateMatrixWorld(); const ndc = new THREE.Vector3(fx, ty, tz).project(camera).x; camera.position.x -= tx - fx; controls.target.x = fx; camera.lookAt(controls.target); const W = 100 * camera.aspect; camera.setViewOffset(W, 100, -ndc * W / 2, 0, W, 100); } if (mid) tal.mid = tx; controls.enabled = !mid; controls.maxDistance = game.mode === 'tog' ? 26 : game.mode === 'ord' ? 20 : game.mode === 'tal' ? 40 : 12; game.freeCam = true; }
 addEventListener('resize', () => { if (game.on && game.freeCam) freeCamStart(); });
 function klokStart() { adaptReset(); klokBuild(); freeCamSoon(); bgNear.hidden = true; /* (only the blurred picture over the whole screen - the sharp one stood out to the left, the figure in the middle; the user 30-11-2026) */ klok.el.hidden = false; klok.mini.hidden = false; klok.el.classList.toggle('easy', klokEasy()); klok.el.classList.toggle('practice', klokPractice()); showVoiceBtns(); Object.assign(klok, { t: 12, to: 12, last: 0, phase: '', tries: 0, wave: 0, settle: -1, drag: false, done: 0, story: '', skateOpen: false }); klokHands(); klokProg(); klokPauseEl.hidden = true;
   for (const id of ['staa', GAME.cheer]) loadMove(id); loadMove('vink').then(() => { if (game.on && game.mode === 'klok' && klok.phase === 'ask') { runAnim('vink'); klok.wave = 1.8; } });
@@ -12653,7 +12676,9 @@ function togGlyph(ch) { if (TOG_GEOS.has(ch)) return TOG_GEOS.get(ch); const N =
   const simp = pts => { const out = []; for (let i = 0; i < pts.length; i++) { const a = pts[(i - 1 + pts.length) % pts.length], b = pts[i], d = pts[(i + 1) % pts.length]; if (Math.abs((b[0] - a[0]) * (d[1] - a[1]) - (b[1] - a[1]) * (d[0] - a[0])) > .01 || i % 4 === 0) out.push(b); } return out; };
   const area = l => { let s = 0; for (let i = 0; i < l.length; i++) { const a = l[i], b = l[(i + 1) % l.length]; s += a[0] * b[1] - b[0] * a[1]; } return s / 2; };
   const inside = (p, l) => { let r = false; for (let i = 0, j = l.length - 1; i < l.length; j = i++) { const a = l[i], b = l[j]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) r = !r; } return r; };
-  const L = loops.map(simp), depth = L.map((l, i) => L.filter((m, j) => j !== i && inside(l[0], m)).length);
+  // (the steps of the little squares smoothed away: each point halfway to its neighbours, a few times - the slanting sides were saw-toothed)
+  const glat = pts => { for (let k = 0; k < 4; k++) pts = pts.map((b, i) => { const a = pts[(i - 1 + pts.length) % pts.length], d = pts[(i + 1) % pts.length]; return [b[0] / 2 + (a[0] + d[0]) / 4, b[1] / 2 + (a[1] + d[1]) / 4]; }); return pts; };
+  const L = loops.map(l => simp(glat(l))), depth = L.map((l, i) => L.filter((m, j) => j !== i && inside(l[0], m)).length);
   const v2 = p => new THREE.Vector2(p[0] - N / 2, N / 2 - p[1]), shapes = [];
   L.forEach((l, i) => { if (depth[i] % 2) return; const sh = new THREE.Shape(l.map(v2));
     L.forEach((h, j) => { if (depth[j] === depth[i] + 1 && inside(h[0], l)) sh.holes.push(new THREE.Path(h.map(v2))); }); shapes.push(sh); });
@@ -12671,6 +12696,16 @@ const TOG_FOLK = { abe: ['oe-abe.glb', .72], and: ['dyr-aelling.glb', .62], bams
 // 'ord-…'; ø is itself a word. Q, W, X and Y have none, and then the letter rides alone)
 const TOG_HVEM = LANG === 'en' ? { a: ['apple:aeble'], b: ['bear:bamse', 'bird:papegoeje'], c: ['cat:kat', 'car:bil'], d: ['dog:hund', 'duck:and', 'dino:dino'], e: ['elk:elg'], f: ['fish:fisk', 'fox:raev'], g: ['guineapig:marsvin'], h: ['horse:hest'], i: ['igloo:iglo'], j: ['jellyfish:vandmand'], k: ['kitten:kat'], l: ['lion:loeve'], m: ['mouse:mus', 'monkey:abe'], n: ['nest:rede'], o: ['octopus:blaeksprutte'], p: ['penguin:pingvin', 'pig:gris', 'parrot:papegoeje'], r: ['rabbit:kanin', 'rhino:naesehorn', 'rocket:raket'], s: ['squirrel:egern', 'snowman:snemand'], t: ['turtle:skildpadde', 'teddy:bamse', 'tent:telt'], u: ['umbrella:parasol'], v: ['van:bil'], w: ['worm:orm'], z: ['zebra:zebra'] }
   : { a: ['abe:abe', 'and:and'], b: ['bamse:bamse', 'bil:bil'], c: ['citron:citron'], d: ['dino:dino', 'dukke:dukke'], e: ['egern:egern', 'elg:elg'], f: ['fisk:fisk'], g: ['gris:gris'], h: ['hund:hund'], i: ['iglo:iglo'], j: ['jordbær:jordbaer'], k: ['kat:kat', 'kanin:kanin'], l: ['løve:loeve'], m: ['mus:mus', 'marsvin:marsvin'], n: ['næsehorn:naesehorn'], o: ['orm:orm'], p: ['pingvin:pingvin', 'papegøje:papegoeje'], r: ['ræv:raev', 'rensdyr:rensdyr', 'raket:raket'], s: ['skildpadde:skildpadde', 'snemand:snemand'], t: ['telt:telt'], u: ['ugle:ugle'], v: ['vandmand:vandmand'], z: ['zebra:zebra'], 'æ': ['æble:aeble'], 'ø': [':oe'], 'å': ['ål:aal'] };
+// (each letter's own friend - Jan 30-12-2026: always the same one, on the wagon in the game as on the ABC sheet, so that picture and
+// letter are remembered together: the first of its words above, but for these. The others come only when the word is the question)
+const TOG_FAST = LANG === 'en' ? { c: 'car:bil', d: 'dino:dino', v: '' } : { s: 'snemand:snemand' };
+const togVen = l => TOG_FAST[l] ?? TOG_HVEM[l]?.[0] ?? '';
+// (Q, W, X and Y - and V in English, whose van would be C's car once more - there are next to no words a child knows: the letter is its own friend, with eyes, a smile and arms)
+const TOG_FJES = { q: [.6, .36, .4], w: [.7, .36, .47], x: [.62, .34, .2], y: [.7, .4, .13], v: [.68, .36, .3] };
+function togFjes(m, l) { const [y, my, b] = TOG_FJES[l] || [.6, .36, .4], z = m.geometry.boundingBox?.max.z ?? .2, F = togFjes.f ??= { hvid: ilM('#FFFFFF', .3), sort: ilM('#221A2E', .3), kul: new THREE.SphereGeometry(1, 20, 14), smil: new THREE.TorusGeometry(.085, .02, 8, 18, Math.PI), arm: {} }, { hvid, sort, kul } = F, put = (mat, x, yy, zz, s) => { const k = ilMesh(kul, mat, x, yy, zz, m, false); k.scale.set(...s); return k; };
+  for (const s of [-1, 1]) { put(hvid, s * .135, y, z + .02, [.135, .155, .07]); put(sort, s * .12, y - .005, z + .068, [.07, .085, .035]); put(hvid, s * .12 + .025, y + .035, z + .1, [.022, .026, .012]);
+    const a = new THREE.CatmullRomCurve3([new THREE.Vector3(s * b, .42, 0), new THREE.Vector3(s * (b + .12), s > 0 ? .5 : .3, .06), new THREE.Vector3(s * (b + .2), s > 0 ? .68 : .24, .12)]); ilMesh(F.arm[l + s] ??= new THREE.TubeGeometry(a, 10, .035, 8), m.material, 0, 0, 0, m, false); put(m.material, s * (b + .2), s > 0 ? .7 : .22, .12, [.065, .065, .06]); }
+  const sm = ilMesh(F.smil, sort, 0, my, z + .03, m, false); sm.rotation.z = Math.PI; return m; }
 async function togModel(url, height) { try { const { geo, map } = await readProp(url); geo.computeBoundingBox(); const b = geo.boundingBox, k = height / (b.max.y - b.min.y);
     geo.translate(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2); geo.scale(k, k, k); return new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map, roughness: .6, metalness: 0 })); }
   catch (e) { const m = new THREE.Mesh(new THREE.BoxGeometry(height * 1.4, height * .8, height * .8), new THREE.MeshStandardMaterial({ color: url.includes('lokomotiv') ? '#E8384F' : '#C89B5A' })); m.geometry.translate(0, height * .4, 0); return m; } }
@@ -12726,11 +12761,11 @@ async function togWorldBuild() { if (tog.world) return tog.world; const w = tog.
   tog.cars = [0, 1, 2].map(i => { const g = new THREE.Group(), m = car.clone(); g.add(m); g.position.x = lw + P.gap + cw / 2 + i * (cw + P.gap); Object.assign(g.userData, { top: cb.max.y * .78, x0: g.position.x, m, tryk: 0, fart: 0, tung: 0 }); t.add(g); return g; });
   tog.len = lw + 3 * (cw + P.gap); tog.x = P.stop - tog.len / 2; t.position.set(tog.x, .06, P.z); return w; }
 // (a letter set up on a wagon: it pops up from nothing; the question mark is grey and bobs)
-function togPut(i, ch, col, quiet) { const g = tog.cars[i]; if (!g) return null; const m = togLetterMesh(ch, col, TOG_P.letter); m.position.set(-.36, g.userData.top, .06); m.rotation.y = -.12; m.scale.setScalar(quiet ? TOG_P.letter : .001); g.add(m); tog.bog.push(m); if (!quiet) tog.pops.push({ m, t: 0 }); return m; }
+function togPut(i, ch, col, quiet) { const g = tog.cars[i]; if (!g) return null; const m = togLetterMesh(ch, col, TOG_P.letter); if (ch !== '?' && !togVen(ch)) togFjes(m, ch); m.position.set(-.36, g.userData.top, .06); m.rotation.y = -.12; m.scale.setScalar(quiet ? TOG_P.letter : .001); g.add(m); tog.bog.push(m); if (!quiet) tog.pops.push({ m, t: 0 }); return m; }
 function togMark(i) { if (tog.q) { tog.q.removeFromParent(); tog.bog.splice(tog.bog.indexOf(tog.q), 1); tog.q.material.dispose(); tog.q = null; } if (i < 0) return; tog.q = togPut(i, '?', '#B9B2D6', true); }
 // ---- the passengers. One is fetched as soon as the question is put, so that it is ready when the answer comes; it runs out of the
 // station, hops up beside its letter - the wagon gives under it, a lot under an elk - greets, and then stands quite still ----
-function togFolkNy(l, i, ord) { let valg = (TOG_HVEM[l] || []).filter(v => !tog.folk.some(p => p.id === v.split(':')[1])); if (ord) { const w = valg.filter(v => v.split(':')[0] === (TOG_WORD_SAY[ord] || ord)); if (w.length) valg = w; } if (!valg.length) return null;
+function togFolkNy(l, i, ord) { const w = ord ? (TOG_HVEM[l] || []).filter(v => v.split(':')[0] === (TOG_WORD_SAY[ord] || ord)) : [], valg = (w.length ? w : [togVen(l)]).filter(v => v && !tog.folk.some(p => p.id === v.split(':')[1])); if (!valg.length) return null;
   const [navn, id] = ovrPick('tog-' + l + (ord || ''), valg).split(':'), [url, h, by] = TOG_FOLK[id], g = new THREE.Group(), k = new THREE.Group(); g.add(k); g.visible = false; propInto(k, url, h, 0, [], by === 'w' ? 'w' : 'h'); tog.cars[i].add(g); const p = { g, k, id, navn, i, h: by === 'w' ? h * .7 : h, f: '', t: 0, r: 0, y: 0, w: Math.random() * 6 }; tog.folk.push(p); return p; }
 function togFolkInd(p, vent = 0) { if (!p || p.f) return; p.f = 'ind'; p.t = -vent; }
 function togFolkVaek(p) { const i = tog.folk.indexOf(p); if (i < 0) return; tog.folk.splice(i, 1); levFri(p.g); p.g.removeFromParent(); }
@@ -12901,25 +12936,87 @@ const TAL_P = Object.assign({ dx: .8 }, window.__tal3), talX = i => (i - 5) * TA
 // (the die's dots in its 3 x 3 squares)
 const TAL_DIE = { 1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
 const tal = { el: document.getElementById('talGame'), things: document.getElementById('talThings'), opts: document.getElementById('talOpts'), token: 0, world: null, at: 0, h: null, face: 0,
+  vand: document.getElementById('talVand'), prog: document.getElementById('talProg'), dyr: [], dr: [], ovr: null, done: 0, art: 'and',
   cfg: null, kind: '', want: -1, n: 0, a: 0, b: 0, die: false, counted: 0, tries: 0, busy: true, phase: '', idle: 0, last: -1, k: 0, col: '#E8384F', wave: 0 };
 const talWait = ms => new Promise(r => setTimeout(r, ms));
-// (the stones: round and flat in the bright colours, each number standing in front of its stone)
-function talWorldBuild() { if (tal.world) return tal.world; const w = tal.world = new THREE.Group();
-  for (let i = 0; i <= 10; i++) { const col = NAVN_COLS[i % NAVN_COLS.length];
-    const st = new THREE.Mesh(new THREE.CylinderGeometry(.33, .35, .1, 32), new THREE.MeshStandardMaterial({ color: col, roughness: .6 })); st.position.set(talX(i), .05, 0); st.receiveShadow = true; w.add(st);
-    const d = togLetterMesh(String(i), '#1E2A5A', .34); d.position.set(talX(i), 0, .58); d.rotation.x = -.25; w.add(d); }
-  return w; }
+// ---- the place (Jan 30-12-2026: »mere liv i læringsspillene«, and this is the one every family meets first): a brook with eleven
+// stepping stones from bank to bank, 0 on the left one and 10 on the right, a waterfall behind, and real animals to count - ducklings,
+// frogs on lily pads, fish looking up out of the water. While the child is thinking everything is quiet; the fun comes with the answer,
+// now and then a surprise between two tasks, and after five tasks a trip home over the water on a turtle's back ----
+const TAL_VAND = -.42, TAL_RUNDE = 5;
+// (half the brook's width: narrow by the waterfall, stone 0 to 10 across, and wide in front, where the animals swim)
+const talB = (z, s) => { const w = z < -1 ? 1.35 + 3.45 * ovrSoft((z + 8.6) / 7.8) : 4.8 + 1.6 * ovrSoft((z - .7) / 5); return w + (z < -1.5 || z > 2 ? .22 * Math.sin(z * 1.35 + s * 2) + .1 * Math.sin(z * 3.1 + s) : 0); };
+const talJord = (x, z) => { const s = Math.sign(x) || 1, a = Math.abs(x), i = a - talB(z, s), top = 1.75 * ovrSoft((-z - 5.2) / 4) + 1.5 * ovrSoft((-z - 11) / 9) + .5 * ovrSoft((a - 6) / 7); if (z < -8.8 && a < 1.6) return 1.5; return -1.05 + (1.02 + top) * ovrSoft((i + .45) / .9) + .05 * Math.sin(x * 1.7 + z) * ovrSoft(i); };
+function talWorldBuild() { if (tal.world) return tal.world; const w = tal.world = new THREE.Group(), rnd = bdRnd(73), VC = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .92 });
+  // (the ground: grass, sand by the water)
+  { const xs = [], zs = [], P = [], C = [], I = []; for (let x = -26; x <= 26.01; x += Math.abs(x) < 9 ? .26 : 1.3) xs.push(x); for (let z = 12; z >= -30; z -= z < -14 ? 1.8 : z > 8 ? 1 : .3) zs.push(z); const sand = new THREE.Color('#EBD3A0'), vaad = new THREE.Color('#B99B68'), g1 = new THREE.Color('#8ACB58'), g2 = new THREE.Color('#5DAA48'), c = new THREE.Color(), n = xs.length;
+    zs.forEach((z, r) => xs.forEach((x, j) => { const h = talJord(x, z), i = Math.abs(x) - talB(z, Math.sign(x) || 1); P.push(x, h, z); c.copy(vaad).lerp(sand, ovrSoft((h + .6) / .3)).lerp(g1, Math.max(ovrSoft((i - .28 + .1 * Math.sin(x * 3 + z * 2)) / .3), ovrSoft((h - .25) / .3))).lerp(g2, Math.min(1, ovrSoft((i - .6) / 5) * .7 + (i > .6 ? .16 + .16 * Math.sin(x * 1.1 - z * .8) : 0))); C.push(c.r, c.g, c.b); if (r && j) { const k = r * n + j; I.push(k - n - 1, k - n, k - 1, k - n, k, k - 1); } }));
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); if (g.attributes.normal.getY(5) < 0) { g.index.array.reverse(); g.computeVertexNormals(); } const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 })); m.receiveShadow = true; w.add(m); }
+  // (the water: big soft patches of light, drifting slowly towards the child; the fall and its foam)
+  { const R = bdRnd(5), t = tal.vandT = kaTex(512, 512, c => { c.fillStyle = '#46BAD6'; c.fillRect(0, 0, 512, 512); for (let i = 0; i < 46; i++) { const x = R() * 512, y = R() * 512, rx = 34 + R() * 60, ry = 9 + R() * 14; for (const dx of [-512, 0, 512]) for (const dy of [-512, 0, 512]) { const g = c.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, i % 3 ? 'rgba(150,228,240,.5)' : 'rgba(38,150,188,.45)'); g.addColorStop(1, 'rgba(120,215,232,0)'); c.save(); c.translate(x + dx, y + dy); c.scale(rx, ry); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 1, 0, 7); c.fill(); c.restore(); } } }, 7, 7);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(44, 44).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: t, roughness: .32, metalness: 0 })); m.position.set(0, TAL_VAND, 12); m.receiveShadow = true; w.add(m);
+    const f = tal.faldT = kaTex(256, 256, c => { c.fillStyle = '#8FDDF0'; c.fillRect(0, 0, 256, 256); for (let i = 0; i < 26; i++) { const x = R() * 256, b = 5 + R() * 13; c.fillStyle = i % 3 ? 'rgba(255,255,255,.5)' : 'rgba(70,180,215,.45)'; for (const dx of [-256, 0, 256]) { c.beginPath(); c.roundRect ? c.roundRect(x + dx, R() * 200, b, 60 + R() * 90, b / 2) : c.rect(x + dx, R() * 200, b, 60 + R() * 90); c.fill(); } } }, 1, 1);
+    const fg = new THREE.CylinderGeometry(1.5, 1.5, 2.9, 18, 6, true, Math.PI * 1.72, Math.PI * .56), fm = new THREE.Mesh(fg, new THREE.MeshStandardMaterial({ map: f, roughness: .4, side: THREE.DoubleSide })); fm.scale.set(1, .64, .62); fm.position.set(0, .72, -9.15); w.add(fm); const o = new THREE.Mesh(new THREE.PlaneGeometry(3, 4).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#7FD6EA', roughness: .4 })); o.position.set(0, 1.64, -10.4); w.add(o);
+    const K = new THREE.SphereGeometry(1, 12, 8), sk = ilM('#FFFFFF', .9); tal.skum = []; for (let i = 0; i < 9; i++) { const k = ilMesh(K, sk, -1.15 + i * .29, TAL_VAND, -8.1 + (i % 2) * .16, w, false); k.scale.setScalar(.2 + (i % 3) * .05); tal.skum.push(k); } }
+  // (the stones, painted on top, with their numbers in front)
+  { const prof = (l, m, p) => { const k = new THREE.Mesh(new THREE.LatheGeometry(l.map(q => new THREE.Vector2(...q)), 28), m); k.castShadow = k.receiveShadow = true; p.add(k); return k; }, sm = ilM('#CDC4B4', .9); tal.st = [];
+    for (let i = 0; i <= 10; i++) { const g = new THREE.Group(); g.position.x = talX(i); w.add(g); tal.st.push(g); const s = prof([[.47, -.9], [.465, -.5], [.44, -.2], [.39, -.05], [.345, -.02], [.27, -.022]], sm, g); s.rotation.y = i * 1.3; s.scale.set(1 + .05 * Math.sin(i * 2.1), 1, 1 + .06 * Math.cos(i * 1.7)); prof([[.292, -.05], [.29, -.012], [.268, 0], [.0001, 0]], ilM(NAVN_COLS[i % NAVN_COLS.length], .6), g);
+      const d = togLetterMesh(String(i), '#1E2A5A', i === 10 ? .3 : .36); d.scale.z *= .35; d.position.set(0, -.24, .5); d.rotation.x = -.08; d.castShadow = false; g.add(d); } }
+  // (what grows: many of one kind at once, only where there is grass)
+  const sat = (geo, mat, l, skygge) => { const m = new THREE.InstancedMesh(geo, mat, l.length), o = new THREE.Object3D(); l.forEach(([x, z, h, r = 0, y], i) => { o.position.set(x, y ?? talJord(x, z) - .04, z); o.rotation.y = r; o.scale.setScalar(h); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.castShadow = !!skygge; m.receiveShadow = true; m.computeBoundingSphere(); w.add(m); return m; };
+  const del = (url, l, to, skygge) => togGeo(url).then(({ geo, map }) => sat(geo, new THREE.MeshStandardMaterial({ map, roughness: .8, side: to ? THREE.DoubleSide : THREE.FrontSide }), l, skygge)).catch(e => console.error(e)), paa = (x, z, a) => Math.abs(x) - talB(z, Math.sign(x)) > a;
+  const T = [], B = [], F = [], S = [], SK = []; for (const s of [-1, 1]) { for (const [x, z, h] of [[5.2, -4.6, 3], [7.2, -3.4, 3.4], [4.2, -7.2, 2.8], [8.8, -5.6, 3.6], [6, -8.4, 3.4], [11.4, -4, 3.6], [3.4, -11, 2.6], [9, -10, 3.4], [12, -8.6, 3.6]]) T.push([s * (x + rnd() * .5), z + rnd() * .6, h * (.9 + rnd() * .2), rnd() * 6]);
+    for (let i = 0; i < 9; i++) { const z = -1.4 - rnd() * 6, x = s * (talB(z, s) + .9 + rnd() * 2.6); B.push([x, z, .5 + rnd() * .35, rnd() * 6]); } for (let i = 0; i < 12; i++) { const z = .2 - rnd() * 6.5, x = s * (talB(z, s) + .55 + rnd() * 2.2); if (Math.abs(z) > .8 || Math.abs(x) > 5) F.push([x, z, .3 + rnd() * .14, rnd() * 6]); } for (let i = 0; i < 7; i++) { const z = 1.6 + rnd() * 5; S.push([s * (talB(z, s) + rnd() * .2), z, .2 + rnd() * .26, rnd() * 6, TAL_VAND - .06]); F.push([s * (talB(z, s) + .9 + rnd()), z, .3 + rnd() * .1, rnd() * 6]); } for (let i = 0; i < 9; i++) { const z = -2 - rnd() * 5.6; S.push([s * (talB(z, s) + rnd() * .12), z, .22 + rnd() * .26, rnd() * 6, TAL_VAND - .06]); } S.push([s * 1.75, -8.7, 1.25, s, -.4], [s * 2.15, -9.2, 1.5, s * 2, .2], [s * 1.5, -8.2, .62, s * 3, -.3]); for (let i = 0; i < 16; i++) SK.push([s * (3 + i * 1.5 + rnd()), -14 - rnd() * 11, 3 + rnd() * 2, rnd() * 6]); }
+  del('skate-trae.glb', T); del('skate-busk.glb', B); del('skate-blomster.glb', F, true); del('oe-sten.glb', S); del('skate-hus.glb', [[9.6, -7.6, 3.2, -.5]]); del('mc-svampe.glb', [[-6.6, -.6, 1, .5]]);
+  { const K = new THREE.SphereGeometry(1, 11, 8), Z = new THREE.CylinderGeometry(.78, 1, 1, 7); sat(skPiece([[Z, '#7C5030', 0, .2, 0, .07, .42, .07], [K, '#4F9A3C', 0, .72, 0, .3, .27, .3], [K, '#66B54C', .2, .56, .05, .2], [K, '#57A440', -.2, .56, -.05, .2]]).geometry, VC, SK);
+    // (reeds by the water, water lilies)
+    const blad = new THREE.ConeGeometry(.045, 1, 5), kolbe = new THREE.CapsuleGeometry(.05, .16, 4, 8), stk = new THREE.CylinderGeometry(.014, .018, 1, 5), l = [], R = []; for (let i = 0; i < 7; i++) { const a = i * .9, x = Math.cos(a) * .13, z = Math.sin(a) * .13; l.push([blad, i % 2 ? '#5FA84A' : '#4C9340', x * 1.4, .4, z * 1.4, 1, .8 - (i % 3) * .1, .5, a, .12]); if (i < 3) l.push([stk, '#6FA850', x, .5, -z, 1, 1, 1], [kolbe, '#8A5530', x, 1.02, -z, 1]); }
+    for (const [x, z] of [[-5.1, 1.6], [-5.4, 3], [-6, 4.6], [5.1, 1.7], [5.5, 3.1], [6.1, 4.8], [-4.1, -2.4], [4.1, -2.6], [3.3, -4.4], [-3.2, -4.8]]) R.push([x, z, .8 + rnd() * .5, rnd() * 6, TAL_VAND - .1]); sat(skPiece(l).geometry, VC, R);
+    const pude = tal.pudeG = (() => { const s = new THREE.Shape(); s.moveTo(0, 0); s.absarc(0, 0, 1, .28, Math.PI * 2 - .28, false); s.closePath(); const g = new THREE.ExtrudeGeometry(s, { depth: .05, bevelEnabled: true, bevelSize: .05, bevelThickness: .03, bevelSegments: 2, curveSegments: 20 }); g.rotateX(-Math.PI / 2); return g; })(), lil = [], kron = new THREE.SphereGeometry(1, 8, 6); for (let i = 0; i < 12; i++) { const a = i * Math.PI / (i < 7 ? 3.5 : 2.5), r = i < 7 ? .5 : .26; lil.push([kron, i < 7 ? '#F7A8CF' : '#FFD3E8', Math.cos(a) * r, i < 7 ? .2 : .34, Math.sin(a) * r, .3, .1, .16, -a]); } lil.push([kron, '#FFD23F', 0, .34, 0, .17]);
+    const L = [[-2.3, -1.9, .3, 1], [-1.9, -2.6, .22, 3], [2.2, -1.7, .28, 2], [1.5, -3.2, .22, 5], [5.3, 4.6, .34, 1], [-5.7, 6.2, .32, 4]]; tal.pudeM = ilM('#4FA648', .7); sat(pude, tal.pudeM, L.map(q => [...q, TAL_VAND + .005])); sat(skPiece(lil).geometry, VC, [L[0], L[2], L[4], L[5]].map(q => [q[0], q[1], q[2] * .8, 0, TAL_VAND + .03])); }
+  // (hills and clouds far off)
+  { const l = [[-16, -38, 12, 7], [-2, -42, 13, 8.5], [14, -39, 12, 7.4], [28, -40, 11, 6]], m = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 24, 14), ilM('#8FC99A', 1), l.length), o = new THREE.Object3D(); l.forEach(([x, z, a, h], i) => { o.position.set(x, 0, z); o.scale.set(a, h, 5); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.computeBoundingSphere(); w.add(m); }
+  // (drops, thrown up by whoever jumps)
+  tal.dr = []; const D = tal.drM = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshStandardMaterial({ color: '#DDF7FF', roughness: .2 }), 90); D.frustumCulled = false; D.count = 0; w.add(D); return w; }
+function talPlask(x, z, n = 14, y = TAL_VAND, op = 2.6) { for (let i = 0; i < n && tal.dr.length < 90; i++) { const a = Math.random() * 6.283, v = .3 + Math.random() * .9; tal.dr.push({ x: x + Math.cos(a) * .15, y, z: z + Math.sin(a) * .15, a: Math.cos(a) * v, b: op * (.5 + Math.random() * .6), c: Math.sin(a) * v, r: .025 + Math.random() * .035 }); } }
+// ---- the animals to count. Each has a button of its own over it, so that they are tapped, counted and found by a screen reader as before ----
+const TAL_DYR = { and: ['dyr-aelling.glb', .7, -.12], froe: ['tal-froe.glb', .62, .05], fisk: ['hav-klovnfisk.glb', .5, -.02], fisk2: ['hav-blaafisk.glb', .5, -.02] };
+const talSmal = () => camera.aspect <= 1.05;
+// (up to five in a line, then a line more behind... in front: five and some more, as on two hands. With two flocks: three abreast)
+function talSted(i, n, hold) { const smal = talSmal(), m = smal ? talMid() : 0; if (hold !== undefined) { const c = Math.min(3, n), r = Math.floor(i / 3), k = r === Math.floor((n - 1) / 3) ? n - r * 3 : 3, dx = smal ? .78 : .92; return [m + (smal ? (hold ? 1.36 : -1.36) : hold ? 1.1 : -2.4) + (i % 3 - (k - 1) / 2) * dx, 2.7 + r * (smal ? 2.1 : 1.9)]; }
+  const r = Math.floor(i / 5), k = n > 5 ? 5 : n, dx = smal ? 1.05 : 1.12; return [m + (smal ? 0 : n > 3 ? -1.45 : -2) + (i % 5 - (k - 1) / 2) * dx * (r ? .86 : 1), 2.6 + r * (smal ? 2.3 : 2)]; }
+function talDyrNy(art, i, n, hold, sen = 0) { const [url, h, dy] = TAL_DYR[art], g = new THREE.Group(), k = new THREE.Group(), [x, z] = talSted(i, n, hold), fisk = art[1] === 'i'; g.add(k); g.visible = false; propInto(k, url, h, 0, []);
+  if (art === 'froe') { const p = new THREE.Mesh(tal.pudeG, tal.pudeM); p.scale.setScalar(.36); p.rotation.y = .6 + i; p.receiveShadow = true; g.add(p); } tal.world.add(g);
+  const d = { art, g, k, h, dy, x, z, fisk, fra: fisk ? 0 : (x < (talSmal() ? talMid() : -1) ? -1 : 1), t: -(sen + i * .13), f: 'ind', w: Math.random() * 6, y: 0, nik: 0, btn: null }; tal.dyr.push(d); return d; }
+function talDyrVaek(d) { const i = tal.dyr.indexOf(d); if (i >= 0) tal.dyr.splice(i, 1); levFri(d.g); d.g.removeFromParent(); d.btn?.remove(); }
+function talTomt() { for (const d of tal.dyr.slice()) talDyrVaek(d); tal.vand.innerHTML = ''; }
+function talDyrUd() { for (const d of tal.dyr) { d.f = 'ud'; d.t = -Math.random() * .25; } tal.vand.innerHTML = ''; }
+function talDyrTick(d, dt) { d.t += dt; d.w += dt; const L = levOf(d.k), ner = d.fisk ? -.75 : 0; if (L) { L.ro = true; L.loft = .5; } let x = d.x, y = 0, r = 0, hvad = 'staa', z = 0;
+  if (d.f === 'ind') { d.g.visible = d.t > 0; if (d.t <= 0) return; const k = Math.min(1, d.t / (d.fisk ? .55 : 1.15)), e = 1 - (1 - k) ** 3; if (d.fisk) y = ner * (1 - ovrUp(k)); else { x += d.fra * 5.2 * (1 - e); r = -d.fra * 1.3 * (1 - ovrSoft((k - .55) / .45)); } if (d.fisk && !d.pl) { d.pl = true; talPlask(d.x, d.z, 7, TAL_VAND, 1.7); } if (k >= 1) { d.f = 'er'; d.t = 0; } }
+  else if (d.f === 'er') { if (d.nik > 0) { d.nik -= dt; hvad = 'hils'; y = d.art === 'froe' ? 0 : .1 * Math.sin(Math.min(1, d.nik / .8) * Math.PI); if (d.fisk) z = Math.sin(d.nik * 16) * .2; } }
+  // (glad: the ducklings hop, the frogs leap on their pads, the fish jump right out of the water - one after the other)
+  else if (d.f === 'glad') { if (d.t > 0) { const P = d.fisk ? .8 : .72, u = d.t % (P + .35) / P, hop = u < 1 ? 4 * u * (1 - u) : 0; if (d.fisk) { y = hop * .85 - (u >= 1 ? .1 : 0); z = u < 1 ? (u - .5) * 1.1 : 0; const n = Math.floor(d.t / (P + .35)); if (u >= 1 && d.n !== n) { d.n = n; talPlask(d.x, d.z, 6, TAL_VAND, 1.8); } } else { y = hop * (d.art === 'froe' ? .42 : .26); if (!levSpring(d.k, Math.min(1, u))) hvad = 'glad'; else hvad = ''; } } }
+  else { if (d.t < 0) hvad = 'staa'; else { const k = d.t / (d.fisk ? .5 : 1.3); if (k >= 1) { talDyrVaek(d); return; } if (d.fisk) y = ner * k * k; else { const til = d.x < (talSmal() ? talMid() : -1) ? -1 : 1; x += til * 6 * k * k; r = til * 1.4 * ovrSoft(k * 4); } } }
+  if (hvad) levVil(d.k, hvad); const vip = .018 * Math.sin(d.w * 1.7);
+  d.g.position.set(x, TAL_VAND, d.z); d.k.position.y = d.dy + y + (d.art === 'froe' ? .02 : vip); d.g.rotation.y = r; d.k.rotation.z = z + (d.art === 'froe' ? 0 : vip * 1.6); if (d.fisk) d.k.rotation.y = .16 * Math.sin(d.w * 1.3); }
+// (the buttons follow the animals on the screen)
+const talV = new THREE.Vector3();
+function talKnapper() { const b = tal.vand; if (!b.childElementCount) return; const W = b.clientWidth, H = b.clientHeight; camera.updateMatrixWorld(); const px = (x, y, z) => { talV.set(x, y, z).project(camera); return [(talV.x + 1) / 2 * W, (1 - talV.y) / 2 * H]; };
+  const kasse = d => { const o = d.f === 'ind' ? 0 : 1, a = px(d.x, TAL_VAND + d.dy, d.z), c = px(d.x, TAL_VAND + d.dy + d.h, d.z), h = (a[1] - c[1]) * o; return [a[0] - h * .62, c[1] - h * .08, a[0] + h * .62, a[1] + h * .22]; };
+  const saet = (e, k) => { const s = `${k[0].toFixed(1)} ${k[1].toFixed(1)} ${k[2].toFixed(1)}`; if (e.dataset.k === s) return; e.dataset.k = s; Object.assign(e.style, { left: k[0] + 'px', top: k[1] + 'px', width: k[2] - k[0] + 'px', height: k[3] - k[1] + 'px' }); };
+  for (const d of tal.dyr) if (d.btn && !d.btn.dyr) saet(d.btn, kasse(d)); for (const g of b.querySelectorAll('.tal-group')) { const l = g.dyr.map(kasse); saet(g, [Math.min(...l.map(k => k[0])) - 12, Math.min(...l.map(k => k[1])) - 12, Math.max(...l.map(k => k[2])) + 12, Math.max(...l.map(k => k[3])) + 12]); } }
+function talMaerke(b, n) { b.classList.toggle('on', n > 0); b.innerHTML = n ? `<b>${n}</b>` : ''; if (n && b.et) { b.et.nik = .8; if (b.et.art === 'and') sfx('pip2'); } }
 // (one hop to a stone - or one big jump, to where the next task starts)
-function talHop(to, big) { return new Promise(res => { const from = holder.position.x, dist = Math.abs(to - tal.at); tal.face = to === tal.at ? 0 : to > tal.at ? Math.PI / 2 : -Math.PI / 2;
-  tal.h = { from, to: talX(to), i: to, t: 0, len: big ? .55 + dist * .03 : .42, up: big ? .4 + dist * .04 : .3, res }; }); }
-function talSay() { tal.idle = 0; if (tal.phase === 'count') { kidSay(T('Kan du tælle dem? Tryk på hver enkelt.', 'Can you count them? Tap each one.'), ['tal-tael']); return; }
+function talHop(to, big, len) { return new Promise(res => { const from = holder.position.x, dist = Math.abs(to - tal.at); tal.face = to === tal.at ? 0 : to > tal.at ? Math.PI / 2 : -Math.PI / 2;
+  tal.h = { from, to: talX(to), i: to, t: 0, len: len || (big ? .55 + dist * .03 : .42), up: big ? .4 + dist * .04 : .3, res }; }); }
+function talSay() { tal.idle = 0; if (tal.phase === 'count') { if (tal.forklaret > 1 && !tal.igen) kidSay(T('Kan du tælle?', 'Can you count?'), ['tal-tael-kort']); /* (how it is done, only the first two times - or when nothing is tapped) */ else { tal.forklaret = (tal.forklaret || 0) + 1; kidSay(T('Kan du tælle dem? Tryk på hver enkelt.', 'Can you count them? Tap each one.'), ['tal-tael']); } return; }
   if (tal.phase !== 'ask') return; const k = tal.kind;
   if (k === 'efter') kidSay(T(`Hvilket tal kommer efter ${talWord(tal.a)}?`, `Which number comes after ${talWord(tal.a)}?`), ['tal-efter', 'tal-' + tal.a]);
   else if (k === 'foer') kidSay(T(`Hvilket tal kommer før ${talWord(tal.a)}?`, `Which number comes before ${talWord(tal.a)}?`), ['tal-foer', 'tal-' + tal.a]);
   else if (k === 'flest') kidSay(T('Hvor er der flest?', 'Where are there the most?'), ['tal-flest']);
   else if (k === 'mere') kidSay(T('Nu kommer der én til. Hvor mange er der nu?', 'Here comes one more. How many are there now?'), ['tal-en-til']);
   else kidSay(T('Hvor mange er der?', 'How many are there?'), ['tal-hvor-mange']); }
-function talBall() { const b = document.createElement('button'); b.className = 'tal-t'; b.style.setProperty('--c', tal.col); b.setAttribute('aria-label', T('Tæl', 'Count')); b.onclick = () => talCount(b); return b; }
+function talBall(i, n, sen) { const d = talDyrNy(tal.art, i, n, undefined, sen), b = document.createElement('button'); b.className = 'tal-t'; b.setAttribute('aria-label', T('Tæl', 'Count')); b.et = d; d.btn = b; b.onclick = () => talCount(b); return b; }
 function talCard(txt, cls) { const c = document.createElement('div'); c.className = 'tal-card' + (cls ? ' ' + cls : ''); c.textContent = txt; return c; }
 function talDie(n) { const d = document.createElement('div'); d.className = 'tal-die'; d.setAttribute('aria-label', String(n)); for (let c = 0; c < 9; c++) { const i = document.createElement('i'); if (!TAL_DIE[n].includes(c)) i.style.visibility = 'hidden'; d.append(i); } return d; }
 // (the answers: the right one and its neighbours on the number line, in their order - small to big, as on the stones)
@@ -12930,7 +13027,7 @@ function talOptions(pips) { const w = tal.want, lo = tal.kind === 'tael' ? 1 : 0
 async function talAsk() { if (!game.on || game.mode !== 'tal') return; const t = tal.token, cfg = tal.cfg = talCfg();
   Object.assign(tal, { tries: 0, idle: 0, busy: true, counted: 0, phase: '', die: false }); tal.kind = cfg.kinds ? cfg.kinds[tal.k++ % cfg.kinds.length] : cfg.kind;
   const rnd = (a, b) => { let x = a; for (let g = 0; g < 9; g++) { x = a + Math.floor(Math.random() * (b - a + 1)); if (x !== tal.last) break; } tal.last = x; return x; };
-  tal.col = NAVN_COLS[Math.floor(Math.random() * NAVN_COLS.length)]; tal.things.innerHTML = ''; tal.opts.innerHTML = ''; let start = 0;
+  tal.art = ovrPick('tal-dyr', Object.keys(TAL_DYR)); tal.things.innerHTML = ''; tal.opts.innerHTML = ''; talTomt(); let start = 0;
   if (tal.kind === 'tael') tal.n = tal.want = rnd(1, cfg.max);
   else if (tal.kind === 'hvor') { tal.die = !!cfg.die && Math.random() < .4; tal.n = tal.want = tal.die ? rnd(1, 6) : rnd(cfg.min, cfg.max); }
   else if (tal.kind === 'mere') { tal.n = rnd(1, 7); tal.want = tal.n + 1; }
@@ -12939,25 +13036,28 @@ async function talAsk() { if (!game.on || game.mode !== 'tal') return; const t =
   else { do { tal.a = 1 + Math.floor(Math.random() * 6); tal.b = 1 + Math.floor(Math.random() * 6); } while (Math.abs(tal.a - tal.b) < (adapt.step ? 1 : 2)); tal.want = tal.a > tal.b ? 0 : 1; }
   // (the figure to where the task starts: one big jump - to its number for before and after, else back to 0)
   if (tal.at !== start) { await talHop(start, true); if (t !== tal.token) return; tal.face = 0; await talWait(250); if (t !== tal.token) return; }
+  // (held upright the picture is still on its way back to stone 0: the animals are put where it stops)
+  if (talSmal()) { await talWait(650); if (t !== tal.token) return; }
   if (tal.kind === 'efter' || tal.kind === 'foer') { const c1 = talCard(tal.a), c2 = talCard('?', 'q'); tal.things.append(...(tal.kind === 'efter' ? [c1, c2] : [c2, c1])); }
-  else if (tal.kind === 'flest') [tal.a, tal.b].forEach((n, i) => { const g = document.createElement('button'); g.className = 'tal-group'; g.setAttribute('aria-label', String(n));
-    for (let k = 0; k < n; k++) { const sp = document.createElement('span'); sp.className = 'tal-t'; sp.style.setProperty('--c', tal.col); g.append(sp); } g.onclick = () => talGroup(i, g); tal.things.append(g); });
+  else if (tal.kind === 'flest') [tal.a, tal.b].forEach((n, i) => { const g = document.createElement('button'); g.className = 'tal-group'; g.setAttribute('aria-label', String(n)); g.dyr = []; for (let k = 0; k < n; k++) g.dyr.push(talDyrNy(tal.art, k, n, i)); g.onclick = () => talGroup(i, g); tal.vand.append(g); });
   else if (tal.die) tal.things.append(talDie(tal.n));
   else if (!tal.n) tal.things.append(talCard('', 'tom'));
-  else for (let i = 0; i < tal.n; i++) tal.things.append(talBall());
-  // (one more: the things first, a moment to look at them, then a new one pops in)
-  if (tal.kind === 'mere') { await talWait(1500); if (t !== tal.token) return; const b = talBall(); b.classList.add('new'); tal.things.append(b); tal.n++; sfx('boing'); await talWait(500); if (t !== tal.token) return; }
+  else for (let i = 0; i < tal.n; i++) tal.vand.append(talBall(i, tal.kind === 'mere' ? tal.n + 1 : tal.n));
+  // (nobody is asked anything before they are all there)
+  if (tal.dyr.length) { await talWait(700 + (tal.art[1] === 'i' ? 0 : 500) + tal.dyr.length * 130); if (t !== tal.token) return; }
+  // (one more: the things first, a moment to look at them, then a new one comes)
+  if (tal.kind === 'mere') { await talWait(1300); if (t !== tal.token) return; tal.vand.append(talBall(tal.n, tal.n + 1, -tal.n * .13)); tal.n++; sfx('boing'); await talWait(900); if (t !== tal.token) return; }
   tal.phase = tal.kind === 'tael' ? 'count' : 'ask'; if (tal.phase === 'ask' && tal.kind !== 'flest') talOptions(false);
   tal.busy = false; talSay(); }
 // (a thing tapped: it gets its number, and the figure says it - counting along. In Let, all counted: the question)
 function talCount(b) { if (tal.busy || b.classList.contains('on') || !['count', 'ask'].includes(tal.phase)) return; soundOut()?.resume(); tal.idle = 0;
-  tal.counted++; b.classList.add('on'); b.textContent = tal.counted; kidSay(talWord(tal.counted), ['tal-' + tal.counted]);
+  tal.counted++; talMaerke(b, tal.counted); kidSay(talWord(tal.counted), ['tal-' + tal.counted]);
   if (tal.phase === 'count' && tal.counted >= tal.n) { tal.busy = true; const t = tal.token; setTimeout(() => { if (t !== tal.token) return; tal.phase = 'ask'; talOptions(true); tal.busy = false; talSay(); }, 1100); } }
 // (the help: the things counted together, one by one, and the right answer glowing)
 async function talHelp() { const t = tal.token, right = tal.opts.querySelector(`[data-n="${tal.want}"]`); tal.busy = true;
-  const balls = [...tal.things.querySelectorAll('.tal-t')];
-  if (balls.length && ['tael', 'hvor', 'mere'].includes(tal.kind)) { balls.forEach(b => { b.classList.remove('on'); b.textContent = ''; }); tal.counted = 0;
-    for (const b of balls) { if (t !== tal.token) return; tal.counted++; b.classList.add('on'); b.textContent = tal.counted; await kidSayWait(talWord(tal.counted), ['tal-' + tal.counted]); } }
+  const balls = [...tal.vand.querySelectorAll('.tal-t')];
+  if (balls.length && ['tael', 'hvor', 'mere'].includes(tal.kind)) { balls.forEach(b => talMaerke(b, 0)); tal.counted = 0;
+    for (const b of balls) { if (t !== tal.token) return; tal.counted++; talMaerke(b, tal.counted); await kidSayWait(talWord(tal.counted), ['tal-' + tal.counted]); } }
   if (t !== tal.token) return; right?.classList.add('help'); tal.busy = false; talSay(); }
 function talPick(x, b) { if (tal.busy || tal.phase !== 'ask' || !game.on) return; soundOut()?.resume(); tal.idle = 0; const t = tal.token;
   if (x === tal.want) { talRight(b, true); return; }
@@ -12971,32 +13071,79 @@ function talPick(x, b) { if (tal.busy || tal.phase !== 'ask' || !game.on) return
 function talGroup(i, g) { if (tal.busy || tal.phase !== 'ask' || !game.on) return; soundOut()?.resume(); tal.idle = 0;
   if (i === tal.want) { talRight(g, true); return; }
   tal.tries++; g.classList.remove('no'); void g.offsetWidth; g.classList.add('no');
-  if (tal.tries >= 2) { tal.busy = true; const t = tal.token; setTimeout(() => { if (t === tal.token) talRight(tal.things.querySelectorAll('.tal-group')[tal.want], false); }, 700); return; }
+  if (tal.tries >= 2) { tal.busy = true; const t = tal.token; setTimeout(() => { if (t === tal.token) talRight(tal.vand.querySelectorAll('.tal-group')[tal.want], false); }, 700); return; }
   kidSay(T('Prøv igen.', 'Try again.'), ['proev-igen-kort']); }
+// (five small marks: how far it is to the trip on the turtle)
+function talProg() { tal.prog.innerHTML = Array.from({ length: TAL_RUNDE }, (_, i) => `<i class="${i < tal.done ? 'on' : ''}"></i>`).join(''); }
 // (found: the figure hops along the stones as many as the answer, saying each number it lands on - then a cheer)
 async function talRight(b, star) { tal.busy = true; tal.phase = 'hop'; const t = tal.token, kind = tal.kind;
-  b?.classList.add('yes'); tal.opts.querySelectorAll('.tog-l').forEach(x => { if (x !== b) x.classList.add('gone'); }); tal.things.querySelectorAll('.tal-group').forEach(x => { if (x !== b) x.classList.add('gone'); });
+  b?.classList.add('yes'); tal.opts.querySelectorAll('.tog-l').forEach(x => { if (x !== b) x.classList.add('gone'); }); tal.vand.querySelectorAll('.tal-group').forEach(x => { if (x !== b) x.classList.add('gone'); });
   const q = tal.things.querySelector('.tal-card.q'); if (q) { q.textContent = tal.want; q.className = 'tal-card yes'; }
   if (star) { learnLog('tal', kind, !tal.tries); addStars(1); sfx('ding'); sfx('ding', .14); if (!tal.tries) adaptRight(TAL_STEPS[learnLvl()].length - 1); } else adaptMiss();
   const to = kind === 'flest' ? Math.max(tal.a, tal.b) : tal.want;
-  await talWait(400); if (t !== tal.token) return;
+  tal.done++; talProg(); await talWait(400); if (t !== tal.token) return;
   if (to === tal.at) await kidSayWait(T('Nul. Der er ingen.', 'Zero. There are none.'), ['tal-ingen']);
   while (tal.at !== to) { const nx = tal.at + Math.sign(to - tal.at); await talHop(nx); if (t !== tal.token) return; sfx('boing'); await kidSayWait(talWord(nx), ['tal-' + nx]); if (t !== tal.token) return; }
+  // (there: the figure cheers, and the animals with it)
   tal.face = 0; if (glbActions[GAME.cheer]) runAnim(GAME.cheer); tal.wave = 2.4; if (star) momentSoon(800); if (star) try { confettiBurst(24); } catch (e) {}
-  await talWait(1800); if (t !== tal.token) return; talAsk(); }
-function talStart() { adaptReset(); freeCamSoon(); bgNear.hidden = true; tal.el.hidden = false; const t = ++tal.token; showVoiceBtns();
-  Object.assign(tal, { at: 0, h: null, face: 0, busy: true, phase: '', k: 0, last: -1, wave: 0 }); tal.things.innerHTML = ''; tal.opts.innerHTML = ''; holder.position.y = 0; scene.add(talWorldBuild());
+  { const l = b?.dyr || tal.dyr; l.forEach((d, i) => { if (d.f === 'er') { d.f = 'glad'; d.t = -i * .09; } }); if (l.length) sfx(tal.art[1] === 'i' ? 'plask' : 'pip2'); }
+  await talWait(2100); if (t !== tal.token) return; talDyrUd(); tal.opts.innerHTML = ''; tal.things.innerHTML = '';
+  // (a surprise after every other task, never in the middle of one; after the fifth the trip home)
+  if (tal.done >= TAL_RUNDE) { await talSkift('faerge'); if (t !== tal.token) return; tal.done = 0; talProg(); }
+  else if (tal.done % 2 === 0) { const l = TAL_OVR.filter(o => !(o === 'skild' && (tal.at < 1 || tal.at > 9))); await talSkift(window.__talOvr || ovrPick('tal', l)); if (t !== tal.token) return; }
+  else { await talWait(500); if (t !== tal.token) return; }
+  talAsk(); }
+// ---- the surprises, one at a time: a stone that is a turtle, a fish over the figure's head, the monkey who can hop too, a frog on the
+// figure's head, and mother duck with all her ducklings. Nothing is lost and nobody is frightened; a tap hurries them along ----
+const TAL_OVR = ['skild', 'fisk', 'abe', 'froe', 'andemor'];
+const TAL_LINE = { skild: ['Hov! Stenen er jo en skildpadde!', 'Hey! That stone is a turtle!'], fisk: ['Plask! Sikke en fisk!', 'Splash! What a fish!'], abe: ['Se! Aben kan også hoppe.', 'Look! The monkey can hop too.'], froe: ['Hov! Der sidder en frø på dit hoved!', 'Hey! There is a frog on your head!'], andemor: ['Se! Der kommer andemor med sine ællinger.', 'Look! Here comes mother duck with her ducklings.'], faerge: ['Hop på skildpadden! Nu sejler vi hjem.', 'Hop on the turtle! We are sailing home.'] };
+const talSig = k => { const O = tal.ovr, go = () => { if (tal.ovr !== O || !game.on) return; if (kidTalking()) { setTimeout(go, 120); return; } kidSay(T(...TAL_LINE[k]), ['tal-ovr-' + k]); }; go(); };
+function talGaest(url, h, turn = 0, by = 'h') { const g = new THREE.Group(), k = new THREE.Group(); g.add(k); g.userData.k = k; g.visible = false; propInto(k, url, h, turn, [], by); tal.world.add(g); tal.ovr.l.push(g); const L = levOf(k); if (L) L.ro = true; return g; }
+function talSkift(k) { return new Promise(res => { const O = tal.ovr = { k, t: 0, n: 0, l: [], res, hurtig: false }; const s = talX(tal.at);
+  if (k === 'skild') O.g = talGaest('hav-skildpadde.glb', 1.75, 0, 'w'); else if (k === 'fisk') O.g = talGaest('hav-blaafisk.glb', .62); else if (k === 'abe') { O.g = talGaest('oe-abe.glb', .8); O.fra = tal.at < 6 ? 10 : 0; O.til = tal.at + (tal.at < 6 ? 1 : -1); } else if (k === 'froe') O.g = talGaest('tal-froe.glb', .52);
+  else if (k === 'andemor') O.l5 = [1, .42, .42, .42, .42, .42].map(h => talGaest('dyr-aelling.glb', h)); else { O.g = talGaest('hav-skildpadde.glb', 2.7, 0, 'w'); O.l5 = [0, 1, 2, 3].map(() => talGaest('dyr-aelling.glb', .5)); O.lok = tal.at; } O.x = s; }); }
+function talOvrSlut() { const O = tal.ovr; if (!O) return; for (const g of O.l) { levFri(g); g.removeFromParent(); } for (const s of tal.st || []) s.position.y = 0; tal.ovr = null; tal.loeft = 0; O.res(); }
+const talHoved = new THREE.Vector3();
+function talOvrTick(dt) { const O = tal.ovr; if (!O) return; O.t += dt * (O.hurtig ? 3 : 1); const t = O.t, g = O.g, kom = n => O.n < n && (O.n = n, true), til = (a, b, k) => a + (b - a) * k;
+  if (O.k === 'skild') { const op = ovrUp((t - .5) / .8) * (1 - ovrSoft((t - 4) / .8)), s = tal.st[tal.at]; if (t < .5) tal.loeft = .025 * Math.sin(t * 40); else tal.loeft = .5 * op; s.position.y = tal.loeft; if (kom(1)) sfx('rap'); g.visible = true; g.position.set(O.x, -1.35 + .95 * op, .12); g.rotation.set(-.12 * op, .14 * Math.sin(t * 2.2) * op, 0); if (t > .5 && kom(2)) { talPlask(O.x, .7, 18); sfx('plask'); } if (t > 1.1 && kom(3)) talSig('skild'); if (t > 5) talOvrSlut(); }
+  else if (O.k === 'fisk') { const u = (t - .7) / 1.25; g.visible = t > .35 && u < 1; if (t > .3 && kom(1)) { sfx('swish'); talPlask(O.x, -1.3, 10); } if (u < 0) g.position.set(O.x + .2, -.9 + .6 * ovrSoft((t - .35) / .35), -1.3); else { g.position.set(O.x + .2 * (1 - u), -.3 + 4 * 2.35 * u * (1 - u), til(-1.3, 1.5, u)); g.rotation.set(1.1 * (u - .5) * 1.6, 0, .25 * Math.sin(t * 20)); } if (u > .35 && kom(2)) talPlask(O.x, .1, 26, 2.1, .6); if (u >= 1 && kom(3)) { talPlask(O.x, 1.5, 26, TAL_VAND, 3.4); sfx('plask'); if (glbActions[GAME.cheer]) { runAnim(GAME.cheer); tal.wave = 1.8; } talSig('fisk'); } if (t > 4.4) talOvrSlut(); }
+  else if (O.k === 'abe') { const N = Math.abs(O.til - O.fra), P = .34, d = Math.sign(O.til - O.fra), ind = N * P, hop = (a, b, u) => { const k = Math.min(.999, u); g.position.set(til(talX(a), talX(b), k), 4 * .34 * k * (1 - k), .02); levSpring(g.userData.k, k); }; g.visible = true; const ud = t - ind - 3;
+    if (t < ind) { const i = Math.floor(t / P); hop(O.fra + d * i, O.fra + d * (i + 1), t / P - i); g.rotation.y = d * 1.35; if (O.i !== i) { O.i = i; sfx('boing'); } } else if (ud < 0) { g.position.set(talX(O.til), 0, .02); g.rotation.y += (0 - g.rotation.y) * Math.min(1, dt * 9); levVil(g.userData.k, t - ind < 1.6 ? 'hils' : 'glad'); if (kom(5)) talSig('abe'); } else if (ud < ind) { const i = Math.floor(ud / P); hop(O.til - d * i, O.til - d * (i + 1), ud / P - i); g.rotation.y = -d * 1.35; } else talOvrSlut(); }
+  else if (O.k === 'froe') { const b = bone('HeadTop_End') || bone('Head'); b.getWorldPosition(talHoved); const hy = talHoved.y - .02; g.visible = true; const a = [O.x - 1.7, TAL_VAND, 1.3], u = (t - .3) / .75, v = (t - 4.1) / .8; if (kom(1)) { talPlask(a[0], a[2], 8); } if (u < 1) { const k = Math.max(0, u); g.position.set(til(a[0], talHoved.x, k), til(a[1], hy, k) + 4 * .75 * k * (1 - k), til(a[2], talHoved.z, k)); g.rotation.y = .9 * (1 - k); levSpring(g.userData.k, k); if (u > 0 && kom(2)) sfx('boing'); } else if (v < 0) { g.position.set(talHoved.x, hy, talHoved.z); g.rotation.y = 0; levVil(g.userData.k, t < 3 ? 'hils' : 'glad'); const L = levOf(g.userData.k); if (L) L.loft = .4; if (kom(3)) { sfx('bonk'); setTimeout(() => talSig('froe'), 350); } } else if (v < 1) { g.position.set(til(talHoved.x, O.x + 1.5, v), til(hy, TAL_VAND - .5, v) + 4 * .6 * v * (1 - v), til(talHoved.z, 1.5, v)); g.rotation.y = .9; levSpring(g.userData.k, v); if (kom(4)) sfx('boing'); } else { g.visible = false; if (kom(5)) { talPlask(O.x + 1.5, 1.5, 18); sfx('plask'); } if (t > 5.4) talOvrSlut(); } }
+  else if (O.k === 'andemor') { const m = talSmal() ? talMid() : 0, B = talSmal() ? 4 : 6.8; if (kom(1)) sfx('pip2'); if (t > .6 && kom(2)) talSig('andemor'); O.l5.forEach((d, i) => { const s = t * 2.1 - (i ? .75 + i * .52 : 0), x = m - B + s; d.visible = x > m - B && x < m + B; d.position.set(x, TAL_VAND - (i ? .07 : .17) + .02 * Math.sin(t * 5 + i), 1.75 + .16 * Math.sin(x * 1.2)); d.rotation.y = 1.25 - .5 * (i === 0 && Math.abs(x - O.x) < 1.2 ? 1 : 0); levVil(d.userData.k, i === 5 ? 'loeb' : 'gaa', i ? 1.3 : .8); }); if (t > 3 && kom(3)) sfx('pip2'); if (t * 2.1 - 3.4 > 2 * B) talOvrSlut(); }
+  else talFaerge(O, dt, t); }
+// (the trip after five tasks: quickly out over the last stones, on to the turtle, and home over the water with the ducklings behind)
+function talFaerge(O, dt, t) { const g = O.g, B = talX(10) - .9, A = talX(0) + .9, z = 1.6; if (O.n === 0) { if (!tal.h) { if (tal.at < 10) { const n = tal.at + 1; talHop(n, false, O.hurtig ? .12 : .27).then(() => { slTone(n - O.lok - 1); }); } else { O.n = 1; O.t = 0; sfx('swish'); talSig('faerge'); tal.face = -.4; } } return; }
+  if (t < 0) return; const P = 6.2, s0 = 2.3, s = (t - s0) / P, x = s < 0 ? B : til2(B, A, ovrSoft(s) * .35 + Math.min(1, s) * .65), vug = .03 * Math.sin(t * 2.6); g.visible = true; const dyk = t < s0 ? 1 - ovrSoft(t / 1.1) : ovrSoft((t - s0 - P - 1) / .8);
+  g.position.set(x + (t < 1.1 ? 1.6 * (1 - ovrSoft(t / 1.1)) : 0), TAL_VAND - .52 - .8 * dyk + vug, z); const vend = ovrSoft((t - .9) / .8) * (1 - ovrSoft((s - .94) / .12)); g.rotation.set(0, -.25 - 1.05 * vend, vug); const ryg = g.position.y + .74, rx = g.position.x, u = (t - 1.45) / .6, v = (t - s0 - P - .05) / .6;
+  if (t > .2 && kom2(O, 2)) talPlask(B + .5, z, 16); if (u > 0 && kom2(O, 3)) sfx('boing');
+  if (u >= 0 && v < 1) { const paa = u < 1 ? ovrSoft(u) : v > 0 ? 1 - ovrSoft(v) : 1, bue = u < 1 ? 4 * .55 * u * (1 - u) : v > 0 ? 4 * .55 * v * (1 - v) : 0, sx = v > 0 ? talX(0) : talX(10); tal.sejl = { x: til2(sx, rx, paa), y: ryg * paa + bue, z: z * paa }; tal.face = u < 1 ? -.4 : v > 0 ? -1.2 : -.35 + .2 * Math.sin(t * 1.3); if (u >= 1 && kom2(O, 4)) { runAnim(glbActions.vink ? 'vink' : GAME.cheer); tal.wave = 0; sfx('ding'); try { confettiBurst(30); } catch (e) {} } if (s > .45 && kom2(O, 5)) { if (glbActions[GAME.cheer]) runAnim(GAME.cheer); sfx('cheer'); } if (v > 0 && kom2(O, 6)) { sfx('boing'); runAnim('staa'); } }
+  else if (v >= 1 && kom2(O, 7)) { tal.sejl = null; holder.position.set(talX(0), 0, 0); tal.at = 0; tal.face = 0; sfx('ding'); runAnim('vink'); tal.wave = 1.6; } else if (u < 0) tal.sejl = null;
+  O.l5.forEach((d, i) => { const e = x + 1.75 + i * .55 + (s < 0 ? 3 * (1 - ovrSoft(t / 2)) : 0) + Math.max(0, t - s0 - P - .8) * 0; d.visible = t > .4; d.position.set(e, TAL_VAND - .08 + .02 * Math.sin(t * 5 + i), z + .1 + .13 * Math.sin(t * 2 + i * 1.4)); d.rotation.y = -1.2; levVil(d.userData.k, s > .45 && s < .75 ? 'glad' : 'gaa', 1.2); });
+  if (s > 0 && s < 1 && (O.pl = (O.pl || 0) - dt) < 0) { O.pl = .5; talPlask(x + .9, z, 4, TAL_VAND, 1.1); } if (t > s0 + P + 2.2) talOvrSlut(); }
+const til2 = (a, b, k) => a + (b - a) * k, kom2 = (O, n) => O.n < n && (O.n = n, true);
+function talStart() { adaptReset(); freeCamSoon(); tal.el.hidden = tal.vand.hidden = false; const t = ++tal.token; showVoiceBtns();
+  Object.assign(tal, { at: 0, h: null, face: 0, busy: true, phase: '', k: 0, last: -1, wave: 0, done: 0, ovr: null, sejl: null, loeft: 0 }); tal.dyr.length = 0; tal.vand.innerHTML = tal.things.innerHTML = tal.opts.innerHTML = ''; talProg(); holder.position.y = holder.position.z = 0;
+  tal.gem = { near: camera.near, far: camera.far }; camera.near = .4; camera.far = 160; camera.updateProjectionMatrix(); scene.fog = new THREE.Fog(0xD3ECF9, 34, 100); floor.visible = false; disc.visible = false; for (const el of [bgNear, bgFar, bgNear2]) el.hidden = true; stage.classList.add('street');
+  ilShadow(true); Object.assign(key.shadow.camera, { left: -7.5, right: 7.5, top: 7, bottom: -6.5, far: 26 }); key.shadow.normalBias = .03; key.shadow.camera.updateProjectionMatrix(); key.position.set(-3.6, 11, 7.5); key.target.position.set(0, 0, .6); key.target.updateMatrixWorld();
+  scene.add(talWorldBuild()); for (const d of Object.values(TAL_DYR)) if (LEV[d[0]]) levLoad(d[0]).catch(() => {}); else readProp(d[0]).catch(() => {});
   for (const id of ['staa', GAME.cheer]) loadMove(id); loadMove('vink').then(() => { if (t === tal.token && game.on && game.mode === 'tal') { runAnim('vink'); tal.wave = 1.8; } });
-  setTimeout(() => { if (t === tal.token && game.on) talAsk(); }, 900); }
-function talStop() { if (tal.el.hidden) return; bgNear.hidden = bgNow === 'bg-sol'; bgShown = ''; tal.token++; tal.el.hidden = true; tal.phase = ''; tal.h = null; tal.face = 0; kidHush(); if (tal.world) scene.remove(tal.world); holder.position.y = 0; }
+  setTimeout(() => { if (t === tal.token && game.on) talAsk(); }, 1200); }
+function talStop() { if (tal.el.hidden) return; bgNear.hidden = bgNow === 'bg-sol'; bgShown = ''; tal.token++; tal.el.hidden = tal.vand.hidden = true; tal.phase = ''; tal.h = null; tal.face = 0; kidHush(); talOvrSlut(); talTomt(); tal.dr.length = 0; tal.sejl = null; if (tal.world) scene.remove(tal.world);
+  if (tal.gem) { Object.assign(camera, tal.gem); camera.updateProjectionMatrix(); tal.gem = null; } scene.fog = null; key.shadow.normalBias = 0; ilShadow(false); stage.classList.remove('street'); floor.visible = true; holder.position.set(0, 0, 0); setBg(bgNow); }
 // (a phone is too narrow for all eleven stones: the picture shows the stones ahead of the figure and goes along with it, so
 // it is never off the screen - 23-12-2026. On a tablet they all fit, and the picture stands still as before)
 function talMid() { const half = 6.1 * camera.aspect, room = Math.max(0, 4.6 - half); return Math.max(-room, Math.min(room, holder.position.x + half - .75)); }
 function talTick(dt) { dt = Math.min(dt, .05); if (camera.aspect <= 1.05 && game.freeCam) { const d = (talMid() - tal.mid) * Math.min(1, dt * 4); tal.mid += d; camera.position.x += d; controls.target.x += d; } if (tal.wave > 0 && (tal.wave -= dt) <= 0 && glbActions.staa) runAnim('staa');
   const h = tal.h; if (h) { h.t += dt / h.len; const u = Math.min(1, h.t), e = u < .5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u); holder.position.x = h.from + (h.to - h.from) * e; holder.position.y = Math.sin(u * Math.PI) * h.up;
     if (u >= 1) { holder.position.y = 0; tal.at = h.i; tal.h = null; h.res(); } }
+  talOvrTick(dt); if (tal.sejl) holder.position.set(tal.sejl.x, tal.sejl.y, tal.sejl.z); else if (!tal.h) holder.position.set(holder.position.x, tal.loeft || 0, 0);
+  for (const d of tal.dyr.slice()) talDyrTick(d, dt); talKnapper(); tal.ur = (tal.ur || 0) + dt; if (tal.vandT) { tal.vandT.offset.y = tal.ur * .02 % 1; tal.faldT.offset.y = tal.ur * .42 % 1; tal.skum.forEach((k, i) => { k.position.y = TAL_VAND + .035 * Math.sin(tal.ur * 3 + i * 1.9); }); }
+  { const D = tal.dr, m = tal.drM; for (let i = D.length - 1; i >= 0; i--) { const p = D[i]; p.b -= 6.5 * dt; p.x += p.a * dt; p.y += p.b * dt; p.z += p.c * dt; if (p.y < TAL_VAND - .05) D.splice(i, 1); } if (m) { D.forEach((p, i) => { talM.makeScale(p.r, p.r, p.r).setPosition(p.x, p.y, p.z); m.setMatrixAt(i, talM); }); m.count = D.length; m.visible = D.length > 0; m.instanceMatrix.needsUpdate = true; } }
   // (nothing tapped for a while: the question once more, by itself)
-  if (['count', 'ask'].includes(tal.phase) && !tal.busy && (tal.idle += dt) > 10) talSay(); }
+  if (['count', 'ask'].includes(tal.phase) && !tal.busy && (tal.idle += dt) > 10) { tal.igen = true; talSay(); tal.igen = false; } }
+const talM = new THREE.Matrix4();
+{ let s = null; renderer.domElement.addEventListener('pointerdown', e => { s = { x: e.clientX, y: e.clientY }; }); renderer.domElement.addEventListener('pointerup', e => { const d = s; s = null; if (d && game.on && game.mode === 'tal' && tal.ovr && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 10) tal.ovr.hurtig = true; }); }
 document.getElementById('talSay').onclick = () => { soundOut()?.resume(); talSay(); };
 // ---- Ordfabrikken (LP-003, the owner 02-12-2026: a spelling game for 3 to 6 years, inside the framework). Only short words
 // spelled as they sound, each one a thing already in MiniMig - the 3D thing comes out on its stand beside the figure, the
@@ -13185,12 +13332,21 @@ function abcCount() { const n = abcHave().size; document.getElementById('togAbcN
 // (a letter found: put up on its wagon - true when that was the last one missing)
 function abcAdd(l) { if (!TOG_ALL.includes(l)) return false; const all = abcAll(), k = abcWho(), have = new Set(all[k] || []); if (have.has(l)) return false; have.add(l); all[k] = [...have];
   try { localStorage.setItem(ABC_KEY, JSON.stringify(all)); } catch (e) {} abcCount(); const b = document.getElementById('togAbc'); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); return have.size === TOG_ALL.length; }
-function abcBuild() { const have = abcHave(); abc.train.innerHTML = '<div class="abc-lok"></div>';
-  TOG_ALL.forEach((l, i) => { const b = document.createElement('button'); b.className = 'abc-car' + (have.has(l) ? ' on' : ''); b.style.setProperty('--c', NAVN_COLS[i % NAVN_COLS.length]); b.innerHTML = `<span>${l.toUpperCase()}</span>`; b.setAttribute('aria-label', l);
-    b.onclick = () => { soundOut()?.resume(); abc.token++; abcLight(i); kidSay(navnLetter(l), VOICE_SOUNDS[voiceKind] ? ['bogstav-' + l, 'lyd-' + l] : ['bogstav-' + l]); }; abc.train.append(b); }); }
-function abcLight(i) { abc.train.querySelectorAll('.abc-car').forEach((b, k) => b.classList.toggle('now', k === i)); }
+// (Jan 30-12-2026: every letter its own friend, and the alphabet in four landscapes - so the child has both a figure and a place to
+// remember the letter by. Four lines of eight; on a narrow telephone each landscape is two lines of four, and the sheet scrolls)
+const ABC_LAND = LANG === 'en' ? [['eng', 'abcdefg'], ['skov', 'hijklmn'], ['strand', 'opqrst'], ['sne', 'uvwxyz']] : [['eng', 'abcdefg'], ['skov', 'hijklmn'], ['strand', 'opqrstuv'], ['sne', 'wxyzæøå']];
+const abcPic = l => 'ikoner/abc/' + (togVen(l).split(':')[1] || 'bog-' + l) + '.webp';
+function abcMaal() { const W = abc.el.clientWidth || innerWidth, H = abc.el.clientHeight || innerHeight, n = W >= 640 ? 8 : 4, rad = n === 8 ? 4 : 8; abc.n = n; abc.train.style.setProperty('--w', Math.round(n === 8 ? Math.max(88, Math.min((W - 12) / 8, (H - 30) / rad / 1.42)) : (W - 8) / 4) + 'px'); abc.train.style.setProperty('--fri', n === 4 ? '56px' : '30px'); }
+function abcBuild() { const have = abcHave(); abcMaal(); abc.train.innerHTML = '';
+  for (const [land, bog] of ABC_LAND) { const l = [...(land === 'eng' ? ['lok'] : []), ...bog]; for (let k = 0; k < l.length; k += abc.n) { const r = document.createElement('div'); r.className = 'abc-rad ' + land; r.style.backgroundImage = `url(ikoner/abc/land-${land}.webp)`; abc.train.append(r);
+    for (const c of l.slice(k, k + abc.n)) { if (c === 'lok') { const d = document.createElement('div'); d.className = 'abc-lok'; r.append(d); continue; } const i = TOG_ALL.indexOf(c), b = document.createElement('button'); b.className = 'abc-car' + (have.has(c) ? ' on' : ''); b.dataset.l = c; b.style.setProperty('--c', NAVN_COLS[i % NAVN_COLS.length]); b.innerHTML = `<span>${c.toUpperCase()}</span><img src="${abcPic(c)}" alt="">`; b.setAttribute('aria-label', c); b.onclick = () => abcTryk(i); r.append(b); } } } }
+// (a tap: »A, abe«, and the monkey hops. A friend not found yet stays a secret: only the letter is said, and the shadow stirs)
+function abcTryk(i) { const l = TOG_ALL[i], ven = abcHave().has(l) ? togVen(l).split(':')[0] : ''; soundOut()?.resume(); abc.token++; abcLight(i); if (ven) sfx('boing'); const t = abc.token;
+  kidSay([navnLetter(l), ven && '«' + (ven === 'guineapig' ? 'guinea pig' : ven) + '»'].filter(Boolean).join('. '), [...letterKeys(l), ...(ven ? ['ord-' + ven] : [])], () => { if (t === abc.token) setTimeout(() => { if (t === abc.token) abcLight(-1); }, 500); }); }
+addEventListener('resize', () => { if (abc.open) { const n = abc.n; abcMaal(); if (n !== abc.n) abcBuild(); } });
+function abcLight(i) { abc.train.querySelectorAll('.abc-car').forEach((b, k) => { b.classList.remove('now'); if (k === i) { void b.offsetWidth; b.classList.add('now'); } }); }
 async function abcPlay() { const t = ++abc.token; soundOut()?.resume(); kidHush();
-  for (let i = 0; i < TOG_ALL.length; i++) { if (t !== abc.token || abc.el.hidden) return; abcLight(i); abc.train.children[i + 1]?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); await kidSayWait(navnLetter(TOG_ALL[i]), ['bogstav-' + TOG_ALL[i]]); }
+  for (let i = 0; i < TOG_ALL.length; i++) { if (t !== abc.token || abc.el.hidden) return; abcLight(i); abc.train.querySelectorAll('.abc-car')[i]?.parentNode.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }); await kidSayWait(navnLetter(TOG_ALL[i]), ['bogstav-' + TOG_ALL[i]]); }
   abcLight(-1); }
 function abcOpen(full) { kidHush(); if (!abc.open) abc.wasBusy = tog.busy; abc.open = true; tog.busy = true; abcBuild(); abc.el.hidden = false; abc.el.classList.toggle('full', !!full);
   if (full) { try { confettiBurst(); } catch (e) {} sfx('ding'); sfx('ding', .14); if (glbActions[GAME.cheer]) runAnim(GAME.cheer); tog.wave = 2.4; setTimeout(abcPlay, 900); } }
@@ -13798,8 +13954,7 @@ function momentSnap() { moment.want = false; const el = renderer.domElement, W =
   // (the stage's cones of light would lie like a mist over the figure so near)
   const mist = []; if (game.mode === 'studio') ds.world.traverse(o => { if (o.isMesh && o.visible && o.material.transparent && o.material.opacity < .5) { o.visible = false; mist.push(o); } }); renderer.render(scene, cam); for (const o of mist) o.visible = true;
   const c = document.createElement('canvas'); c.width = 480; c.height = 600; const g = c.getContext('2d'), im = bgImgs[bgNow.slice(3)];
-  if (game.mode === 'tal') { const gr = g.createRadialGradient(240, 250, 0, 240, 250, 420); gr.addColorStop(0, '#FFF3C2'); gr.addColorStop(.38, '#FFF3C2'); gr.addColorStop(1, '#FFD54A'); g.fillStyle = gr; g.fillRect(0, 0, 480, 600); if (bgNow !== 'bg-sol' && im?.complete && im.naturalWidth) { const k = Math.max(480 / im.naturalWidth, 600 / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; g.drawImage(im, (480 - w) / 2, (600 - h) / 2, w, h); } }
-  else { const gr = g.createLinearGradient(0, 0, 0, 600), night = stage.classList.contains('night'); for (const [k, col] of game.mode === 'studio' ? [[0, '#15101F'], [1, '#15101F']] : night ? [[0, '#0B1038'], [.55, '#241F66'], [1, '#4B3C8E']] : [[0, '#6EC8FF'], [.6, '#BDE7FF'], [1, '#E6F6FF']]) gr.addColorStop(k, col); g.fillStyle = gr; g.fillRect(0, 0, 480, 600); }
+  { const gr = g.createLinearGradient(0, 0, 0, 600), night = stage.classList.contains('night'); for (const [k, col] of game.mode === 'studio' ? [[0, '#15101F'], [1, '#15101F']] : night ? [[0, '#0B1038'], [.55, '#241F66'], [1, '#4B3C8E']] : [[0, '#6EC8FF'], [.6, '#BDE7FF'], [1, '#E6F6FF']]) gr.addColorStop(k, col); g.fillStyle = gr; g.fillRect(0, 0, 480, 600); }
   g.imageSmoothingQuality = 'high'; g.drawImage(el, (W - sw) / 2, (H - sh) / 2, sw, sh, 0, 0, 480, 600); moment.shot = c.toDataURL('image/jpeg', .72); moment.n++; moment.of = game.mode; }
 const wallEl = document.getElementById('vaeg'), oejAsk = document.getElementById('oejAsk'), oejSix = document.getElementById('oejSix'), oejHang = document.getElementById('oejHang'), oejSwap = document.getElementById('oejSwap'), oejShow = document.getElementById('oejShow');
 function momentOffer() { const pic = moment.shot; moment.shot = ''; if (!pic || game.on || document.querySelector('.sheet:not([hidden])')) return; moment.new = pic; moment.swap = -1; const n = document.getElementById('oejNew'); n.src = pic; n.className = 'oej big'; n.style.setProperty('--c', wallColour()); const h = oejHang.firstElementChild; h.src = pic; h.style.setProperty('--c', wallColour());
@@ -14415,7 +14570,7 @@ renderer.setAnimationLoop(ts => { if (kaVent(ts)) return; const dt = clock.getDe
   try { bygTick(dt); } catch (e) { console.error(e); } if (spin) spinAngle += dt * 1.2; let patY = 0; try { patY = patTick(dt); } catch (e) { console.error(e); } glb && (glb.rotation.y = spinAngle + patY);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { levTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } try { malTick(dt); } catch (e) { console.error(e); } try { roomLife(dt); } catch (e) { console.error(e); } try { patArm(); } catch (e) { console.error(e); } try { legTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { wayTick(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } if (!game.on) disc.visible = false; bgZoom(); glide(); try { togLate(); } catch (e) { console.error(e); } try { sjLate(); kaLate(); mcLate(); pbLate(); dsLate(); } catch (e) { console.error(e); } controls.enableRotate = game.on; { const flat = !game.on && !closeUp && !goal; controls.minPolarAngle = flat ? 1.2 : .5; controls.maxPolarAngle = flat ? 1.62 : 1.75; } controls.update(); qualTick(dt); if (moment.want) try { momentSnap(); } catch (e) { moment.want = false; console.error(e); } if (pose.want.length) poseTick(); rugShow(dt); gyVis(); const put = bygOn() ? [item?.group, pet?.group, bowl, water, bed, ...Object.values(throwMesh)].filter(o => o?.visible) : []; for (const o of put) o.visible = false; /* (the figure alone while it is dressed: a balloon or the dog lay behind the buttons) */ renderer.info.render.frame++; /* (three.js moves a figure's skeleton once per picture number, but the shadow round counts one on: in the pictures without shadows - from quality step 1 - the whole body was drawn where it had been the picture before, and shook against its skis; found on Jan's film 28-12-2026) */ renderer.render(scene, camera); for (const o of put) o.visible = true; rug.g.visible = false; if (gy.g) gy.g.visible = false; takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.32.0 (f857578)</div>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.32.0 (08535de)</div>
 <!-- Kun paa testsiden (Jan 25-12-2026): henter den nyeste udgave uden at slette figurerne. Saettes ind af opdater-bygogspil.ps1 -Test -->
 <style>
 #testNy { position: fixed; bottom: calc(18px + env(safe-area-inset-bottom)); right: calc(4px + env(safe-area-inset-right)); z-index: 999; background: #E8384F; color: #fff; border: 0; border-radius: 12px; min-height: 40px; padding: 8px 14px; font: 700 14px system-ui, sans-serif; opacity: .9; }
