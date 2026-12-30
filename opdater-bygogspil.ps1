@@ -35,6 +35,13 @@ try {
     $rel -match '^(index\.html|manifest\.webmanifest|three/.*|ikoner/.*|baggrund/.*|lyd/stemme-[a-z]+(-en)?/[a-z0-9-]+\.(wav|mp3|json)|[a-z0-9-]+\.(fbx|glb|json|jpg|png))$' -and $rel -notmatch '^(reference|gammel-figur|mixamo-nye|tests)/'
   }
   if (-not ($filer | Where-Object Name -eq 'index.html')) { throw 'Fandt ikke index.html i 3d-forsoeg.' }
+  # (flimmertesten: en udgave, der ikke har bestaaet, laegges ikke ud - Jan 30-12-2026. Kontrolleres, foer noget paa siden er roert.
+  # Mangler: node 3d-forsoeg/vaerktoej/flimmer/flimmer.mjs i app-projektet, og bestaaet.json med i commit'et)
+  $flimmer = Join-Path $kilde 'vaerktoej\flimmer\tjek.mjs'
+  if (Test-Path -LiteralPath $flimmer) {
+    if (-not (Get-Command node -ErrorAction SilentlyContinue)) { throw 'Fandt ikke node, saa flimmertesten kan ikke kontrolleres. Intet er aendret.' }
+    & node $flimmer; if ($LASTEXITCODE) { throw 'Udgaven har ikke bestaaet flimmertesten. Intet er lagt ud.' }
+  } elseif ($Test) { throw 'Udgaven har ingen flimmertest. Intet er lagt ud.' }
   if (Test-Path $maal) { Remove-Item $maal -Recurse -Force }
   foreach ($f in $filer) {
     $rel = $f.FullName.Substring($kilde.Length + 1)
