@@ -1035,6 +1035,15 @@
   .choices.showcase { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; } .choices.showcase button { pointer-events: none; width: auto; height: auto; min-height: 84px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; padding: 6px 4px; border: 0; border-radius: 14px; background: #F6F3FF; color: #2B2153; font: 600 .78rem/1.15 system-ui, sans-serif; } .choices.showcase button img { width: 52px; height: 52px; object-fit: contain; border-radius: 10px; } .choices.showcase button .emo { height: 52px; display: grid; place-items: center; } .no-words .choices.showcase button > span:not(.price):not(.emo) { display: block; } .choices.showcase button > span:not(.emo) { text-align: center; overflow-wrap: anywhere; } .choices.showcase .emo { font-size: 1.8rem; line-height: 1; }
   .full-sheet h2.full-del { margin: 14px 0 2px; padding-top: 10px; border-top: 2px solid #E8E1FF; font-size: 1.15rem; color: #5B3FC4; } .full-own + #fullShow h2.full-del:first-child { border: 0; }
   .full-own { text-align: center; font-size: 1.15rem; font-weight: 800; color: #2FB872; margin: 8px 0; }
+  /* (the purchase on minimig.dk, and the field for the code - Jan 31-12-2026) */
+  .web-koeb { display: grid; gap: 10px; margin-top: 12px; padding-top: 10px; border-top: 2px solid #E8E1FF; text-align: left; } .web-koeb[hidden], .web-koeb [hidden] { display: none; }
+  .web-koeb h3, .web-koeb p { margin: 0; } .web-koeb h3 { font-size: 1.15rem; color: #5B3FC4; } .web-koeb p { font-size: .95rem; line-height: 1.4; }
+  .web-koeb form, .web-koeb .wk-trin { display: grid; gap: 10px; } .web-koeb .wk-pris { font-size: 1.1rem; font-weight: 800; }
+  .web-koeb .wk-ja { display: grid; grid-template-columns: 26px 1fr; gap: 10px; align-items: start; font-size: .95rem; line-height: 1.4; cursor: pointer; } .web-koeb .wk-ja input { width: 24px; height: 24px; margin: 0; accent-color: #7A4DFF; }
+  .web-koeb .wk-felt { display: grid; gap: 4px; font-weight: 700; } .web-koeb select, .web-koeb input[type="text"] { font: 700 1.05rem/1.2 system-ui, sans-serif; color: var(--ink); background: #fff; border: 2px solid var(--line); border-radius: 12px; padding: 10px 12px; width: 100%; box-sizing: border-box; }
+  .web-koeb .wk-kode { text-transform: uppercase; letter-spacing: .06em; } .web-koeb .wk-kode::placeholder { font-weight: 400; color: #6B6191; }
+  .web-koeb .wk-betal { font: 800 1.1rem/1.2 system-ui, sans-serif; padding: 14px; border: 0; border-radius: 14px; background: #6B3FF0; color: #fff; cursor: pointer; } .web-koeb .wk-link { font: inherit; font-weight: 700; color: #5B3FC4; background: none; border: 0; padding: 6px 0; text-decoration: underline; cursor: pointer; justify-self: start; text-align: left; } .web-koeb label .wk-link { display: inline; padding: 0; }
+  .web-koeb .wk-fejl { color: #A3123A; font-weight: 700; } .web-koeb .wk-mail { background: #FFF8E1; border-radius: 14px; padding: 12px; display: grid; gap: 8px; } .web-koeb .wk-mail b { overflow-wrap: anywhere; }
   .full-test { margin-top: 12px; border: 2px dashed #CBBEF7; border-radius: 14px; padding: 8px; display: grid; gap: 6px; }
   .full-test button.on { background: #7A4DFF; color: #fff; border-color: #7A4DFF; }
   .share-choices button.best { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) inset; }
@@ -1339,9 +1348,12 @@ try { const kept = k => JSON.parse(localStorage.getItem('minimig-test.' + k)), s
   <div class="sheet-card full-sheet" role="dialog" aria-modal="true" aria-labelledby="fullTitle">
     <div class="sheet-head"><h2 id="fullTitle">Hele MiniMig™</h2><button class="sheet-x" data-close aria-label="Luk">✕</button></div>
     <p class="note" id="fullNote"></p>
+    <button class="share-off" id="wkGenvej" style="display:block;margin:8px auto" hidden></button>
     <div class="full-own" id="fullOwn" hidden>✓ I har Hele MiniMig</div>
     <div id="fullShow"></div>
     <div class="sound-all" id="fullBuyRow"><button class="share-off" id="fullBuy">Køb Hele MiniMig</button><button class="share-off" id="fullRestore">Gendan køb</button></div>
+    <!-- (the purchase on minimig.dk and the code from the mail: filled in by webKoebVis; never in the app) -->
+    <div class="web-koeb" id="webKoeb" hidden></div>
     <p class="note">Ét køb – intet abonnement. Det gælder alle børn på denne enhed.</p>
     <!-- (what may come - Jan 16-12-2026: the signal that the game grows, and no promise of what or when) -->
     <p class="note">Vi har planer om at bygge videre på MiniMig™. Kommer der nye spil og andre ting til Hele MiniMig, følger de med i jeres køb. Vi lover ikke på forhånd, hvad der kommer, eller hvornår.</p>
@@ -13659,7 +13671,7 @@ function showFull() { const box = document.getElementById('fullShow'), label = {
   if (FULL.has('players')) group('Familien', [tile('', 'Flere børn', '👨‍👩‍👧')]);
   document.getElementById('fullNote').textContent = fullNow ? T('Tak! Alt i MiniMig er låst op på denne enhed.', 'Thank you! All of MiniMig is unlocked on this device.')
     : T('Børnene ser ikke det, der mangler, før det er købt – ingen hængelåse og intet mas i spillet.', 'The children don’t see what is missing until it is bought – no locks and no nagging in the game.') + (IS_APP || TEST_SITE ? '' : ' ' + T('Hele MiniMig købes i appen.', 'The full MiniMig is bought in the app.'));
-  document.getElementById('fullOwn').hidden = !fullNow; document.getElementById('fullBuyRow').hidden = fullNow || !(IS_APP || TEST_SITE);
+  document.getElementById('fullOwn').hidden = !fullNow; document.getElementById('fullBuyRow').hidden = fullNow || !IS_APP; webKoebVis();
   const test = document.getElementById('fullTest'); test.hidden = !TEST_SITE; for (const b of test.querySelectorAll('[data-edition]')) b.classList.toggle('on', (b.dataset.edition === 'hele') === fullNow); }
 document.getElementById('fullBtn').onclick = () => askGrownUp(() => { showFull(); document.getElementById('fullSheet').hidden = false; });
 // ---- Købet (fase 2, 22-11-2026): ét engangskøb »Hele MiniMig« gennem Apples egen App Store (StoreKit 2, via
@@ -13670,7 +13682,7 @@ const PRODUCT_ID = 'minimig-test.hele';
 const IAP = IS_APP && !ALL_OPEN && window.Capacitor?.registerPlugin ? window.Capacitor.registerPlugin('NativePurchases') : null;
 const STORE = window.Capacitor?.getPlatform?.() === 'android' ? 'Google Play' : 'Apple';
 let iapBusy = false, iapPriced = false;
-function grantFull(how) { try { if (IAP) localStorage.setItem(FULL_KEY, '1'); else localStorage.setItem(TRY_KEY, 'hele'); } catch (e) { }
+function grantFull(how) { try { if (!TEST_SITE) localStorage.setItem(FULL_KEY, '1'); else localStorage.setItem(TRY_KEY, 'hele'); } catch (e) { }
   keepLast(); fullNow = true; applyEdition(); showFull(); renderStyles(); celebrate(); if (hairBase && !game.on && wornKept()) changeTo(() => {}); // (what the figure had on from Hele MiniMig comes back)
   toast(how === 'restore' ? T('✓ Købet er gendannet', '✓ Purchase restored') : T('🎉 Tak! Hele MiniMig er låst op', '🎉 Thank you! All of MiniMig is unlocked')); }
 // (a purchase counts when it is paid - on Android purchaseState "1", not one still waiting - and not given back)
@@ -13708,6 +13720,65 @@ async function restoreFull() { if (iapBusy) return; iapBusy = true; const b = do
 // only to unlock: no answer from Apple never locks what was bought before)
 if (IAP) { setTimeout(iapCheck, 1500); document.addEventListener('visibilitychange', () => { if (!document.hidden) iapCheck(); }); try { IAP.addListener('transactionUpdated', iapCheck); } catch (e) { } }
 document.getElementById('fullBuy').onclick = buyFull; document.getElementById('fullRestore').onclick = restoreFull;
+// ---- Købet på minimig.dk (Jan 31-12-2026): en voksen køber her på siden, får en kode på mail og skriver den i feltet. Koden
+// gælder kun i browseren, aldrig i appen (Apple 3.1.1). Kun på testsiden, til kodetjenesten og Stripe er bygget: WEB_KOEB
+// slås til for alle samtidig med WEB_BASIS, og WK_TJENESTE peger så på den rigtige tjeneste. ----
+const WEB_KOEB = TEST_SITE, WK_KEY = 'minimig-test.proevekoeb';
+// (the consent, word for word as the buyer sees it. Changed in any way: a new number - the number and the time follow the order)
+const WK_SAMTYKKE = { version: 1, da: 'Jeg samtykker til, at leveringen af Hele MiniMig™ begynder, når jeg aktiverer koden, også hvis det sker inden for de 14 dages fortrydelsesfrist. Jeg ved, at jeg mister min fortrydelsesret, når koden giver mig adgang til hele spillet.',
+  en: 'I agree that delivery of the full MiniMig™ begins when I activate the code, even if this is within the 14-day withdrawal period. I understand that I lose my right of withdrawal once the code gives me access to the whole game.' };
+const WK_LANDE = ['DK', 'BE', 'BG', 'CY', 'EE', 'FI', 'FR', 'GR', 'IE', 'IT', 'HR', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE', 'CZ', 'DE', 'HU', 'AT'];
+// (letters and digits that cannot be taken for one another; typed with or without dashes and spaces, in small letters too)
+const WK_TEGN = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', wkRen = k => { const s = String(k).toUpperCase().replace(/[^A-Z0-9]/g, ''); return /^MINI[A-Z0-9]{8}$/.test(s) ? `MINI-${s.slice(4, 8)}-${s.slice(8)}` : ''; };
+// (the test site's own stand-in for the service: codes kept on this device only, no money, nothing sent anywhere. The real one
+// answers the same way: koeb({ land, samtykke, tid }) and aktiver(kode) -> { ok } or { fejl: 'ukendt' | 'spaerret' | 'net' })
+const wkGemt = () => { try { return JSON.parse(localStorage.getItem(WK_KEY)) || {}; } catch (e) { return {}; } }, wkGem = d => { try { localStorage.setItem(WK_KEY, JSON.stringify(d)); } catch (e) { } };
+const WK_TJENESTE = {
+  async koeb(ordre) { const d = wkGemt(), r = crypto.getRandomValues(new Uint32Array(8)), k = [...r].map(n => WK_TEGN[n % WK_TEGN.length]).join(''), kode = `MINI-${k.slice(0, 4)}-${k.slice(4)}`; d[kode] = { ...ordre, nr: 'PRØVE-' + (Object.keys(d).length + 1) }; wkGem(d); return { kode, nr: d[kode].nr }; },
+  async aktiver(kode) { if (!navigator.onLine) return { fejl: 'net' }; if (kode === 'MINI-STOP-STOP') return { fejl: 'spaerret' }; const d = wkGemt(); if (!d[kode]) return { fejl: 'ukendt' }; return { ok: true }; },
+  // (the first time only, and only once the game is open: from then on there is no right of withdrawal)
+  async aabnet(kode) { const d = wkGemt(); if (d[kode] && !d[kode].foerst) { d[kode].foerst = new Date().toISOString(); wkGem(d); } } };
+let wkTrin = 'koeb', wkOrdre = null, wkTravl = false;
+function webKoebVis() { const box = document.getElementById('webKoeb'); box.hidden = !WEB_KOEB || fullNow; box.innerHTML = ''; const gv = document.getElementById('wkGenvej'); gv.hidden = box.hidden; gv.style.display = box.hidden ? 'none' : 'block'; gv.textContent = T('Køb, eller brug din kode ↓', 'Buy, or use your code ↓'); gv.onclick = () => box.scrollIntoView(); if (box.hidden) { wkTrin = 'koeb'; wkOrdre = null; return; }
+  const navne = (() => { try { return new Intl.DisplayNames([LANG], { type: 'region' }); } catch (e) { return { of: x => x }; } })(), [dk, ...eu] = WK_LANDE, valg = [dk, ...eu.sort((a, b) => navne.of(a).localeCompare(navne.of(b), LANG))].map(l => `<option value="${l}">${navne.of(l)}</option>`).join('');
+  const koeb = `<h3>${T('Køb på minimig.dk', 'Buy on minimig.dk')}</h3>
+    <p class="wk-pris">${T('Hele MiniMig™: 79 kr. inkl. moms. Én gang, intet abonnement.', 'The full MiniMig™: DKK 79 incl. VAT. One payment, no subscription.')}</p>
+    <p>${T('Du får en kode på mail, som åbner alle spil i browseren på minimig.dk. Koden gælder ikke i appen fra App Store eller Google Play.', 'You get a code by email that opens all the games in the browser on minimig.dk. The code does not work in the app from the App Store or Google Play.')}</p>
+    <p>${T('Prøv de gratis spil først, så du ved, at MiniMig™ virker hos jer. Der skal være internet, når spillet hentes, og når koden bruges. Barnets figurer gemmes kun på jeres enhed.', 'Try the free games first, so you know MiniMig™ works for you. You need internet when the game downloads and when the code is used. Your child’s figures are kept only on your device.')}</p>
+    <form id="wkKoeb" novalidate>
+      <label class="wk-felt">${T('Hvilket land bor du i?', 'Which country do you live in?')}<select id="wkLand">${valg}<option value="-">${T('Et land uden for EU', 'A country outside the EU')}</option></select></label>
+      <label class="wk-ja"><input type="checkbox" id="wkBet"><span>${T('Jeg har læst', 'I have read the')} <button type="button" class="wk-link" data-wk="bet">${T('handelsbetingelserne', 'terms of sale')}</button>.</span></label>
+      <label class="wk-ja"><input type="checkbox" id="wkSam"><span>${T(WK_SAMTYKKE.da, WK_SAMTYKKE.en)}</span></label>
+      <p class="wk-fejl" id="wkKoebFejl" role="alert" hidden></p>
+      <button type="submit" class="wk-betal">${T('Køb og betal 79 kr.', 'Buy and pay DKK 79')}</button>
+    </form>`;
+  const betal = `<div class="wk-trin"><h3>${T('Prøvekøb', 'Test purchase')}</h3><p>${T('Her åbner Stripes side med kort og MobilePay, når købet er bygget færdigt. På testsiden koster det ingenting.', 'Stripe’s page with card and MobilePay opens here once the purchase is finished. On the test site it costs nothing.')}</p>
+    <button type="button" class="wk-betal" data-wk="betalt">${T('Lad som om jeg betaler', 'Pretend that I pay')}</button><button type="button" class="share-off" data-wk="afbryd">${T('Afbryd', 'Cancel')}</button></div>`;
+  const mail = wkOrdre && `<div class="wk-trin"><h3>${T('Tak for dit køb', 'Thank you for your purchase')}</h3><p>${T('Koden kommer på mail om få minutter. På testsiden vises mailen her:', 'The code arrives by email in a few minutes. On the test site the email is shown here:')}</p>
+    <div class="wk-mail"><p><b>${T('Din kode til Hele MiniMig™', 'Your code for the full MiniMig™')}</b></p><p>${T('Her er din kode:', 'Here is your code:')} <b id="wkNyKode">${wkOrdre.kode}</b></p>
+    <p>${T('Du har sagt ja til dette:', 'You have agreed to this:')} »${T(WK_SAMTYKKE.da, WK_SAMTYKKE.en)}«</p><p>${T('Har du ikke aktiveret koden, kan du fortryde i 14 dage under »Fortryd aftale«.', 'If you have not activated the code, you can withdraw for 14 days under “Withdraw from contract”.')}</p><p>${T('Ordrenummer', 'Order number')}: ${wkOrdre.nr}</p></div></div>`;
+  box.innerHTML = (wkTrin === 'betal' ? betal : wkTrin === 'mail' ? mail : koeb) + (wkTrin === 'betal' ? '' : `<form id="wkKode" novalidate><h3>${T('Har du en kode?', 'Do you have a code?')}</h3>
+      <label class="wk-felt">${T('Skriv koden fra mailen', 'Type the code from the email')}<input type="text" class="wk-kode" id="wkFelt" placeholder="MINI-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24"></label>
+      <p class="wk-fejl" id="wkKodeFejl" role="alert" hidden></p><button type="submit" class="share-off">${T('Brug koden', 'Use the code')}</button></form>
+    <button type="button" class="wk-link" data-wk="fortryd">${T('Fortryd aftale', 'Withdraw from contract')}</button>`); }
+const wkSig = (id, s) => { const p = document.getElementById(id); if (p) { p.hidden = !s; p.textContent = s; } };
+document.getElementById('webKoeb').addEventListener('submit', async e => { e.preventDefault(); if (wkTravl) return;
+  if (e.target.id === 'wkKoeb') { const land = document.getElementById('wkLand').value;
+    if (land === '-') return wkSig('wkKoebFejl', T('Vi sælger endnu kun til Danmark og resten af EU her på siden. Tak for din interesse!', 'On this site we only sell to Denmark and the rest of the EU for now. Thank you for your interest!'));
+    if (!document.getElementById('wkBet').checked) return wkSig('wkKoebFejl', T('Sæt kryds ved handelsbetingelserne først.', 'Please tick the terms of sale first.'));
+    if (!document.getElementById('wkSam').checked) return wkSig('wkKoebFejl', T('Sæt også kryds ved, at leveringen begynder, når du aktiverer koden.', 'Please also tick that delivery begins when you activate the code.'));
+    wkOrdre = { land, samtykke: WK_SAMTYKKE.version + '-' + LANG, tid: new Date().toISOString() }; wkTrin = 'betal'; webKoebVis(); document.querySelector('#webKoeb .wk-betal').focus(); return; }
+  const kode = wkRen(document.getElementById('wkFelt').value); if (!kode) return wkSig('wkKodeFejl', T('Koden ser ikke rigtig ud. Den begynder med MINI og har otte tegn mere.', 'That does not look like a code. It starts with MINI and has eight more characters.'));
+  wkTravl = true; let svar; try { svar = await WK_TJENESTE.aktiver(kode); } catch (er) { svar = { fejl: 'net' }; } finally { wkTravl = false; }
+  if (!svar.ok) return wkSig('wkKodeFejl', svar.fejl === 'net' ? T('Vi kan ikke tjekke koden lige nu. Er der internet? Prøv igen om lidt.', 'We cannot check the code right now. Is there internet? Please try again in a moment.')
+    : svar.fejl === 'spaerret' ? T('Koden er lukket, fordi købet er fortrudt eller betalt tilbage. Skriv til support@minimig.dk, hvis det er en fejl.', 'The code is closed because the purchase was withdrawn or refunded. Write to support@minimig.dk if this is a mistake.')
+    : T('Vi kender ikke koden. Tjek, at den er skrevet præcis som i mailen.', 'We do not know this code. Check that it is typed exactly as in the email.'));
+  if (fullNow) return; grantFull('buy'); if (fullNow) WK_TJENESTE.aabnet(kode).catch(() => { }); });
+document.getElementById('webKoeb').addEventListener('click', async e => { const b = e.target.closest('[data-wk]'); if (!b || wkTravl) return; const g = b.dataset.wk;
+  if (g === 'bet') { e.preventDefault(); toast(T('Betingelserne kommer her, når de er godkendt', 'The terms will be here once they are approved')); }
+  else if (g === 'fortryd') toast(T('Her åbner formularen på lehco.dk, når den er bygget', 'The form on lehco.dk opens here once it is built'));
+  else if (g === 'afbryd') { wkTrin = 'koeb'; wkOrdre = null; webKoebVis(); }
+  else if (g === 'betalt') { wkTravl = true; try { Object.assign(wkOrdre, await WK_TJENESTE.koeb(wkOrdre)); wkTrin = 'mail'; } finally { wkTravl = false; } webKoebVis(); document.querySelector('#webKoeb h3').scrollIntoView({ block: 'nearest' }); } });
 // (the test site's switch: Basis or Hele MiniMig, remembered on this device; the figure takes off what Basis has not)
 document.getElementById('fullTest').addEventListener('click', async e => { const b = e.target.closest('[data-edition]'); if (!b) return; try { localStorage.setItem(TRY_KEY, b.dataset.edition); } catch (er) {}
   if (game.on) stopGame(true); keepLast(); fullNow = b.dataset.edition === 'hele'; applyEdition(); showFull(); if (hairBase && wornKept()) await changeTo(() => {}); });
@@ -14825,7 +14896,7 @@ renderer.setAnimationLoop(ts => { if (kaVent(ts)) return; const dt = clock.getDe
   try { bygTick(dt); } catch (e) { console.error(e); } if (spin) spinAngle += dt * 1.2; let patY = 0; try { patY = patTick(dt); } catch (e) { console.error(e); } glb && (glb.rotation.y = spinAngle + patY);
   if (mixer) mixer.update(dt); headShape(); if (glb) glb.position.y = kick.baseY + bootLift() + (lifts[anim] && glbActions[anim] ? lifts[anim](glbActions[anim].time) : 0);
   try { gameTick(dt); hopWorldTick(dt); } catch (e) { console.error(e); } try { levTick(dt); } catch (e) { console.error(e); } try { gearTick(dt); } catch (e) { console.error(e); } try { kickBall(dt); } catch (e) { console.error(e); } try { runScene(dt); } catch (e) { console.error(e); } try { myDanceTick(dt); } catch (e) { console.error(e); } try { musicTick(); } catch (e) { console.error(e); } try { balanceTick(); } catch (e) { console.error(e); } try { skirtTick(); } catch (e) { console.error(e); } try { petTick(dt); } catch (e) { console.error(e); } try { malTick(dt); } catch (e) { console.error(e); } try { roomLife(dt); } catch (e) { console.error(e); } try { patArm(); } catch (e) { console.error(e); } try { legTick(dt); } catch (e) { console.error(e); } armsOut(); try { handsOnHips(dt); } catch (e) { console.error(e); } try { wayTick(dt); } catch (e) { console.error(e); } try { heelsTick(); } catch (e) { console.error(e); } holdItem(t); try { if (leashWant) leashTick(...leashWant); else leashTick(false); } catch (e) { console.error(e); } if (!game.on) disc.visible = false; bgZoom(); glide(); try { togLate(); } catch (e) { console.error(e); } try { sjLate(); kaLate(); mcLate(); pbLate(); dsLate(); } catch (e) { console.error(e); } controls.enableRotate = game.on; { const flat = !game.on && !closeUp && !goal; controls.minPolarAngle = flat ? 1.2 : .5; controls.maxPolarAngle = flat ? 1.62 : 1.75; } controls.update(); qualTick(dt); if (moment.want) try { momentSnap(); } catch (e) { moment.want = false; console.error(e); } if (pose.want.length) poseTick(); rugShow(dt); gyVis(); const put = bygOn() ? [item?.group, pet?.group, bowl, water, bed, ...Object.values(throwMesh)].filter(o => o?.visible) : []; for (const o of put) o.visible = false; /* (the figure alone while it is dressed: a balloon or the dog lay behind the buttons) */ renderer.info.render.frame++; /* (three.js moves a figure's skeleton once per picture number, but the shadow round counts one on: in the pictures without shadows - from quality step 1 - the whole body was drawn where it had been the picture before, and shook against its skis; found on Jan's film 28-12-2026) */ renderer.render(scene, camera); for (const o of put) o.visible = true; rug.g.visible = false; if (gy.g) gy.g.visible = false; takeOffOverlays(); });</script>
-<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.32.0 (bacccfa)</div>
+<div style="position:fixed;bottom:calc(2px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right));z-index:999;background:#E8384F;color:#fff;font:700 9px system-ui,sans-serif;padding:1px 6px;border-radius:8px;pointer-events:none;opacity:.7">TEST 0.32.0 (ff4a016)</div>
 <!-- Kun paa testsiden (Jan 25-12-2026): henter den nyeste udgave uden at slette figurerne. Saettes ind af opdater-bygogspil.ps1 -Test -->
 <style>
 #testNy { position: fixed; bottom: calc(18px + env(safe-area-inset-bottom)); right: calc(4px + env(safe-area-inset-right)); z-index: 999; background: #E8384F; color: #fff; border: 0; border-radius: 12px; min-height: 40px; padding: 8px 14px; font: 700 14px system-ui, sans-serif; opacity: .9; }
